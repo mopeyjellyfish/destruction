@@ -1,6 +1,6 @@
-import {select} from './desk.mjs'
+import source from '../../assets/level.json' with {type:'json'}
 import {assemble} from './sites.mjs'
-import {jobs,serial,loadout,load,write,money,settle,checkpoint as jobSave} from './career.mjs'
+import {jobs,campaign,serial,loadout,load,write,money,settle,checkpoint as jobSave} from './career.mjs'
 import {fov} from './scale.mjs'
 import {hz,stepMs} from './clock.mjs'
 import {initialQuality} from './quality.mjs'
@@ -9,8 +9,7 @@ import {describe} from './fleet.mjs'
 import {clamp,fleet} from './machine.mjs'
 import {Sound} from './audio.mjs'
 const params=new URLSearchParams(location.search)
-select(params,launch)
-function launch({free:practice,job,state,run}){
+export function launch({free:practice,job,state,run,gpu}){
 const task=job||practice,index=jobs.indexOf(task)
 const contract=job?loadout(state,job):null
 const $=id=>document.getElementById(id),canvas=$('game')
@@ -50,13 +49,13 @@ function text(id,s){
  if(el.textContent!==s)el.textContent=s
 }
 const worker=new Worker(URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})))
-const level=assemble(LEVEL_DATA,task?.id)
+const level=assemble(source,task?.id)
 level.contract=contract
 level.highRise=task?.id==='tower'
 if(task)level.preview=[
  [4.4,3.05,-3.75,1.46],[1.25,3.5,-5.8,1.59],[-2.2,4.85,-14,1.91],
- [-3.4,5.54,-14.3,3.25],[-3.8,6,-12.6,4.66],[-18.5,13.68,-19.95,12.45]
-][index]
+ [-3.4,5.54,-14.3,3.25],[-3.8,6,-12.6,4.66],[-18.5,13.68,-19.95,12.45],
+ [4,3.9,-4.5,1.2],[4.4,3.05,-3.75,1.46],[3,3.5,1,2.4]][index]
 const send=(type,extra={})=>worker.postMessage({type,...extra})
 const fail=e=>{$('loading').hidden=false;$('message').textContent='Unable to start. '+e.message+' · Please use a browser with WebGL 2 and WebAssembly.';console.error(e)}
 worker.onerror=fail
@@ -70,16 +69,16 @@ function message(txt){tip=txt;until=performance.now()+3400}
 try{save=JSON.parse(localStorage.getItem(checkpoint))}catch{}
 if(job&&save?.run!==run)save=null
 const title=task?.name||'Alder Lane'
-const desk=()=>{const url=new URL(location);for(const key of ['free','start','vehicle','classic'])url.searchParams.delete(key);location.replace(url.href)}
+const desk=()=>{const url=new URL(location);for(const key of ['free','start','vehicle','classic','sandbox'])url.searchParams.delete(key);location.replace(url.href)}
 if(task){
  document.title='LOWLINE · '+title
  $('message').textContent='Preparing '+title+'…'
  document.querySelector('#start h1').textContent=title
- document.querySelector('#start .tag').textContent=(job?'Contract '+serial(index):'Free play')+'   /   '+task.address
- document.querySelector('#start p').textContent=job?task.brief+' Clear '+job.goal+'% of the mass above the 0.90 m line.':'Bring the building below the 0.90 m line and let the rubble settle.'
+ document.querySelector('#start .tag').textContent=(job?(job.side?'Side job':'Contract '+serial(index)):'Free play')+'   /   '+task.address
+ document.querySelector('#start p').textContent=job?.glazing?job.brief:job?task.brief+' Clear '+job.goal+'% of the mass above the 0.90 m line.':'Bring the building below the 0.90 m line and let the rubble settle.'
  document.querySelector('#mission strong').textContent=title
  document.querySelector('#complete .tag').textContent=job?'Contract '+serial(index)+'   /   Complete':'Free play   /   Complete'
- if(job)document.querySelector('#mission .bright').textContent=job.goal+'% goal'
+ if(job)document.querySelector('#mission .bright').textContent=job.glazing?'Glazing':job.goal+'% goal'
 }
 for(const id of ['backDesk','pauseDesk'])$(id).onclick=desk
 
@@ -130,7 +129,7 @@ function guide(p){
  const saw=p.tool===1||p.tool===2
  $('toolNote').textContent=p.tool===3?'Hold left on brick to fracture it. Aim at mortar to loosen a joint.':saw?'Hold left on a beam and drag across it. Start diagonally for an angled cut.':'Walk with WASD. Click to swing or hold to repeat.'
  $('lesson').textContent='Walk up to a machine and press E to climb in. Press R to step out. Leave room for a full swing. Drag either saw across a beam with left held. Start at one edge and pull to the other. Press 4 for the masonry breaker.'
- if(job)$('lesson').textContent=job.hint+' Press F to survey. Keep '+job.goal+'% of the starting mass below the line for three seconds.'
+ if(job)$('lesson').textContent=job.glazing?job.brief:job.hint+' Press F to survey. Keep '+job.goal+'% of the starting mass below the line for three seconds.'
  const shortcuts=[['WASD','Walk'],['Shift','Run'],[contract?contract.tools.map(i=>i+1).join(' / '):'1–4','Tools'],['LMB',saw?'Drag to saw':p.tool?'Break':'Swing'],...(contract?.vehicles.length===0?[]:[['E','Enter']]),saw?['RMB','Rotate saw']:['F','Survey']]
  $('bindings').innerHTML=shortcuts.map(([k,n])=>'<span><kbd>'+k+'</kbd>'+n+'</span>').join('')
  $('guide').innerHTML=[...shortcuts,['Mouse','Look around'],['Wheel','Cycle tools'],['Space','Jump'],['P / Esc','Pause and save']].map(([k,n])=>'<div><kbd>'+k+'</kbd>'+n+'</div>').join('')
@@ -298,7 +297,7 @@ function status(){
  text('freed',s.count+' released')
  text('percent',s.progress+'%')
  if($('progress').style.width!==s.progress+'%')$('progress').style.width=s.progress+'%'
- text('left',job?(s.stable?'Holding…':'+0.90 m'):s.left?s.left+' above':'Below line')
+ text('left',job?.glazing?s.left+' panes left':job?(s.stable?'Holding…':'+0.90 m'):s.left?s.left+' above':'Below line')
  let hint=performance.now()<until?tip:''
  if(!hint&&tick<550&&!s.count)hint=info.hint[0]
  else if(!hint&&tick<840&&s.count)hint=info.hint[1]
@@ -328,7 +327,8 @@ function status(){
   $('aim').style.translate=saw?(p.motor.slideX*scale)+'px '+(-p.motor.slideY*scale)+'px':''
   $('aim').classList.toggle('blade',saw&&!p.unsuitable)
  }else if(p?.trapped)hint='No room to step out · Drive into open space'
- if(view.survey)hint=s.left?'Striped pieces cross the line · F to return':'All clear · F to return'
+ if(view.survey)hint=s.left?canvas.dataset.survey?'Amber pieces cross the line · F to return':'Striped pieces cross the line · F to return':'All clear · F to return'
+ if(job?.glazing&&s.left)hint='Break the remaining glass · '+s.left+' panes'
  if(!s.left)hint=s.held?'Release your grip':s.stable?'Settling · '+(s.stable/60).toFixed(1)+' / 3.0 s':'Waiting for debris to settle'
  if(job&&s.progress<job.goal&&s.count&&s.posts===0&&!p?.foot&&!s.held&&!view.survey&&s.progress<85&&tick>840)hint='Frame down · Push the debris below the line'
  if(job&&s.stable)hint='Target reached · '+(s.stable/60).toFixed(1)+' / 3.0 s'
@@ -364,7 +364,7 @@ function render(t){
  view.site=frame.site
  const projected=scene.draw(running?dt:0,mixMachine(previous,frame.m,alpha),view,frame.score,alpha)
  if(mode==='hud'){
-  if(!frame.score.won&&quality.value==='auto')scene.auto.sample(t)
+  if(!frame.score.won&&!view.survey&&quality.value==='auto')scene.auto.sample(t)
   if(stats)meter(t)
   status()
   if($('label').hidden!==!projected)$('label').hidden=!projected
@@ -432,18 +432,18 @@ worker.onmessage=({data})=>{
    const current=load(),bill=settle(current,job,run,frame.tick)
    if(!bill){$('result').textContent='This contract was already closed.';return}
    const paid=write(current)
-   const next=jobs[index+1]
+   const next=campaign[index+1]
    $('result').textContent=frame.score.progress+'% cleared in '+fmt(frame.tick)+' · '+frame.score.count+' pieces released.'
    $('receipt').hidden=false
    $('receipt').innerHTML='<div>Contract fee <b>'+money(job.pay)+'</b></div><div>Time bonus <b>'+money(bill.bonus)+'</b></div><div class="bright">Balance <b>'+money(current.cash)+'</b></div>'
-   $('after').textContent=paid?(bill.first?(next?next.name+' unlocked. Check the board for the next brief.':'All six contracts complete. Replay any job to beat your best time.'):'Repeat job paid in full.'):'Unable to save payment. Free some browser storage and resume the job.'
+   $('after').textContent=paid?(job.side?'Side job complete. Earnings added to your balance.':bill.first?(next?next.name+' unlocked. Check the board for the next brief.':'All six contracts complete. Replay any job to beat your best time.'):'Repeat job paid in full.'):'Unable to save payment. Free some browser storage and resume the job.'
    if(!paid)return
-   if(index===jobs.length-1)document.querySelector('#complete h2').textContent='Career complete'
+   if(index===campaign.length-1)document.querySelector('#complete h2').textContent='Career complete'
   }
   try{localStorage.removeItem(checkpoint)}catch{}
  }
 }
 send('init',{level,walk,vehicle,sample,mode:['fast','rapier'].includes(solver)?solver:'auto'})
-makeScene(canvas,level,MODEL_DATA,quality.value,SCENERY_DATA).then(result=>{scene=result;boot()}).catch(fail)
+makeScene(canvas,level,MODEL_DATA,quality.value,SCENERY_DATA,gpu).then(result=>{scene=result;boot()}).catch(fail)
 
 }

@@ -18,7 +18,43 @@ export function assemble(source,id){
   return i
  }
  const support=[]
- if(id==='shed'||id==='garage'){
+ if(id==='stack'){
+  const remap=new Map()
+  source.nodes.forEach((node,i)=>{
+   if(node.material==='masonry'||node.id==='flue'){
+    remap.set(i,nodes.length);nodes.push({...node})
+   }
+  })
+  for(const n of nodes)n.links=n.links.map(i=>remap.get(i))
+ }else if(id==='glasshouse'||id==='pergola'){
+  const glass=id==='glasshouse',w=glass?1.8:2.4
+  for(const s of [-1,1])for(const side of [-1,1])
+   support.push(place('hutPost',cx+1.8*s,base,cz+w*side,0,[],{post:true,mass:19}))
+  const pin=(x,z)=>support[(x>0?2:0)+(z>0?1:0)]
+  for(const s of [-1,1]){
+   const wall=(x,z,a)=>{
+    const links=[pin(x,z)]
+    place('hutCap',cx+x,base+2.4,cz+z,a,links)
+    if(!glass)return
+    place('bayPanel',cx+x,base,cz+z,a,links)
+    for(let h=0;h<4;h++){
+     const y=base+.8+.4*h
+     place('sideFrame',cx+x,y,cz+z,a,links)
+     place('sideGlass',cx+x,y,cz+z,a,links,{mass:6})
+    }
+   }
+   for(let d=-1.2;d<=1.21;d+=1.2)wall(d,s*w,s<0?Math.PI:0)
+   for(let d=.6-w;d<w;d+=1.2)wall(1.8*s,d,s*half)
+  }
+  if(glass){
+   for(const s of [-1,1])for(let j=-1;j<=1;j++)
+    place('hutRoof',cx+j*1.2,base+3.138,cz,s>0?0:Math.PI,[pin(j,s)])
+  }else{
+   for(let row=-4;row<=4;row++){
+    for(let n=-1;n<=1;n++)place('hutCap',cx+n*1.2,base+2.55,cz+row*.52,0,[pin(n,row)])
+   }
+  }
+ }else if(id==='shed'||id==='garage'){
   const garage=id==='garage',rows=garage?5:3,r=rows*.6,type=garage?'bay':'hut'
   const pins=[]
   function post(x,z){

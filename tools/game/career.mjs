@@ -8,13 +8,18 @@ export const store=[
  {id:'dozer',name:'D10 dozer',price:10500,note:'Push through wide sections and level debris.'},
  {id:'crane',name:'Wrecking ball',price:22500,note:'Swing a suspended ball into the upper floors.'}
 ]
-export const jobs=[
+export const campaign=[
  {id:'shed',name:'Garden shed',address:'12 Clover Court',pay:1250,goal:80,par:120,brief:'An old board-and-batten shed. Break the white corner posts with your sledgehammer to bring down the roof.',hint:'Aim at a white corner post and hold left mouse to swing.'},
  {id:'garage',name:'Garage',address:'48 Willow Drive',pay:5000,goal:84,par:210,need:['recip','chain'],brief:'The garage has a sectional door and a timber frame. Crosscut the white posts low to the ground with either saw.',hint:'Aim low on a white post. Hold left mouse and drag across the guide.'},
  {id:'bungalow',name:'Bungalow',address:'27 Alder Lane',pay:12000,goal:90,par:360,need:['excavator'],brief:'Take the excavator through a furnished ranch. Pull the walls loose, flatten the roof and bring the brick chimney down.',hint:'Press E by the excavator. W drives forward and V changes the view.'},
  {id:'house',name:'Two-story house',address:'83 Juniper Way',pay:24000,goal:92,par:480,need:['dozer'],brief:'Two floors of framing and a tall chimney. Open a route with the dozer and use the bucket to clear stubborn sections.',hint:'Start with the dozer. Press E to enter and Space to level the blade.'},
  {id:'office',name:'Office block',address:'6 Station Square',pay:42000,goal:93,par:540,need:['crane'],brief:'Three floors of concrete piers and ribbon glazing. Swing the ball into the frame, then use the dozer to clear the slab.',hint:'Press E by the crane. Hoist with left mouse and swing with Z or X.'},
  {id:'tower',name:'The tower',address:'100 Summit Plaza',pay:90000,goal:95,par:660,brief:'Eight floors above a narrow footprint. Bring down the structural bays and push the fallen slabs below the line.',hint:'Use the ball on the lower bays. Switch to the dozer to grade the rubble.'}
+]
+export const jobs=[...campaign,
+ {id:'pergola',name:'Pergola',address:'5 Magnolia Park',pay:850,goal:86,par:70,side:true,brief:'Take down the open cedar frame. The beams are still tied to the corner posts.',hint:'Hold left mouse on the white posts to loosen the frame.'},
+ {id:'glasshouse',name:'Glasshouse',address:'18 Orchard Row',pay:980,goal:100,par:95,side:true,glazing:true,brief:'Strip the nursery glazing. Free all 48 panes from the timber frame.',hint:'Break the blue panes with the hammer. Keep the white posts intact.'},
+ {id:'stack',name:'Brick stack',address:'2 Kiln Yard',pay:3100,goal:88,par:150,side:true,need:['sds'],brief:'A freestanding chimney with 640 bricks. Break through the mortar and bring it below the line.',hint:'Hold left mouse on the lower courses to loosen the brickwork.'}
 ]
 export const money=n=>'$'+n.toLocaleString('en-US')
 export const serial=i=>String(i+1).padStart(2,'0')
@@ -23,8 +28,8 @@ export const key='lowline-career-1'
 export const checkpoint=id=>'lowline-job-'+id
 export function fresh(){return {cash:0,owned:['hammer'],records:{},runs:{},next:1}}
 export const missing=(state,job)=>job.need&&!job.need.some(id=>state.owned.includes(id))
-export const open=(state,i)=>!i||!!state.records[jobs[i-1].id]
-export const rank=state=>jobs.filter(j=>state.records[j.id]).length
+export const open=(state,i)=>!!jobs[i]?.side||!i||!!state.records[jobs[i-1].id]
+export const rank=state=>campaign.filter(j=>state.records[j.id]).length
 export function buy(state,id){
  const item=store.find(s=>s.id===id)
  if(!item||state.owned.includes(id)||state.cash<item.price)return false
@@ -58,8 +63,32 @@ export function write(state){
 export function loadout(state,job){
  const tools=store.slice(0,4).flatMap((s,i)=>state.owned.includes(s.id)?[i]:[])
  const vehicles=store.slice(4).filter(s=>state.owned.includes(s.id)).map(s=>s.id)
- const p=job.id==='shed'?{x:9.06,z:0,y:.225,pitch:-.42,yaw:0,tool:0}:
+ const p=job.id==='stack'?{x:9.69,y:.225,z:6.04,yaw:0,pitch:-.67,tool:3}:
+ job.id==='glasshouse'?{x:9.07,y:.225,z:1.5,yaw:0,pitch:-.19,tool:0}:
+ job.id==='pergola'?{x:9.06,y:.225,z:-.6,yaw:0,pitch:-.4,tool:0}:
+ job.id==='shed'?{x:9.06,z:0,y:.225,pitch:-.42,yaw:0,tool:0}:
  job.id==='garage'?{x:7.98,z:0,y:.225,pitch:-.69,yaw:0,tool:tools.includes(2)?2:1}:
  {x:-1.25,z:({bungalow:2.32,house:-4.15,office:9.95,tower:9.95})[job.id],yaw:0}
- return {tools,vehicles,p,goal:job.goal}
+ return {tools,vehicles,p,goal:job.goal,glazing:!!job.glazing}
+}
+
+// Transfer durable progress only. World snapshots belong to a particular
+// build and can be large, so leave them on their original device.
+export function backup({cash,owned,records}){
+ return JSON.stringify({format:'lowline-1',cash,owned,records})
+}
+export function restore(text){
+ const s=JSON.parse(text),state=fresh()
+ const natural=n=>Number.isSafeInteger(n)&&n>=0
+ if(s?.format!=='lowline-1'||!natural(s.cash)||!Array.isArray(s.owned)||!s.owned.includes('hammer')||
+   !s.records||typeof s.records!=='object'||Array.isArray(s.records))throw Error('Invalid career')
+ state.cash=s.cash
+ state.owned=store.map(item=>item.id).filter(id=>s.owned.includes(id))
+ for(const {id} of jobs){
+  if(!Object.hasOwn(s.records,id))continue
+  const {count,best}=s.records[id]
+  if(!natural(count)||!count||!natural(best))throw Error('Invalid record')
+  state.records[id]={count,best}
+ }
+ return state
 }

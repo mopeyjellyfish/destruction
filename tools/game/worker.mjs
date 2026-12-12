@@ -29,7 +29,7 @@ function send(full=false){
   out[i++]=u.i
   u.p.toArray(out,i);i+=3
   u.q.toArray(out,i);i+=4
-  out[i++]=u.height
+  out[i++]=u.score?u.height:0
  }
  job.changed.clear()
  const data=out.subarray(0,i)

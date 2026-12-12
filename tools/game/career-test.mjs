@@ -79,3 +79,40 @@ for(const fast of [true,false])for(const tool of [0,1,2]){
  assert(j.won)
  j.free()
 }
+
+const {backup,restore}=await import('./career.mjs')
+const copy=restore(backup(state))
+assert.deepEqual(copy,{...state,next:1})
+assert.throws(()=>restore(backup({...state,cash:-1})))
+const side=fresh()
+for(let i=6;i<jobs.length;i++){
+ const task=jobs[i]
+ if(task.need){assert(!accept(side,i));assert(buy(side,'sds'))}
+ const run=accept(side,i)
+ assert(run)
+ const level=assemble(source,task.id)
+ level.contract=loadout(side,task)
+ const j=new Job(level)
+ j.site=new Site(j,level.contract)
+ j.useFast()
+ assert(!j.site.blocked(j.site.p.x,j.site.p.y,j.site.p.z))
+ assert(!j.won&&j.left>0)
+ console.log(task.id,j.left,j.site.aim()?.u.kind)
+ assert.equal(j.site.aim()?.u.kind,['stud','glass','brick'][i-6])
+ if(task.glazing)assert.equal(j.left,48)
+ const keys=new Set(['left'])
+ for(let n=0;n<180;n++)j.step({keys,dx:0})
+ assert(j.live.length>0)
+ if(task.glazing)assert(j.left<48)
+ // Remove the remaining supports to check propagation and the win test.
+ for(const u of j.units){
+  if(task.glazing?u.kind==='glass':task.id==='stack'?u.bed&&u.p.y<.9:u.post)j.release(u)
+ }
+ keys.clear()
+ for(let n=0;n<640&&!j.won;n++)j.step({keys})
+ assert(j.won)
+ j.free()
+ settle(side,task,run,500)
+ assert.equal(rank(side),0)
+ assert(!accept(side,1))
+}

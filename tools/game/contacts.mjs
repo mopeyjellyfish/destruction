@@ -20,34 +20,46 @@ export function pose(box,p,q){
  box.z=abs(a[2])*h[0]+abs(a[5])*h[1]+abs(a[8])*h[2]
  return box
 }
-function radius(box,x,y,z){
- const a=box.axes,h=box.half
- return abs(a[0]*x+a[1]*y+a[2]*z)*h[0]+abs(a[3]*x+a[4]*y+a[5]*z)*h[1]+abs(a[6]*x+a[7]*y+a[8]*z)*h[2]
-}
-// Separating axis test, retaining the shallowest axis for the impulse.
-const normal=v()
-let depth,dx,dy,dz
-function test(a,b,x,y,z){
- const dot=dx*x+dy*y+dz*z
- const d=radius(a,x,y,z)+radius(b,x,y,z)-abs(dot)
- if(d<=0)return false
- if(d<depth){depth=d;normal.set(x,y,z);if(dot<0)normal.negate()}
- return true
-}
+// OBB SAT in A's local frame. Reuse the nine axis dot products for all
+// 15 tests. Edge axes need normalizing only if they win minimum overlap.
+const normal=v(),rot=new Float64Array(9),absolute=new Float64Array(9),offset=new Float64Array(3)
+let depth
 function overlap(a,b){
- dx=a.p.x-b.p.x;dy=a.p.y-b.p.y;dz=a.p.z-b.p.z
- if(abs(dx)>a.x+b.x||abs(dy)>a.y+b.y||abs(dz)>a.z+b.z)return false
- const A=a.axes,B=b.axes
+ const dx=a.p.x-b.p.x,dy=a.p.y-b.p.y,dz=a.p.z-b.p.z
+ if(abs(dx)>=a.x+b.x||abs(dy)>=a.y+b.y||abs(dz)>=a.z+b.z)return false
+ const A=a.axes,B=b.axes,ha=a.half,hb=b.half
  depth=Infinity
- for(let i=0;i<9;i+=3){
-  if(!test(a,b,A[i],A[i+1],A[i+2])||!test(a,b,B[i],B[i+1],B[i+2]))return false
+ for(let i=0;i<3;i++){
+  const k=i*3,x=A[k],y=A[k+1],z=A[k+2],t=dx*x+dy*y+dz*z
+  offset[i]=t
+  for(let j=0;j<3;j++){
+   const n=j*3
+   absolute[k+j]=abs(rot[k+j]=x*B[n]+y*B[n+1]+z*B[n+2])
+  }
+  const d=ha[i]+absolute[k]*hb[0]+absolute[k+1]*hb[1]+absolute[k+2]*hb[2]-abs(t)
+  if(d<=0)return false
+  if(d<depth){depth=d;normal.set(x,y,z);if(t<0)normal.negate()}
  }
- for(let i=0;i<9;i+=3)for(let j=0;j<9;j+=3){
-  const x=A[i+1]*B[j+2]-A[i+2]*B[j+1],y=A[i+2]*B[j]-A[i]*B[j+2],z=A[i]*B[j+1]-A[i+1]*B[j]
-  const r=x*x+y*y+z*z
-  if(r<1e-8)continue
-  const l=1/sqrt(r)
-  if(!test(a,b,x*l,y*l,z*l))return false
+ for(let j=0;j<3;j++){
+  const k=j*3,x=B[k],y=B[k+1],z=B[k+2],t=dx*x+dy*y+dz*z
+  const d=hb[j]+absolute[j]*ha[0]+absolute[j+3]*ha[1]+absolute[j+6]*ha[2]-abs(t)
+  if(d<=0)return false
+  if(d<depth){depth=d;normal.set(x,y,z);if(t<0)normal.negate()}
+ }
+ for(let i=0;i<3;i++){
+  const u=(i+1)%3,w=(i+2)%3,k=3*i
+  for(let j=0;j<3;j++){
+   const ax=rot[u*3+j],ay=rot[w*3+j],len2=ax*ax+ay*ay
+   if(len2<1e-8)continue
+   const l=(j+1)%3,m=(j+2)%3
+   const t=offset[w]*ax-offset[u]*ay
+   const d=ha[u]*abs(ay)+ha[w]*abs(ax)+hb[l]*absolute[k+m]+hb[m]*absolute[k+l]-abs(t)
+   if(d<=0)return false
+   if(d*d>=depth*depth*len2)continue
+   const inv=1/sqrt(len2),q=j*3
+   depth=d*inv
+   normal.set(A[k+1]*B[q+2]-A[k+2]*B[q+1],A[k+2]*B[q]-A[k]*B[q+2],A[k]*B[q+1]-A[k+1]*B[q]).multiplyScalar(t<0?-inv:inv)
+  }
  }
  return true
 }
@@ -204,6 +216,7 @@ export class Contacts{
   this.job.active.add(u)
  }
  visit(box,callback,mover=null,r=0){
+  if(this.serial===0xffffffff){this.seen.fill(0);this.serial=0}
   const {horizontal:h,vertical:v}=this,p=box.p,seen=this.seen,id=++this.serial
   for(let x=Math.floor(h*(p.x-box.x));x<=h*(p.x+box.x);x++)for(let z=Math.floor(h*(p.z-box.z));z<=h*(p.z+box.z);z++)for(let y=Math.floor(v*(p.y-box.y));y<=v*(p.y+box.y);y++){
    const k=key(x,z,y)
@@ -286,22 +299,36 @@ export class Contacts{
       job.dropImpact(u,other,tangent.dot(normal),tangent)
      }
      if(impact<.001)return
-     const share=other.live&&!other.quiet?other.mass/(other.mass+u.mass):1
-     const impulse=impact*share
-     if(!other.live&&job.tick-u.since>9&&impulse*u.mass>14&&!(u.mass>7&&b.velocity.y<-.68))
-      job.damage(other,min(1.16,impulse*u.mass/75),b.velocity)
-     if(other.live&&impact>1.15&&impulse*u.mass>3&&other.quiet)this.wake(other)
-     if(other.live&&!other.quiet)other.motion.velocity.addScaledVector(normal,impact*(1-share))
-     b.velocity.addScaledVector(normal,-impulse)
-     u.p.addScaledVector(normal,-min(.055,depth*.42)*share)
+     // Decide which masses take part *before* computing equal and
+     // opposite impulses. Otherwise a newly woken brick gets no kick.
+     if(other.quiet&&impact>1.15&&impact*u.mass>3)this.wake(other)
+     if(!other.live&&job.tick-u.since>9&&impact*u.mass>14&&!(u.mass>7&&b.velocity.y<-.68))
+      job.damage(other,min(1.16,impact*u.mass/75),b.velocity)
+     const mobile=other.live&&!other.quiet
+     const share=mobile?other.mass/(other.mass+u.mass):1
+     // Release already seeded a velocity for a freshly detached part.
+     // Resolve only the closing speed still present after that change.
+     const closing=mobile?max(0,b.velocity.dot(normal)-other.motion.velocity.dot(normal)):impact
+     const correction=min(.055,max(0,depth-.0003)*.42)
+     if(mobile){
+      other.motion.velocity.addScaledVector(normal,closing*(1-share))
+      other.p.addScaledVector(normal,correction*(1-share))
+     }
+     b.velocity.addScaledVector(normal,-closing*share)
+     u.p.addScaledVector(normal,-correction*share)
      if(normal.y<-.68){
       b.grounded=true
       if(u.crosscut&&Math.abs(u.box.axes[4])>.12)supportedPost(u,b)
       else{b.velocity.x*=.9;b.velocity.z*=.9;b.spin.multiplyScalar(.8)}
      }
     },u)
-    floor(u,u.box,b)
    }
+  }
+  // A later pair can still move the first body. Only grade and park a
+  // pose after every impulse for the tick has been applied.
+  for(const u of job.active){
+   const b=u.motion
+   if(!u.light&&!u.flat&&job.lift?.u!==u&&floor(u,u.box,b))b.grounded=true
    if(b.grounded&&!u.press&&job.lift?.u!==u&&b.velocity.lengthSq()<.008&&b.spin.lengthSq()<.019)b.rest++
    else b.rest=0
    if(b.rest>=24){

@@ -29,13 +29,12 @@ jobs:
         run: |
           npm ci --prefix tools
           npm ci --prefix research
-      - name: Test career progression
-        run: node tools/game/career-test.mjs
-      - name: Build the standalone game
+      - name: Test collision detection and career progression
         run: |
-          node tools/game/build.mjs
-          mkdir _site
-          cp play.html _site/index.html
+          node tools/game/contact-test.mjs
+          node tools/game/career-test.mjs
+      - name: Build the game with on-demand site assets
+        run: node tools/game/build.mjs --pages
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site

@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict'
+import {v,quat} from './machine.mjs'
+import {shape,pose,contact,Contacts} from './contacts.mjs'
+
+// Independent geometric projection onto every candidate separating axis.
+let seed=1783
+function random(){seed=(1664525*seed+1013904223)>>>0;return seed/2**32}
+function vector(){return v(random()-.5,random()-.5,random()-.5)}
+function rotation(){return quat().setFromAxisAngle(vector().normalize(),random()*6.28)}
+function reference(a,b){
+ const axes=s=>[0,3,6].map(i=>v().fromArray(s.axes,i))
+ const A=axes(a),B=axes(b),diff=a.p.clone().sub(b.p)
+ let min=Infinity,normal
+ for(const n of [...A,...B,...A.flatMap(x=>B.map(y=>v().crossVectors(x,y)))]){
+  if(n.lengthSq()<1e-8)continue
+  const dir=n.clone().normalize(),offset=diff.dot(dir)
+  const radius=(s,L)=>L.reduce((sum,t,i)=>sum+Math.abs(dir.dot(t))*s.half[i],0)
+  const d=radius(a,A)+radius(b,B)-Math.abs(offset)
+  if(d<=0)return
+  if(d<min){min=d;normal=dir.multiplyScalar(offset<0?-1:1)}
+ }
+ return normal
+}
+for(let i=0;i<5000;i++){
+ const q=rotation()
+ const a=pose(shape([.3,.04,.48]),vector(),q)
+ const b=pose(shape([.2,.34,.11]),vector(),i%5?rotation():q.clone().multiply(quat().setFromAxisAngle(vector().normalize(),1e-6)))
+ const n=reference(a,b),r=contact(a,b)
+ assert.equal(!!r,!!n)
+ if(r)assert(n.dot(r)>.99999)
+}
+// A resting neighbour must receive momentum on the same tick it wakes.
+const units=[0,1].map(i=>({i,kind:'brick',p:v(i*.9,4,0),q:quat(),s:[1,1,1],mass:i?3:2}))
+const job={units,bearings:[],active:new Set(),resolve(){},updatePose(){}}
+const solver=new Contacts(job)
+for(const u of units){solver.removeFixed(u);u.live=true}
+units[1].quiet=true;units[1].motion.sleep();solver.park(units[1])
+units[0].motion.velocity.x=4;job.active.add(units[0])
+solver.serial=0xffffffff
+solver.step()
+assert.equal(job.active.size,2)
+const expected=4*2/5/(1+.39/60)
+for(const u of units)assert(Math.abs(u.motion.velocity.x-expected)<1e-7)
+console.log('5,000 box pairs, wake impulse and query rollover passed')

@@ -171,7 +171,7 @@ export function house(scene,level,models,bake,surface){
  const templates={},solid=[],glass=[]
  level.nodes.forEach((u,i)=>{
   u.i=i
-  u.scored=!u.tree&&!['loose','glass','wrap','batt'].includes(u.kind)
+  u.scored=level.contract?.glazing?u.kind==='glass':!u.tree&&!['loose','glass','wrap','batt'].includes(u.kind)
   templates[u.model]??=bake(models[u.model],u.tilt,u.local)
   if(u.kind==='glass')glass.push(u)
   else solid.push(u)
@@ -312,7 +312,7 @@ export function house(scene,level,models,bake,surface){
   if(t>=1)count=0
  }
  return {
-  blend,
+  blend,buffer,nodes,
   cut(changes,full,splits){
    if(full){clearMarks();marks.fill(0);cuts.clearUpdateRanges()}
    if(full||splits?.length)splitParts(splits,full)

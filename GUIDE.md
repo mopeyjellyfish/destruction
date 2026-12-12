@@ -8,6 +8,8 @@ The [MIT License](LICENSE) covers LOWLINE’s original code and associated docum
 
 ## Career
 
+Select a plot with the mouse or **Q / E**. Drag to orbit. Press **Space** to inspect a property, then **Escape** to pull back. **Enter** takes the selected job.
+
 Open **Job board** and choose **Accept job**, then **Enter site**. The first contract puts you in front of a white corner post with the sledgehammer equipped. Hold left mouse to swing. Walk around the shed and knock out another corner. Keep the clearance percentage at or above the contract target for three seconds without new breaks or a held load. Clearance measures the reduction in estimated scored mass above the line, 0.90 m above the slab.
 
 | Job | Equipment required | Clearance | Fee | Bonus deadline |
@@ -18,6 +20,13 @@ Open **Job board** and choose **Accept job**, then **Enter site**. The first con
 | Two-story house | D10 dozer | 92% | $24,000 | 8 min |
 | Office block | Wrecking ball | 93% | $42,000 | 9 min |
 | The tower | Complete the office | 95% | $90,000 | 11 min |
+| Pergola | Starter sledgehammer | 86% | $850 | 1 min 10 s |
+| Glasshouse | Starter sledgehammer | Free 48 panes | $980 | 1 min 35 s |
+| Brick stack | SDS breaker | 88% | $3,100 | 2 min 30 s |
+
+The last three are optional side jobs. They earn cash without advancing the six main contracts. The glasshouse pays for removing every pane, including panes released by collapsing the frame.
+
+To move between browsers or origins, use **Equipment → Export career** on the original site. On the new site, use **Equipment → Import career** and confirm the replacement. The file includes cash, gear, completions and best times. In-progress job checkpoints stay on the original site. Importing replaces the destination career and clears its active contract checkpoints.
 
 Finish before the deadline to earn 20% extra. Running over time keeps the full base fee. Buy equipment on the **Equipment** tab. Each purchase is permanent within this browser profile. Jobs can be repeated for the same fee and a new best time. Completing the tower finishes the campaign.
 
@@ -70,6 +79,8 @@ One world unit represents one metre. The player is 1.76 m tall with standing eye
 Hand tools have separate reach limits. Holes and saw cuts in thin panels expose the layer behind them to subsequent strikes. Each piece stores up to twelve local marks. Saw slots let a blade reach the next layer. A hammer still meets the narrow slot edges. Full body collisions still use the larger pieces, so remove the panel or clear the door to walk through. The cab guards and glazing are visual details and cannot break. The neighboring homes, cars, background trees and street furniture are scenery outside the demolition contract. The original walking boundary still ends on the street.
 
 ## Laptop graphics
+
+The district board uses WebGPU when available, with WebGL 2 as a fallback. It draws on camera changes and stops when the view settles. On WebGPU the **F** survey uses an instanced model of the site, with amber pieces above the line and a cyan position marker. The detailed first-person renderer uses WebGL 2. Append `?renderer=webgl` to force the WebGL board and survey.
 
 Auto starts with the Balanced budget of 1.24 million rendered pixels and targets 60 FPS. It can reduce resolution, remove shadows and trim effects under sustained load. High enables the depth-based lighting pass and multisampling. Performance omits real-time shadows and grass and renders at most 610,000 pixels. All modes use the same physics settings and scoring. The game interface stays at the browser's native resolution.
 
@@ -156,7 +167,7 @@ The game uses [Poly Haven CC0](https://polyhaven.com/license) sources for the [d
 
 In the GitHub repository, open **Settings → Pages → Build and deployment** and select **GitHub Actions** as the source. The [Pages workflow](.github/workflows/pages.yml) runs on pushes to `main`. You can also run it manually from the Actions tab on `main`.
 
-The workflow installs the locked dependencies with Node 24, runs the career tests and builds the game from the included assets. It publishes only the generated game as `index.html`. The deployment summary links to the playable site. The design studies, videos and source files stay in the repository. Browser saves are local to the site where you play.
+The workflow installs the locked dependencies with Node 24, runs the career tests and builds the game from the included assets. It runs `node tools/game/build.mjs --pages` and publishes the generated `_site` directory. The board loads first. Accepting a job loads the site runtime, GLBs and textures. Relative asset URLs work at both a repository path and a domain root. The deployment summary links to the playable site. The design studies, videos and source files stay in the repository. Browser saves are local to the site where you play.
 
 ## Rebuild and test the game
 
@@ -181,6 +192,7 @@ node tools/game/build.mjs
 node tools/game/portraits.cjs
 node tools/game/build.mjs
 node tools/game/play.mjs
+node tools/game/contact-test.mjs
 node tools/game/career-test.mjs
 node tools/game/career-check.cjs
 FAST=1 VEHICLE=excavator CONTRACT=bungalow node tools/game/drive-test.mjs

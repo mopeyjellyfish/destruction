@@ -61,7 +61,7 @@ export class Job {
    if(mask===heavyMask)desc.setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(720)
    const col=world.createCollider(desc,body)
    this.index.set(col.handle,i)
-   const score=!n.tree&&!['glass','loose','wrap','batt'].includes(n.kind)
+   const score=this.contract?.glazing?n.kind==='glass':!n.tree&&!['glass','loose','wrap','batt'].includes(n.kind)
    const u={...n,box:pose(shape(s),p,q),light:mask===softMask,body,col,p,q,i,score,mask,children:[],left:n.links.length,seed:seed(i),wear:0,since:-1,live:false,quiet:false,flat:false}
    body.userData=u
    u.height=p.y+radius(u.s,q);u.above=this.weight(u)
@@ -224,6 +224,10 @@ export class Job {
   b.setLinvel(speed,true)
   b.setAngvel(v((drift-.5)*1.6,u.seed-.5,(u.seed-.5)*2).multiplyScalar(u.bed?4:1),true)
   tie(this,u)
+  if(this.contract?.glazing&&u.score){
+   this.left--;this.above-=u.above;u.score=false;u.above=0
+   if(this.top===u)this.top=null
+  }
   this.live.push(u);this.active.add(u)
   if(this.fx.length<18)this.fx.push([u.kind,u.p.x,u.p.y,u.p.z,velocity?Math.min(mag(velocity),6):1])
   // Queue rather than recurse, since two parents may fail on the same solver tick.
@@ -477,7 +481,7 @@ export class Job {
     if(u.score&&(mag(u.body.linvel())>.1||mag(u.body.angvel())>.15)){moving=true;break}
    }
   }
-  const cleared=clamp(Math.floor(100*(1-above/this.total)),0,100)
+  const cleared=left?clamp(Math.floor(100*(1-above/this.total)),0,99):100
   const pending=this.contract?cleared<this.contract.goal:left||moving
   this.stable=pending||this.lift||this.lastBreak===this.tick?0:this.stable+1
   if(this.stable>=180)this.won=true

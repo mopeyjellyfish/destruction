@@ -153,14 +153,13 @@ function surface(survey,grain,maps,glass=false,building=false){
  }
  return mat
 }
-const load=async data=>(await new GLTFLoader().parseAsync(Uint8Array.from(atob(data),x=>x.charCodeAt(0)).buffer,'')).scene
-export async function makeScene(canvas,level,files,quality,scenery){
+const load=async data=>data.startsWith('./')?(await new GLTFLoader().loadAsync(data)).scene:(await new GLTFLoader().parseAsync(Uint8Array.from(atob(data),x=>x.charCodeAt(0)).buffer,'')).scene
+export async function makeScene(canvas,level,files,quality,scenery,gpu){
  const r=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})
  r.shadowMap.autoUpdate=false;r.shadowMap.type=T.BasicShadowMap
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.18
- const [lot,model,kit,room,dozer,crane,operator,neighbors]=await Promise.all(files.map(load))
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.055,210)
- const maps=await landscape(scene,scenery)
+ const [[lot,model,kit,room,dozer,crane,operator,neighbors],maps]=await Promise.all([Promise.all(files.map(load)),landscape(scene,scenery)])
  const survey={value:0},grain=noiseMap(),mat=surface(survey,grain,maps)
  const drawScene=lighting(r,camera)
  scene.fog=new T.FogExp2(0xc3d3dd,.0105)
@@ -179,6 +178,7 @@ export async function makeScene(canvas,level,files,quality,scenery){
  const grass=lawnDetail(scene,rng)
  const equip=equipment(scene,camera,r,[model,dozer,crane,operator],bake,maps,grain)
  const building=house(scene,level,models,bake,(glass,part)=>surface(survey,grain,maps,glass,part))
+ const tactical=gpu?.(building,canvas,level)
  const guide=cutGuide()
  const updateTree=gardenTree(scene,level,models,bake,mat,maps,building)
  const box=new T.Box3(v(6,1.104,-5.85),v(17,1.104,9.8))
@@ -275,6 +275,11 @@ export async function makeScene(canvas,level,files,quality,scenery){
  const point=v(),focus=v(),desired=v(),projected=v()
  let initial=true
  function draw(dt,m,view,stat,alpha){
+  building.blend(alpha)
+  if(tactical){
+   const result=tactical(view,stat,m)
+   if(result!==false)return result
+  }
   const p=view.site?.p,fp=p&&!view.menu&&!view.survey&&(p.foot||view.mode===3)&&!stat.won
   const fov=fp?(p.foot?perspective.walk:perspective.cab):44
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
@@ -282,7 +287,7 @@ export async function makeScene(canvas,level,files,quality,scenery){
   shade.visible=parked
   if(equip.fleet(parked?m:null,parked?view.site?.others||[]:[],fp&&!p.foot,view.menu))shadowDirty=true
   shade.position.set(m.x,m.y+.038,m.z);shade.rotation.z=m.turn
-  building.blend(alpha);updateTree()
+  updateTree()
   let count=0
   for(const o of motes)if(o.t<1){
    o.t+=dt*.94;o.p.addScaledVector(o.vel,dt)
