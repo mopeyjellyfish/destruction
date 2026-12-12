@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LOWLINE — Excavator demolition · Design review 03</title><link rel="icon" href="data:,"><style>/*STYLE*/</style></head>
+<body>
+<nav><a href="#vision" class="logo"><i></i> LOWLINE</a><div><a href="#lot">Job</a><a href="#controls">Controls</a><a href="#house">House</a><a href="#fracture">Wall test</a><a href="#grade">Finish</a><a href="#motion">Physics</a><a href="#collapse">Collapse</a><a href="#perf">Tests</a><a href="#look">Rendering</a><a href="#plan">Tasks</a><a href="#review">Review</a></div><button onclick="window.print()">Print / PDF</button></nav>
+<main>
+<section id="vision" class="dark cover">
+<div class="hero">
+<img id="shot" alt="An ochre crawler excavator pulling a section of a blue-green ranch house into the yard" src="art/strike.jpg">
+<div class="hud"><b>01 &nbsp; / &nbsp; ALDER LANE</b><span>Flatten the house</span><small>Target &nbsp; +0.90 m</small></div>
+<svg class="overlay" viewBox="0 0 960 540" aria-label="Proposed height overlay"><path id="plane" d="M-67 283 L101 385 L685 264"/><circle id="stake" cx="101" cy="385" r="4"/><text id="mark" x="112" y="404">+0.90 M</text></svg>
+<div class="badge" id="badge">02 &nbsp; FIRST BITE</div></div>
+<div class="strip"><div><span class="eyebrow">DESTRUCTION &nbsp; / &nbsp; GAME DESIGN &nbsp; 03</span><h1>LOWLINE<span>.</span></h1></div><div><h3>Bring a house down to the line.</h3><p>Drive a tracked excavator onto a residential lot. Catch a wall in the bucket, feel the frame give, then work the pile until every substantial piece sits below the survey marks.</p></div></div>
+<div class="tabs"><button data-view="0">Approach</button><button data-view="1" class="on">First bite</button><button data-view="2">Shoulder</button><button data-view="3">Cleared</button><button id="lines" aria-pressed="true">Line on</button></div>
+<footer>Original Sculta models · Cycles concept renders · Staged damage and HUD <b>01 / 12</b></footer>
+</section>
+<section id="lot">
+<header>01 &nbsp; &nbsp; FIRST CONTRACT <em>14.4 × 8.4 m &nbsp; / &nbsp; SINGLE STOREY</em></header>
+<h2>One lot, three scales of work</h2>
+<div class="two site"><figure><img src="art/site.jpg" alt="Intact ranch with gable roof, red door and survey stakes"><figcaption>01 &nbsp; A long, low silhouette. One porch, one masonry stack, one exposed slab.</figcaption></figure>
+<figure><img src="art/bite.jpg" alt="Steel bucket against fractured framing"><figcaption>02 &nbsp; Close to the tool, siding separates from timber and drywall breaks away.</figcaption></figure></div>
+<div class="three">
+<div><h3>01 &nbsp; Position</h3><p>Start at the drive with the boom folded. Crawl onto packed dirt, turn the tracks and swing the upper body independently. The first objective marker sits over a front window bay.</p></div>
+<div><h3>02 &nbsp; Pull</h3><p>Break the outer skin, close the thumb on exposed framing and retract the stick. A panel can hang by one end. Follow its motion, release it, then move around the corner for the next pull.</p></div>
+<div><h3>03 &nbsp; Finish</h3><p>Trade long swings for short pushes. Spread piles, roll over fragments and lay down stubborn posts. Survey mode picks out the tallest remnant. Keep the resulting wreckage on the lot.</p></div>
+</div>
+<aside><b>First playable</b> &nbsp; One unoccupied American ranch, one crawler and one untimed 8–12 minute contract. Learn by trying. Hold restart to rebuild from the same seed. End with a matching before and after view, time and number of recoveries. No economy or unlocks in this test.</aside>
+<footer>Form reference &nbsp; <a href="https://npgallery.nps.gov/GetAsset/5d6e881e-2a03-48a9-ab87-7f266e98f10f#page=4">NPS · Broadmoor ranch houses</a><b>02 / 12</b></footer>
+</section>
+<section id="controls">
+<header>02 &nbsp; &nbsp; OPERATOR STATION <em>TRACKS &nbsp; / &nbsp; SWING &nbsp; / &nbsp; THREE LINKS &nbsp; / &nbsp; THUMB</em></header>
+<h2>Drive with WASD, work with the mouse</h2>
+<div class="split">
+<div><div id="lab" aria-label="Excavator pose preview"><img src="art/rig.png" alt="Crawler side profile with independent hydraulic thumb and toothed bucket"><output id="motionHud"></output><div id="jaw"></div><button id="start">Try the 3D controls ↗</button></div>
+<div class="toolrow"><span id="note">Sculta / Crawler 22 &nbsp; · &nbsp; side profile</span><button id="reset">Reset</button></div>
+<div class="settings"><button id="engage">Take mouse control</button><label>Sensitivity<input aria-label="Mouse sensitivity" type="range" min="40" max="180" step="10" id="gain" value="100"></label><label><input id="invert" type="checkbox"> Invert Y</label></div></div>
+<div><table id="keys"><thead><tr><th>Action</th><th>Primary input</th><th>Keys</th></tr></thead><tbody></tbody></table>
+<p class="tiny">Try the 3D view, then select <b>Take mouse control</b>. Esc releases it. Hold Shift for 35% input. Movement is a pose study with limited travel, no contact forces and no grip simulation.</p></div></div>
+<div class="three">
+<div><h3>One hand on the tracks</h3><p>W always follows the tracks, even with the cab reversed. Aim left or right to swing. Move up to lift. Roll forward to reach out, back to pull in. Small movements finish quickly. Releasing the controls holds the pose.</p></div>
+<div><h3>Try a grab</h3><p>Hold left click to curl the steel bucket toward the yellow thumb. Right click swings the teeth away to dump. Tap Space to move the thumb independently. Watch the gap reach zero when the teeth meet. Pull the stick back with Q.</p></div>
+<div><h3>Look without lifting</h3><p>Hold C or the middle button to orbit, and scroll while looking to zoom. Release to resume work. The on-screen keys also work without capture. Compare time, mis-grabs and corrections over five repeated lifts before finalising the layout.</p></div>
+</div>
+<footer>Proposed PC layout · Joint angles relative to the resting pose &nbsp; <a href="https://www.cat.com/en_US/articles/for-owners/find-the-right-thumbs-for-your-cat-excavator.html">Caterpillar · thumb operation</a><b>03 / 12</b></footer>
+</section>
+<section id="house">
+<header>03 &nbsp; &nbsp; HOUSE AND CONTENTS <em>SCULTA &nbsp; / &nbsp; FURNISHED ROOM STUDY</em></header>
+<h2>What comes out with the wall?</h2>
+<div class="split">
+<figure><img src="art/interior.jpg" alt="Sculta cutaway of a living room and kitchen showing timber, exposed fibreglass, flooring, a sofa, crockery and appliances"><figcaption>655 Sculta parts · Standalone cutaway. Exposed layers reveal how the wall is assembled. The room is unoccupied and the utilities are disconnected.</figcaption></figure>
+<div><h3>Outside to inside</h3><p>Use painted lap siding over a drainage gap, housewrap, OSB sheathing, wood studs with fibreglass batts, then paper-faced drywall and paint. A glancing hit peels siding. A deeper bite tears the wrap, breaks sheathing around fasteners and exposes pale splinters and soft insulation.</p>
+<h3>Above and below</h3><p>Model asphalt shingles, underlayment, roof decking, trusses, attic insulation and a separate ceiling. Sheet edges can hang while the truss rotates. Plank flooring can lift off the slab. Tile breaks into rigid shards. A carpet edge folds over the rubble.</p>
+</div></div>
+<div class="three">
+<div><h3>Built in</h3><p>Fasten cabinets to studs. Let hinges hold briefly, then tear out. Dishes slide and fall if the cupboard tips. Split the worktop at a seam. A sink can stay trapped in a broken section. Give a vanity, tub and toilet their own mounts.</p></div>
+<div><h3>Heavy and loose</h3><p>Give a fridge a low, offset mass and swinging doors. It can slide, tip and dent before its shell folds. A table racks at its joints. A sofa compresses, sheds cushions, then exposes a timber frame. The bedroom gets a bed, dresser and drawers.</p></div>
+<div><h3>Small and fragile</h3><p>Books scatter, ceramic cups chip and shatter, and ordinary window panes crack into sharp irregular pieces. Tempered panes granulate. Model large pieces with collision. Pool tiny fragments, fibres and dust as short-lived visual effects.</p></div>
+</div>
+<aside><b>First validation</b> &nbsp; Pull the wall behind a hanging cupboard. Its contents should shift before the cabinet hits the floor. The fridge should stay put until something contacts it. Wake nearby objects on impact or support loss. Never weld movable furniture to the house.</aside>
+<footer>Assembly references &nbsp; <a href="https://basc.pnnl.gov/sites/default/files/resource/Lstiburek%20Moisture%20Control%20for%20Residential%20Buildings%20Final%2010-23-20.pdf#page=102">PNNL · Wood frame wall, fig. 4.2</a> &nbsp; <a href="https://www.apawood.org/applications-systems/roof-systems/">APA · Roof systems</a> &nbsp; <a href="https://www.pilkington.com/-/media/pilkington/site-content/usa/window-manufacturers/technical-bulletins/ats165spontaneousbreakage20130114.pdf">Pilkington · Glass breakage</a><b>04 / 12</b></footer>
+</section>
+<!--WALL-->
+<section id="grade">
+<header>05 &nbsp; &nbsp; COMPLETION RULE <em>PROPOSED &nbsp; / &nbsp; SLAB + 0.90 m</em></header>
+<h2>The last upright counts</h2>
+<div class="split">
+<div><figure class="gradephoto"><img src="art/clear.jpg" alt="Cleared slab covered with scattered planks below a line"><svg class="overlay" viewBox="0 0 960 540"><path d="M36 280 L197 420 L876 278 L562 223 Z"/><circle cx="197" cy="420" r="4"/><text x="209" y="444">+0.90 M</text></svg></figure>
+<figcaption>03 &nbsp; Proposed final state · Hand-placed rubble study, with a projected inspection plane.</figcaption>
+</div>
+<div><h3>Win on height</h3><p>Set zero at the original slab top. All tracked house pieces must have their highest point at or below the line, anywhere on the map, for three continuous seconds. Nothing may be held. Reset the timer on a new break, a wake above the line or a moving pile.</p>
+<h3>Show the obstruction</h3><p>Hold the height constant in world space. During inspection, trace edges above it with bright hatching and show the tallest excess in centimetres. On approach, leave the view clean except for painted stakes.</p>
+<h3>Preserve the result</h3><p>Count framing, panels, masonry, fixed cabinets and large furniture or appliances, even when detached. Keep their IDs through splits and sleep. Return escaped blockers to the lot. Loose dishes, books, dust and small shards never block a win.</p></div>
+</div>
+<div class="tester"><div><strong id="verdict"></strong><div class="tiny">Illustrative pile · five pieces · all at rest</div></div><div class="pile"><div id="bars"></div><div id="limit"></div></div><label>Try a different limit &nbsp; <output id="metres"></output><input type="range" min="50" max="135" value="90" step="5" id="slider"></label></div>
+<p class="tiny">Progress = 1 − current mass above the plane ÷ initial mass above it, clamped to 0–99% until verified. Use weighted samples for the gauge and transformed hull vertices for the final test. Count a piece as settled when asleep or below 0.10 m/s linear and 0.15 rad/s angular speed. Display the timer during the hold.</p>
+<footer>The slider changes only the example pile. The proposed job uses a fixed line.<b>06 / 12</b></footer>
+</section>
+<section id="motion">
+<header>06 &nbsp; &nbsp; DYNAMICS <em>PROTOTYPE &nbsp; / &nbsp; METRES · KILOGRAMS · SECONDS</em></header>
+<h2>Make the operator feel the load</h2>
+<div class="stats"><div><strong>22.6 t</strong>Reference mass</div><div><strong>5.7 + 2.9 m</strong>Boom and stick</div><div><strong>9.86 m</strong>Ground reach</div><div><strong>11.25 rpm</strong>Reference swing</div></div>
+<p>Use the <a href="https://www.cat.com/en_US/products/new/equipment/excavators/medium-excavators/126532.html">Cat 320 specifications</a> as scale references for an original machine. Match its working envelope in the production rig. The review model approximates proportions. Start gameplay tests at 1.4 m/s travel and 8 rpm swing.</p>
+<div class="two">
+<div><h3>Tracks grip at the ground</h3>
+<p>Adapt <a href="https://wassimulator.com/blog/programming-vehicles-in-games">Wassimulator’s vehicle feedback loop</a> to two belts. Map forward command v and right turn t to left v + t and right v − t. Divide both by the largest magnitude or 1, whichever is greater. At zero drive the belts counter-rotate.</p>
+<p>Start with six short shape casts per side, backed by chassis collision. Estimate load from limited suspension compression and damping. Use belt speed minus surface-relative contact speed for longitudinal slip. Resist lateral scrub separately.</p>
+<p>Clamp the two forces together within a load-dependent friction ellipse. Apply at the patch and react on loose bodies. Avoid double-counting support or friction on the belly collider. Vary grip for lawn, soil, slab and loose boards. Animate tread speed from the belts.</p>
+</div>
+<div><h3>Hydraulics can stall</h3>
+<p>Connect chassis, upper, boom, stick, bucket and thumb with five revolute joints. Free yaw, bounded implement angles. Drive target rates with acceleration ramps, joint torque limits and a shared power budget. Prioritise holding loads over extra speed. Link visible pistons to moving pins.</p>
+<p>Grip through opposing contacts and friction. If sustained contact jitters, test a temporary force-limited constraint only while both jaws engage the same piece. Break it on overload or release. A heavy panel can slip, pull the chassis forward or lift a track.</p>
+<p>Use simple convex shapes inside the bucket cheeks and separate teeth. Enable <a href="https://rapier.rs/docs/user_guides/javascript/rigid_body_ccd/">continuous collision detection</a> on the fast tool first. Test thin sheets at full swing before adding solver substeps.</p></div>
+</div>
+<aside><b>Acceptance drive</b> &nbsp; Pivot on dirt, climb a loose board with one track, then swing under load on a slope. Log contact load, slip, angle error, tip travel and energy. Neutral must hold without creep on flat ground. Track lift must remove traction. Recovery restores only the rig to clear ground.</aside>
+<footer><a href="https://raw.githubusercontent.com/jrouwe/JoltPhysics/master/Jolt/Physics/Vehicle/TrackedVehicleController.h">Jolt · tracked controller</a> &nbsp; <a href="https://rapier.rs/docs/user_guides/javascript/joints/">Rapier · joints and motors</a><b>07 / 12</b></footer>
+</section>
+<section id="collapse">
+<header>07 &nbsp; &nbsp; DESTRUCTION <em>CONTACT → DAMAGE → SUPPORT → MOTION</em></header>
+<h2>Every break has a cause</h2>
+<p class="lead">A slow pull and a fast strike should leave different damage. Start with authored fracture seams in timber, sheets and joints. Let the actual contact, remaining supports and gravity determine what moves.</p>
+<div class="three process">
+<div><h3>1 &nbsp; Read contact</h3><p>Map the hit point to nearby seams. Sum normal and tangential impulses once per step. Use approach speed and impulse for impact damage. Integrate sustained tension, bending and shear above yield for pulling. Resting weight alone must not grind intact walls away.</p></div>
+<div><h3>2 &nbsp; Break connections</h3><p>Store masses and anchors on parts. Store contact area, axis, strength and accumulated damage on bonds. Recompute gravity and tool loads around changed bays with a bounded iterative solve. Separate tension, shear and compression. Queue failed bonds after the step.</p></div>
+<div><h3>3 &nbsp; Release islands</h3><p>Flood from slab anchors. Each disconnected group becomes one dynamic compound. Transfer its centre-of-mass velocity, including rotation, and angular velocity. Split again on secondary impact. A surviving connection can briefly hinge before it tears free.</p></div>
+</div>
+<table class="matrix"><thead><tr><th>House layer</th><th>What the player sees and hears</th><th>Simulation and verification</th></tr></thead><tbody>
+<tr><td>Glass and trim</td><td>A sharp tick, then a shower through the opening.</td><td>Break pane locally. Keep frame colliders until the trim detaches.</td></tr>
+<tr><td>Siding and gypsum</td><td>Strips peel. Pale powder exposes the stud grid.</td><td>Release scored strips and panels. Spawn short-lived fines by impact energy.</td></tr>
+<tr><td>Studs and plates</td><td>Fasteners squeak, boards bend, then split along grain.</td><td>Directional bonds, visual deflection and two or more split sites per long member.</td></tr>
+<tr><td>Roof and trusses</td><td>An edge dips, catches on a wall and folds under weight.</td><td>Link truss seats to plates. Keep sheets attached until local loads break seams.</td></tr>
+<tr><td>Masonry and porch</td><td>Chunks tumble with short, heavy impacts.</td><td>Mortar clusters and post joints. Carry collision and mass into the pile.</td></tr>
+</tbody></table>
+<aside><b>Test for variety</b> &nbsp; Repeat one saved input trace, then shift the bite one stud over. The first should replay consistently on the same build. The second should change the failure pattern. Reject floating islands, disappearing scored mass and spontaneous collapse after 60 seconds at rest.</aside>
+<footer><a href="https://awc.org/resources/wood-products/wall/lumber-studs">AWC · framing</a> &nbsp; <a href="https://awc.org/resources/wood-products/wall/lumber-sheathing/">AWC · sheathing</a> &nbsp; <a href="https://docs.omniverse.nvidia.com/kit/docs/blast-sdk/latest/docs/api/extensions/ext_stress.html">NVIDIA Blast · stress graph reference</a><b>08 / 12</b></footer>
+</section>
+<section id="perf">
+<header>08 &nbsp; &nbsp; PERFORMANCE <em>MEASURED &nbsp; / &nbsp; LOCAL CPU · SINGLE THREAD</em></header>
+<h2>Where the frame time goes</h2>
+<div class="split perf">
+<div class="chart">
+<div class="eyebrow">PHYSICS STEP &nbsp; / &nbsp; 95TH PERCENTILE · ms</div>
+<div class="legend"><b>Rapier 0.21.0</b><span>Jolt 1.1.2</span></div>
+<div id="times"></div>
+<p class="tiny">Both WebAssembly packages ran in Node 24.22.3 on an i7-10700K. Each bar pools 900 steps across five drops. Lower is better. Bar lengths share one linear scale.</p></div>
+<div><h3>Start with Rapier in a worker</h3><p>At 512 planks, Rapier took 1.70 ms at p95. At 1,024, Jolt took 20.92 ms, longer than a full 60 Hz frame. Rapier already runs Rust physics compiled to WebAssembly. Use TypeScript for the first graph and controls.</p>
+<p>Jolt remains a candidate for its tracked controller. Revisit it if the full excavator struggles with traction, joint stability or contact quality. These measurements cover loose boxes only. The engines differ in solver defaults, sleeping and contact handling.</p>
+<h3>What was timed</h3><p>Drop identical 0.78 × 0.12 × 0.21 m planks in seeded layers of 64 with random yaw. Friction 0.6, shared gravity, no damping. Warm each engine at 512. Alternate order and time 180 steps at 60 Hz per run. Exclude creation, graphics, fracture and data transfer.</p></div></div>
+<div class="two">
+<div><h3>Why a graph first</h3><p>Rigid clusters retain wood grain, joints and the Sculta surfaces. A voxel field would enable arbitrary cuts but adds surface reconstruction and thin-detail work. A deformable solver offers richer bending at higher tuning cost. Compare a local split mesh if repeated seams become obvious.</p></div>
+<div><h3>When to write more Rust</h3><p>Profile a whole-house collapse. If graph traversal and JS↔Wasm contact traffic exceed 2 ms p95 after pooling, test a single Rust module that owns both Rapier and damage. Compare total tick cost and identical failure tests before adopting it.</p></div>
+</div>
+<footer><a href="https://rapier.rs/docs/user_guides/javascript/getting_started_js/">Rapier · JS and Wasm</a> &nbsp; <a href="https://github.com/jrouwe/JoltPhysics.js">JoltPhysics.js</a> &nbsp; <a href="https://rapier.rs/docs/user_guides/javascript/advanced_collision_detection/">Contact events</a> &nbsp; Raw trials in research/results.json<b>09 / 12</b></footer>
+</section>
+<section id="look">
+<header>09 &nbsp; &nbsp; RENDERING AND SOUND <em>PROPOSED &nbsp; / &nbsp; DESKTOP WEB · 1080p · 60 Hz</em></header>
+<h2>Keep the operator’s view clear</h2>
+<div class="two">
+<div><figure><img src="art/work.jpg" alt="Over-the-shoulder camera facing the intact facade"><figcaption>Shoulder study · Offset farther when the cab masks the bucket.</figcaption></figure>
+<h3>Warm machine, cool house</h3><p>Use yellow enamel against weathered sage siding, bright cut pine and charcoal shingles. Reserve cyan for the height line. Add chipped edges, tooth polish, dust in recesses, varied roof tabs, torn paper and fastener marks. Upgrade the background tree shapes and window reflections beyond this study.</p>
+<p>Use one sun, near contact shadows and environment reflections. Keep dust brief and translucent at the bite. Duck the diesel under the first timber crack, pitch hydraulic whine with load and cap repeated rubble sounds by impulse and distance.</p></div>
+<div><h3>Separate art from collision</h3><p>Author all meshes in Sculta at metre scale, Z up. Export grouped GLB with named pivots, interior faces, collision proxies and lower-detail variants. Validate the Y-up import once. A sidecar maps stable part IDs to material, hull, mass, anchors, fracture children and bonds. The current models are review geometry.</p>
+<h3>Batch by how parts move</h3><p>The WebGL 2 preview merged 762 parts into 54 batches by material and motion, drawing 31,460 triangles. For the lot, instance repeated studs and roof tabs, batch varied panels by material and bay, and update only changed transforms. Preserve sleeping rubble. Fade only cosmetic particles.</p>
+<h3>Keep the main thread responsive</h3><p>Run a <a href="https://gafferongames.com/post/fix_your_timestep/">fixed 60 Hz step</a> in a worker. Send ticked inputs. Recycle three <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects">transferable buffers</a> of transforms and topology changes. Interpolate snapshots by ID, snapping on creation. Cap catch-up at three ticks and log overruns.</p>
+<p>Profile Three.js WebGL 2 first. Compare WebGPU on the same replay and hardware. Keep the faster stable backend with feature fallback. Reduce shadows, debris effects and resolution before reducing contact quality.</p></div></div>
+<aside><b>Proposed gates</b> &nbsp; On a named reference PC, target p95 frame ≤ 16.7 ms, worker tick ≤ 8 ms, GPU ≤ 12 ms and main-thread work ≤ 4 ms. These overlap. Capture p99 and worst stalls too. Test intact, first bite, roof fall and settled pile. These are budgets, not measured game performance.</aside>
+<footer>Three.js &nbsp; <a href="https://threejs.org/docs/pages/InstancedMesh.html">Instancing</a> &nbsp; <a href="https://threejs.org/docs/pages/BatchedMesh.html">Batching</a> &nbsp; <a href="https://threejs.org/docs/pages/WebGPURenderer.html">WebGPU and WebGL 2</a><b>10 / 12</b></footer>
+</section>
+<section id="plan">
+<header>10 &nbsp; &nbsp; DELIVERY BOARD <em>PROPOSED WORK &nbsp; / &nbsp; <span id="count"></span></em></header>
+<h2>Prove one bay before the whole house</h2>
+<div class="toolrow" id="filter"><div><button data-state="all" class="on">All</button><button data-state="open">Open</button><button data-state="done">Done</button></div><button id="export">Download task CSV ↓</button></div>
+<div id="cards"></div>
+<p class="tiny">Start after design approval. Follow the dependencies printed under each task. P0 covers the first playable, P1 covers the fidelity pass. Checkmarks save locally when storage is available. Export includes every task and its status.</p>
+<footer>Gate A · controlled pull &nbsp; / &nbsp; Gate B · completed contract &nbsp; / &nbsp; Gate C · representative frame capture<b>11 / 12</b></footer>
+</section>
+<section id="review" class="dark">
+<header>11 &nbsp; &nbsp; REVIEW <em>DECISIONS &nbsp; / &nbsp; 03</em></header>
+<h2>What should the first build prove?</h2>
+<p class="lead">The first build should let you drive up, catch a furnished kitchen wall, pull until its connections fail and move the broken pieces. That test puts steering, weight, grip and collapse in the same scene.</p>
+<div id="choices"></div>
+<div class="toolrow"><span id="feedback">Choose the defaults or change them to prepare a review note.</span><button id="copy">Copy selections</button></div>
+<aside><b>Scope for approval</b> &nbsp; The furnished house, fixtures, appliances, porch, chimney and reachable fence sections can break. The slab, terrain, machine and distant background stay intact for the test. Loose debris remains interactive. Further machines, machine damage, soil excavation and multiplayer wait for a later decision.</aside>
+<p class="tiny">LOWLINE is a working title. Sculta scenes are lit in Blender Cycles. The operator preview is kinematic. The wall test uses simplified failure rules and live rigid bodies. Actual bucket forces, whole-house collapse and full-scene frame rates still require playable tests.</p>
+<footer>Design review 03 &nbsp; / &nbsp; Alder Lane &nbsp; / &nbsp; 11 December 2026<b>12 / 12</b></footer>
+</section>
+</main><script>/*BOARD*/</script><script>/*RIG*/</script></body></html>

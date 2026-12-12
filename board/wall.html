@@ -1,0 +1,40 @@
+<section id="fracture">
+<header>04 &nbsp; &nbsp; WALL TEST <em>SCULTA &nbsp; / &nbsp; RAPIER · 60 Hz</em></header>
+<h2>Pull the skin or punch through</h2>
+<a class="readStudy" href="fracture.pdf">Read the fracture study ↗</a>
+<div class="stagegrid">
+<div>
+<div class="walltools">
+<button data-layer="Front" aria-pressed="true" disabled>Street</button><button data-layer="Sheets" disabled>Sheathing</button><button data-layer="Frame" disabled>Frame</button><button data-layer="Kitchen" disabled>Kitchen</button>
+</div>
+<div id="viewport">
+<img src="art/layers.jpg" alt="Sculta cutaway of siding, window casing, furring, weather barrier, OSB, studs, cavity insulation and inside finish beneath the eave">
+<button id="loadWall">Try the wall test ↗</button>
+<span id="target" aria-hidden="true"></span><span id="inspect">Inspect a material</span><span id="loadCue">INTACT</span>
+</div>
+<div id="wallHint">Start the test, choose a point on the wall and apply a load.</div>
+<figcaption class="wallprint">Sculta · 4.064 m wall · 1,890 meshes grouped into 335 units with 587 support links. The cutaway separates layers and omits part of the exterior.</figcaption>
+</div>
+<div class="wallpanel">
+<div class="eyebrow">01 &nbsp; Aim at the wall</div>
+<div class="walltools"><button data-aim="stud" aria-pressed="true" disabled>Stud</button><button data-aim="pane" disabled>Pane</button><button data-aim="rail" disabled>Cabinet rail</button><button data-aim="corner" disabled>Between studs</button></div>
+<div id="point"></div>
+<div class="eyebrow">02 &nbsp; Apply a load</div>
+<select id="loadMode" aria-label="Load type" disabled><option value="pull">Slow pull · 0.90 s</option><option value="strike">Fast strike · 0.05 s</option></select>
+<label>Relative intensity <output id="loadLevel">1.00×</output><input id="intensity" type="range" min="20" max="160" step="5" value="100" disabled></label>
+<div class="walltools"><button id="fire" disabled>Pull here</button><button id="restore" disabled>Reset wall</button></div>
+<div class="walltools"><button id="pauseSim" disabled>Pause</button><button id="stepSim" disabled>+1 tick</button><label><input id="slow" type="checkbox" disabled> ¼ speed</label><label><input id="aimToggle" type="checkbox" checked disabled> Target</label></div>
+<div class="counters"><span><b id="countBroken">0</b> Lost links</span><span><b id="countLoose">0</b> Released</span><span><b id="clock">0.00 s</b> Sim time</span></div>
+<div id="wallResult">No pieces released</div><div id="failureModes">All supports connected</div>
+</div>
+<div class="wallprint"><h3>Construction study</h3><p>Painted lap siding hangs from vertical battens. Behind them sit the weather barrier, OSB panels, a stud frame with fibreglass and paper-faced gypsum. A separate window assembly has a header, jack studs, sill and short studs above and below the opening.</p>
+<h3>Test method</h3><p>One scripted load acts on an intact wall. Damage accumulates at individual support links. A unit becomes dynamic when it loses its final link. Rapier computes gravity, contact and rotation after release. The reported totals include secondary losses.</p></div>
+</div>
+<div class="wallsummary">
+<div><h3>Slow pull &nbsp; / &nbsp; 10 pieces</h3><p>At the stud target, the first part released on tick 31. Six siding sections, two battens and two wrap pieces came away. The stud stayed in place.</p></div>
+<div><h3>Fast strike &nbsp; / &nbsp; 19 pieces</h3><p>At the same point, the first release came on tick 1. One stud segment, two OSB pieces, two gypsum pieces and two batts joined the exterior debris.</p></div>
+<div><h3>Cabinet rail &nbsp; / &nbsp; 37 pieces</h3><p>A separate 1.20× strike released the rail, cupboard and six mugs. Try it from the kitchen. Reset between comparisons. Repeated loads accumulate damage.</p></div>
+</div>
+<p class="tiny">Four-second observations from fresh walls. The first two presets use the same 1.00× setting with different load profiles and directions. These are game parameters. This test uses authored seams, simplified supports and an imposed load. Its first contact does not come from an excavator. The live run advances for six simulated seconds after each input.</p>
+<footer><a href="https://research.fs.usda.gov/treesearch/62253">USDA · Fastenings</a> &nbsp; <a href="https://wcee.nicee.org/wcee/article/13_3431.pdf#page=6">Wallboard test observations</a> &nbsp; <a href="https://research.google/pubs/interactive-wood-fracture/">Interactive Wood Fracture</a> &nbsp; <a href="https://rapier.rs/docs/user_guides/javascript/advanced_collision_detection/">Rapier · Contact data</a><b>05 / 12</b></footer>
+</section>

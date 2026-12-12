@@ -1,0 +1,65 @@
+// Prices and contract values are tuned for a six-site campaign.
+export const store=[
+ {id:'hammer',name:'Sledgehammer',price:0,note:'Break fittings and knock timber loose.',key:1},
+ {id:'recip',name:'Reciprocating saw',price:350,note:'Make short, precise crosscuts.',key:2},
+ {id:'chain',name:'Chainsaw',price:650,note:'Cut thick posts and fell the maple.',key:3},
+ {id:'sds',name:'SDS breaker',price:450,note:'Chip brick and split mortar joints.',key:4},
+ {id:'excavator',name:'Excavator',price:4800,note:'Use the hydraulic thumb to pull down walls.'},
+ {id:'dozer',name:'D10 dozer',price:10500,note:'Push through wide sections and level debris.'},
+ {id:'crane',name:'Wrecking ball',price:22500,note:'Swing a suspended ball into the upper floors.'}
+]
+export const jobs=[
+ {id:'shed',name:'Garden shed',address:'12 Clover Court',pay:1250,goal:80,par:120,brief:'An old board-and-batten shed. Break the white corner posts with your sledgehammer to bring down the roof.',hint:'Aim at a white corner post and hold left mouse to swing.'},
+ {id:'garage',name:'Garage',address:'48 Willow Drive',pay:5000,goal:84,par:210,need:['recip','chain'],brief:'The garage has a sectional door and a timber frame. Crosscut the white posts low to the ground with either saw.',hint:'Aim low on a white post. Hold left mouse and drag across the guide.'},
+ {id:'bungalow',name:'Bungalow',address:'27 Alder Lane',pay:12000,goal:90,par:360,need:['excavator'],brief:'Take the excavator through a furnished ranch. Pull the walls loose, flatten the roof and bring the brick chimney down.',hint:'Press E by the excavator. W drives forward and V changes the view.'},
+ {id:'house',name:'Two-story house',address:'83 Juniper Way',pay:24000,goal:92,par:480,need:['dozer'],brief:'Two floors of framing and a tall chimney. Open a route with the dozer and use the bucket to clear stubborn sections.',hint:'Start with the dozer. Press E to enter and Space to level the blade.'},
+ {id:'office',name:'Office block',address:'6 Station Square',pay:42000,goal:93,par:540,need:['crane'],brief:'Three floors of concrete piers and ribbon glazing. Swing the ball into the frame, then use the dozer to clear the slab.',hint:'Press E by the crane. Hoist with left mouse and swing with Z or X.'},
+ {id:'tower',name:'The tower',address:'100 Summit Plaza',pay:90000,goal:95,par:660,brief:'Eight floors above a narrow footprint. Bring down the structural bays and push the fallen slabs below the line.',hint:'Use the ball on the lower bays. Switch to the dozer to grade the rubble.'}
+]
+export const money=n=>'$'+n.toLocaleString('en-US')
+export const serial=i=>String(i+1).padStart(2,'0')
+export const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+export const key='lowline-career-1'
+export const checkpoint=id=>'lowline-job-'+id
+export function fresh(){return {cash:0,owned:['hammer'],records:{},runs:{},next:1}}
+export const missing=(state,job)=>job.need&&!job.need.some(id=>state.owned.includes(id))
+export const open=(state,i)=>!i||!!state.records[jobs[i-1].id]
+export const rank=state=>jobs.filter(j=>state.records[j.id]).length
+export function buy(state,id){
+ const item=store.find(s=>s.id===id)
+ if(!item||state.owned.includes(id)||state.cash<item.price)return false
+ state.cash-=item.price;state.owned.push(id)
+ return true
+}
+export function accept(state,i){
+ const job=jobs[i]
+ if(!job||!open(state,i)||missing(state,job))return
+ return state.runs[job.id]??=state.next++
+}
+export function settle(state,job,run,ticks){
+ if(!run||state.runs[job.id]!==run)return
+ delete state.runs[job.id]
+ const bonus=ticks<=job.par*60?Math.round(job.pay*.2):0
+ state.cash+=job.pay+bonus
+ const prev=state.records[job.id]
+ state.records[job.id]={count:(prev?.count||0)+1,best:Math.min(prev?.best??ticks,ticks)}
+ return {bonus,first:!prev,pay:job.pay+bonus}
+}
+export function load(){
+ try{
+  const s=JSON.parse(localStorage.getItem(key))
+  if(s?.owned?.includes('hammer')&&s.records&&s.runs&&Number.isFinite(s.cash))return s
+ }catch{}
+ return fresh()
+}
+export function write(state){
+ try{localStorage.setItem(key,JSON.stringify(state));return true}catch{return false}
+}
+export function loadout(state,job){
+ const tools=store.slice(0,4).flatMap((s,i)=>state.owned.includes(s.id)?[i]:[])
+ const vehicles=store.slice(4).filter(s=>state.owned.includes(s.id)).map(s=>s.id)
+ const p=job.id==='shed'?{x:9.06,z:0,y:.225,pitch:-.42,yaw:0,tool:0}:
+ job.id==='garage'?{x:7.98,z:0,y:.225,pitch:-.69,yaw:0,tool:tools.includes(2)?2:1}:
+ {x:-1.25,z:({bungalow:2.32,house:-4.15,office:9.95,tower:9.95})[job.id],yaw:0}
+ return {tools,vehicles,p,goal:job.goal}
+}

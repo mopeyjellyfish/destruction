@@ -1,0 +1,593 @@
+import {Notch,beamGuide} from './notch.mjs'
+import {SawPass,framing} from './saw-pass.mjs'
+import {clipSection,sectionPlane,boxSoup,sectionBounds,extraPieces} from './section.mjs'
+import {person,reach} from './scale.mjs'
+import {Ray} from 'three'
+import {v,quat,spawn,fleet,attachments,clamp} from './machine.mjs'
+import {pose,shape,contact} from './contacts.mjs'
+import {capacity,axes,spansSection,cutBasis,cuttingWork,materialFor,impactWork,accumulate,perforated,restoreMark} from './materials.mjs'
+import {motor,carry,swingStep,sawStep} from './tool-motion.mjs'
+import {SwingDoor} from './hinges.mjs'
+function ground(x,z){
+ if(x>7.65&&x<16.24&&z>-5.48&&z<9.09)return .225
+ if(x>=-5.59&&x<=-4.11)return .028
+ if(x> -4.11&&x<7.67&&Math.abs(z-4.8)<.68)return .027
+ if(x>=-7.008&&x<=-6.842&&Math.abs(z)>4)return .113
+ if(x>=-7.01&&x< -5.59&&Math.abs(z)<=4)return .01+.018*(x+7.01)/1.42
+ return 0
+}
+const delta=v(),inv=quat(),dir=v(),origin=v(),ray=v(),eye=v(),testPos=v(),identity=quat()
+const localRay=new Ray(origin,dir),a=v(),b=v(),c=v(),impact=v()
+const player=shape([person.width/2,(person.height-person.step)/2,person.width/2])
+const asBox=t=>pose(shape([t.w*.5,t.h*.5,t.d*.5]),t.p,t.q)
+const hull=m=>pose(shape([m.vehicle==='dozer'?2.59:2.2,1.06,m.vehicle==='dozer'?1.65:1.44]),v(m.x,m.y+1.06,m.z),quat().setFromAxisAngle(v(0,1,0),m.turn))
+export function parked(vehicle){
+ const m=spawn(vehicle),x=-3.2,z=[0,-6.65,7.65][fleet.indexOf(vehicle)]
+ if(vehicle==='crane'){m.bx=x+6.45;m.bz=z}
+ return Object.assign(m,{x,z})
+}
+export class Site{
+ constructor(job,saved){
+  this.job=job
+  this.p={foot:true,x:-2.64,y:0,z:2.65,yaw:0,pitch:-.043,vy:0,pace:0,move:0,tool:0,swing:0,running:false,near:null,...saved?.p}
+  this.tools=job.contract?.tools||[0,1,2,3]
+  const vehicles=job.contract?.vehicles||fleet
+  this.cars=Object.fromEntries(vehicles.map(id=>[id,saved?.cars?.[id]||parked(id)]))
+  if(vehicles.includes(job.m.vehicle))this.cars[job.m.vehicle]=job.m
+  for(const car of Object.values(this.cars))car.siteDrive=true
+  this.cuts=new Map((saved?.cuts||[]).map(([i,marks])=>[i,marks.map(restoreMark)]))
+  this.updates=new Set(this.cuts.keys())
+  this.springs=new Map()
+  this.doors=new Map()
+  for(const u of job.units)if(u.fitting?.type==='swing')this.doors.set(u.i,new SwingDoor(job,u,saved?.doors?.[u.i]))
+  // A static grid for tool queries. Each cell includes the object's full
+  // bounding sphere and the reach of the longest tool. Moving fittings and
+  // loose bodies are tested separately, so they never leave stale targets.
+  this.nearby=new Map()
+  this.fittings=new Set([...this.doors.values()].flatMap(d=>d.parts.map(([u])=>u)))
+  for(const u of job.units){
+   if(this.fittings.has(u))continue
+   const r=Math.hypot(...u.s)*.5+Math.max(...reach)+.12
+   for(let x=Math.floor((u.p.x-r)/2);x<=Math.floor((u.p.x+r)/2);x++){
+    for(let z=Math.floor((u.p.z-r)/2);z<=Math.floor((u.p.z+r)/2);z++){
+     const key=x*1024+z
+     if(!this.nearby.has(key))this.nearby.set(key,[])
+     this.nearby.get(key).push(u)
+    }
+   }
+  }
+  this.splits=[];this.sentSplits=0
+  for(const op of saved?.splits||[])this.divide(job.units[op.id],null,op)
+  this.notch=new Notch(this,saved?.notch)
+  this.choose(this.p.tool);this.p.vx=this.p.vz=0
+  this.rebuild()
+  this.nearest()
+ }
+ divide(u,mark,restore){
+  if(this.splits.length>=extraPieces)return false
+  const job=this.job,plane=restore?.plane??(mark.fracture||sectionPlane(mark))
+  const source=u.detail||job.picking[u.model]||boxSoup(u.s)
+  const parts=[1,-1].map(sign=>clipSection(source,plane,sign))
+  if(parts.some(p=>!p.faces.length))return false
+  const bounds=parts.map(sectionBounds)
+  const lengths=bounds.map(b=>b.size[plane.axis])
+  if(Math.min(...lengths)<.009)return false
+  const op=restore||{id:u.i,base:job.units.length,plane,bounds,
+   fractions:lengths.map(l=>l/(lengths[0]+lengths[1]))}
+  const door=u.material==='panel'&&this.doors.get(u.links[0])
+  const spring=this.springs.get(u)
+  if(spring){
+   this.springs.delete(u)
+   u.p.copy(spring.base);u.q.copy(spring.q)
+   if(!job.fast)u.body.setRotation(u.q,true)
+  }
+  const base=job.divide(u,parts,op)
+  // Include the new end in the tool query, even after the old end moves.
+  this.fittings.add(base)
+  if(door){
+   const item=door.parts.find(([part])=>part===u)
+   if(item){
+    item[0]=base
+    item[1].add(v(...op.bounds[1].offset))
+   }
+  }
+  if(!restore){
+   const list=this.cuts.get(u.i)||[]
+   for(const [idx,piece] of [u,base].entries()){
+    const off=op.bounds[idx].offset
+    const marks=[]
+    for(const m of list){
+     const dist=v(...plane.n).dot(v().fromArray(m))-plane.d
+     if(m===mark||m[5]===4&&Math.abs(dist)<=plane.gap+.004&&m[7]>=1)continue
+     if((idx===0?dist:-dist)<0)continue
+     const copy=m.slice()
+     for(let k=0;k<3;k++)copy[k]-=off[k]
+     marks.push(copy)
+    }
+    this.cuts.set(piece.i,marks);this.updates.add(piece.i)
+   }
+  }
+  this.splits.push(op)
+  return true
+ }
+ state(){return {notch:this.notch.plan,splits:this.splits,p:this.p,cars:this.cars,cuts:[...this.cuts],doors:Object.fromEntries([...this.doors].map(([i,d])=>[i,{...d.state,speed:0}]))}}
+ choose(id){
+  if(!this.tools.includes(id))return
+  this.stroke=null;this.pass=null;this.notch.held=false;this.notch.locked=false
+  Object.assign(this.p,{tool:id,swing:0,kick:0,running:false,motor:motor(),connected:false,held:false,queued:false,burst:0})
+ }
+ advance(){
+  for(const door of this.doors.values())door.step()
+  for(const [u,spring] of this.springs){
+   if(u.live){this.springs.delete(u);continue}
+   const t=++spring.t
+   // Angular as well as linear compliance around the remaining fasteners.
+   const wave=t>=28?0:Math.sin(t*spring.rate)*Math.exp(-t*.15)
+   u.p.copy(spring.base).addScaledVector(spring.direction,wave*spring.amount)
+   u.q.copy(spring.q)
+   if(spring.turn)u.q.premultiply(quat().setFromAxisAngle(spring.axis,wave*spring.turn))
+   pose(u.box,u.p,u.q)
+   if(!this.job.fast){u.body.setTranslation(u.p,true);u.body.setRotation(u.q,true)}
+   this.job.updatePose(u)
+   if(t>=28)this.springs.delete(u)
+  }
+ }
+ flex(u,point,direction,amount){
+  if(u.live||u.fitting||u.material==='panel')return
+  const old=this.springs.get(u)
+  const base=old?.base||u.p.clone(),q=old?.q||u.q.clone()
+  const arm=point.clone().sub(base),span=Math.max(.19,...u.s)
+  const axis=arm.cross(direction),leverage=axis.length()/span
+  const turn=clamp(amount*leverage*3/span,0,.076)
+  this.springs.set(u,{base,q,direction,amount,axis:axis.normalize(),turn,t:0,rate:.39+.19/(.5+u.mass*.08)})
+ }
+ frame(full){
+  const changes=full?[...this.cuts]:Array.from(this.updates,i=>[i,this.cuts.get(i)])
+  this.updates.clear()
+  const splits=this.splits.slice(full?0:this.sentSplits)
+  this.sentSplits=this.splits.length
+  return {p:this.p,splits,others:Object.values(this.cars).filter(c=>c!==this.job.m),changes}
+ }
+ rebuild(){
+  this.boxes=[];this.blockers=[]
+  for(const m of Object.values(this.cars)){
+   if(m!==this.job.m)this.blockers.push(hull(m))
+   for(const t of attachments(m).bodies)this.boxes.push(asBox(t))
+  }
+ }
+ nearest(){
+  const p=this.p
+  let best=Infinity;p.near=null
+  for(const m of Object.values(this.cars)){
+   const distance=Math.hypot(m.x-p.x,m.z-p.z)
+   if(distance<(m.vehicle==='dozer'?4.08:3.52)&&distance<best){p.near=m.vehicle;best=distance}
+  }
+ }
+ footing(x,z){
+  let y=ground(x,z)
+  // Step onto low, settled rubble rather than snagging on its tall edge.
+  for(const u of this.job.live){
+   if(u.light||Math.abs(x-u.p.x)>1.6||Math.abs(z-u.p.z)>1.6)continue
+   if(!this.job.fast)pose(u.box,u.p,u.q)
+   const top=u.p.y+u.box.y
+   if(top>y&&top<=ground(u.p.x,u.p.z)+person.step&&Math.abs(u.p.x-x)<u.box.x&&Math.abs(u.p.z-z)<u.box.z)y=top
+  }
+  return y
+ }
+ blocked(x,y,z,push=false){
+  if(Math.abs(x+6.62)<.36&&(Math.abs(z+8)<.36||Math.abs(z-10)<.36))return true
+  if(x< -10.95||x>20.53||z< -11.06||z>12.94)return true
+  pose(player,testPos.set(x,y+(person.height+person.step)/2,z),identity)
+  for(const box of this.boxes)if(contact(player,box))return true
+  for(const u of this.job.units){
+   if(u.flat||u.live&&(u.light||u.mass<6)||Math.abs(u.p.x-x)>2.65||Math.abs(u.p.z-z)>2.65)continue
+   if(u.live)pose(u.box,u.p,u.q)
+   if(u.p.y+u.box.y<=Math.max(y,u.live?ground(u.p.x,u.p.z):0)+person.step||!contact(player,u.box))continue
+   const door=this.doors.get(u.i)
+   if(!u.live&&door&&push&&door.state.latch>=1){
+    const toward=v(x-this.p.x,0,z-this.p.z).normalize().applyQuaternion(u.q.clone().invert())
+    door.state.speed=clamp(door.state.speed-toward.z*.47,-2.6,2.6)
+   }
+   if(u.live&&push){
+    const direction=delta.set(x-this.p.x,0,z-this.p.z).normalize()
+    if((u.p.x-this.p.x)*direction.x+(u.p.z-this.p.z)*direction.z<0)continue
+    // The player can shoulder detached boards aside. Respect a heavy pile.
+    const impulse=direction.multiplyScalar(Math.min(9,u.mass*.39))
+    if(this.job.fast){
+     this.job.fast.wake(u)
+     u.motion.velocity.addScaledVector(impulse,1/u.mass)
+     u.motion.spin.addScaledVector(testPos.set(impulse.z,0,-impulse.x),1.18/u.mass)
+    }else u.body.applyImpulseAtPoint(impulse,v(u.p.x,u.p.y+.26,u.p.z),true)
+   }
+   return true
+  }
+  return false
+ }
+ interact(){
+  const p=this.p,j=this.job
+  if(p.foot){
+   this.nearest()
+   if(!p.near)return
+   if(p.near!==j.m.vehicle)j.mount(p.near,this.cars[p.near])
+   this.choose(p.tool);p.vx=p.vz=0;p.foot=false;p.swing=0;p.running=false;p.target=null;p.near=null;p.move=0
+  }else{
+   const m=j.m
+   this.rebuild()
+   let pos
+   for(const d of [2.28,2.85,3.5,4.4,5.6,7,9])for(let k=0;k<16&&!pos;k++){
+    const theta=m.turn+Math.PI*.5+k*Math.PI/8
+    const x=m.x+d*Math.cos(theta),z=m.z-d*Math.sin(theta),y=ground(x,z)
+    if(!this.blocked(x,y,z))pos={x,y,z}
+   }
+   if(!pos){p.trapped=true;return}
+   m.left=m.right=0;m.ta=m.a;m.tb=m.b;m.ts=m.swing;m.td=null;m.drop=false
+   if(j.lift){j.lift.u.col?.setCollisionGroups(j.lift.u.mask);j.lift=null}
+   Object.assign(p,pos,{foot:true,yaw:m.turn,pitch:-.06,vy:0,trapped:false})
+   this.nearest()
+  }
+  this.rebuild()
+ }
+ // Test the first solid layer along the camera ray in each part's local frame.
+ aim(){
+  const p=this.p
+  eye.set(p.x,p.y+person.eyes,p.z)
+  const {yaw,pitch}=p
+  ray.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.sin(yaw)*Math.cos(pitch))
+  let best=reach[p.tool],found
+  const cell=this.nearby.get(Math.floor(p.x/2)*1024+Math.floor(p.z/2))||[]
+  for(const batch of [cell,this.fittings,this.job.live])for(const u of batch){
+   if(u.bed&&Math.abs(u.p.y-eye.y)>best+.12)continue
+   if(u.flat||u.live&&(batch!==this.job.live||p.tool||u.mass<.7)||Math.abs(u.p.x-p.x)>3.6||Math.abs(u.p.z-p.z)>3.6)continue
+   inv.copy(u.q).invert()
+   dir.copy(ray).applyQuaternion(inv)
+   origin.copy(eye).sub(u.p).applyQuaternion(inv)
+   let t=0,end=best,side=3
+   for(let i=0;i<3;i++){
+    const a=origin.getComponent(i),b=dir.getComponent(i),h=u.s[i]*.5
+    if(Math.abs(b)<1e-7){if(Math.abs(a)>h)end=-1;continue}
+    const z=(-h-a)/b,w=(h-a)/b
+    if(Math.min(z,w)>t){side=(i+1)*(b>0?-1:1);t=Math.min(z,w)}end=Math.min(end,Math.max(z,w))
+   }
+   if(t>end||t>=best)continue
+   const detail=u.detail||this.job.picking[u.model],holes=this.cuts.get(u.i)
+   const skipSlot=u.tree||!p.tool||p.tool===3||framing(u)
+   if(detail){
+    const {vertices,faces}=detail
+    let first=best
+    for(let k=0;k<faces.length;k+=3){
+     a.fromArray(vertices,faces[k]*3);b.fromArray(vertices,faces[k+1]*3);c.fromArray(vertices,faces[k+2]*3)
+     if(!localRay.intersectTriangle(a,b,c,false,impact)||perforated(holes,impact,skipSlot))continue
+     const distance=origin.distanceTo(impact)
+     if(distance<first){first=distance;delta.copy(impact)}
+    }
+    if(first>=best)continue
+    t=first
+   }else{
+    delta.copy(origin).addScaledVector(dir,t)
+    if(perforated(holes,delta,skipSlot))continue
+   }
+   if(materialFor(u).skin){
+    const i=u.s.indexOf(Math.min(...u.s))
+    side=(i+1)*(dir.getComponent(i)>0?-1:1)
+   }
+   best=t;found={u,side,distance:t,local:delta.clone(),point:eye.clone().addScaledVector(ray,t)}
+  }
+  return found
+ }
+ backed(hit){
+  const {u,point}=hit
+  if(!materialFor(u).skin)return false
+  for(const other of this.job.units){
+   if(other.live||!['stud','plate','timber','rafter'].includes(other.kind)||other===u)continue
+   if(other.p.distanceToSquared(point)>2.4)continue
+   delta.copy(point).sub(other.p).applyQuaternion(inv.copy(other.q).invert())
+   const h=other.s
+   if(Math.abs(delta.x)<h[0]*.5+.019&&Math.abs(delta.y)<h[1]*.5+.021&&Math.abs(delta.z)<h[2]*.5+.078)return true
+  }
+  return false
+ }
+ spread(hit,mark){
+  const {u,point}=hit,[a,b]=axes(mark[4]),k=Math.abs(mark[4])-1
+  // A punched crater can straddle two authored pieces of the same layer.
+  // Share its centre only across coplanar, parallel neighbours.
+  for(const other of this.job.units){
+   if(other===u||other.live||other.kind!==u.kind||other.q.dot(u.q)<.9999||other.p.distanceToSquared(point)>3)continue
+   const q=point.clone().sub(other.p).applyQuaternion(inv.copy(other.q).invert())
+   if(Math.abs(q.getComponent(k))>other.s[k]*.55+.002)continue
+   const angle=mark[8],r=mark[3],w=r*Math.abs(mark[6])
+   const dx=angle==null?r:r*Math.abs(Math.cos(angle))+w*Math.abs(Math.sin(angle))
+   const dy=angle==null?w:r*Math.abs(Math.sin(angle))+w*Math.abs(Math.cos(angle))
+   if(Math.abs(q.getComponent(a))>other.s[a]*.5+dx||Math.abs(q.getComponent(b))>other.s[b]*.5+dy)continue
+   const marks=this.cuts.get(other.i)||[]
+   if(marks.length>=capacity||perforated(marks,q))continue
+   marks.push([...q.toArray(),...mark.slice(3)])
+   this.cuts.set(other.i,marks);this.updates.add(other.i)
+  }
+ }
+ crush(u,point,velocity,before){
+  if(!u.bed&&u.kind!=='gypsum'&&u.material!=='batt'&&u.kind!=='stud'&&u.kind!=='plate'&&u.kind!=='osb')return
+  const mat=materialFor(u)
+  const local=point.clone().sub(u.p).applyQuaternion(inv.copy(u.q).invert())
+  const incoming=dir.copy(velocity).applyQuaternion(inv)
+  const normal=mat.skin?u.s.indexOf(Math.min(...u.s)):
+   Math.abs(incoming.y)>Math.max(Math.abs(incoming.x),Math.abs(incoming.z))?1:Math.abs(incoming.x)>Math.abs(incoming.z)?0:2
+  const side=(normal+1)*(incoming.getComponent(normal)>0?-1:1)
+  for(let i=0;i<3;i++){
+   const half=u.s[i]*.5
+   local.setComponent(i,i===normal?Math.sign(side)*half:clamp(local.getComponent(i),-half,half))
+  }
+  const list=this.cuts.get(u.i)||[]
+  const amount=(Math.min(u.wear,1)-(before<.22?0:.22))*(u.kind==='gypsum'?2.3:u.material==='batt'?1.14:.98)
+  const mark=accumulate(list,{u,local,side},0,amount,mat)
+  if(mark){
+   this.cuts.set(u.i,list)
+   this.updates.add(u.i)
+  }
+ }
+ strike(hit){
+  if(!hit)return
+  const {u,point,pass}=hit,p=this.p,j=this.job,breaker=p.tool===3,tool=breaker?0:p.tool,mat=materialFor(u)
+  if(pass&&!pass.tangent)return
+  if(!this.compatible(u)){p.unsuitable=true;return}
+  const direction=ray.clone(),backed=!tool&&this.backed(hit)
+  if(tool&&!pass){
+   const roll=p.motor.roll*Math.PI/2
+   const up=v(-Math.cos(p.yaw)*Math.sin(p.pitch),Math.cos(p.pitch),Math.sin(p.yaw)*Math.sin(p.pitch))
+   up.multiplyScalar(Math.cos(roll)).addScaledVector(v(Math.sin(p.yaw),0,Math.cos(p.yaw)),-Math.sin(roll))
+   hit.angle=cutBasis(hit,direction.clone().applyQuaternion(inv.copy(u.q).invert()),up.applyQuaternion(inv))
+  }
+  const load=tool?cuttingWork(hit,tool,p.motor.power):impactWork(hit,dir.copy(direction).applyQuaternion(inv.copy(u.q).invert()),backed,p.motor.hitSpeed)
+  if(u.live){
+   const impulse=direction.multiplyScalar(Math.min(4*p.motor.hitSpeed,u.mass*3.85))
+   if(j.fast){
+    j.fast.wake(u);u.motion.velocity.addScaledVector(impulse,1/u.mass)
+    u.motion.spin.addScaledVector(delta.copy(point).sub(u.p).cross(impulse),2/u.mass)
+   }else u.body.applyImpulseAtPoint(impulse,point,true)
+   j.fx.push([hit.joint?'mortar':mat.sound,...point.toArray(),1.3]);p.kick=.23;return
+  }
+  const list=this.cuts.get(u.i)||[]
+  if(breaker&&u.kind==='brick'){
+   load.local*=1.55;load.joint*=1.28
+  }
+  if(pass&&!pass.advance(p,load.local))return
+  const record=pass?pass.record(list,tool,load.local):accumulate(list,hit,tool,load.local,mat)
+  if(record){
+   this.cuts.set(u.i,list);this.updates.add(u.i)
+  }
+  if(tool&&record){
+   const m=record.mark,normal=Math.abs(hit.side)-1
+   const thickness=Math.max(.001,u.fitting?.054:u.s[normal]/2+Math.sign(hit.side)*m[normal])
+   const progress=Math.min(1,m[7])
+   m[11]=thickness*progress
+   const distance=thickness*Math.hypot(1,m[9]||0,m[10]||0)
+   p.motor.depth=Math.min(tool===1?.207:.37,(distance+.018)*progress)
+   p.motor.bite=p.motor.depth
+   if(record.opened&&!pass){
+    p.motor.through=18;p.motor.entry=hit.distance
+   }
+  }
+  const open=record?.opened&&mat.skin
+  if(open&&!u.detail&&u.material!=='panel'&&u.material!=='batt')this.spread(hit,record.mark)
+  if(!tool){
+   p.kick=open?.09:Math.min(.96,mat.bounce+(backed?.22:0))
+   p.kick*=Math.min(1,load.energy/80)
+  }
+  if(!tool||j.tick%4===0||record?.opened){
+   const intensity=tool?.21+.18*p.motor.load:clamp(load.energy/97,.31,1.68)
+   j.fx.push([hit.joint?'mortar':mat.sound,...point.toArray(),open?1.68:intensity,open?'break':breaker?'chip':tool?'cut':'hit',...ray.toArray()])
+  }
+  // A hammer face spanning a joint damages both sides of the bond.
+  if(hit.joint){
+   for(const n of [...u.children,...u.links.map(i=>j.units[i]),...u.bed.units]){
+    if(n===u||!n.bed||n.live)continue
+    const q=delta.copy(point).sub(n.p).applyQuaternion(inv.copy(n.q).invert())
+    const gap=Math.hypot(...n.s.map((s,i)=>Math.max(0,Math.abs(q.getComponent(i))-s*.5)))
+    if(gap<.036)n.wear=Math.min(.94,n.wear+load.joint*.32*(1-gap/.036))
+   }
+  }
+  if(breaker&&u.bed&&!hit.joint&&record?.opened){
+   // A concentrated blow spalls the face, then opens an oblique fracture
+   // through this brick. Both fragments inherit a share of its mass.
+   const [a,b]=axes(hit.side),k=Math.abs(hit.side)-1
+   const normal=v().setComponent(a,1).setComponent(b,(u.seed-.5)*.64).setComponent(k,(u.seed-.5)*.24)
+   const fracture={n:normal.toArray(),axis:a,d:clamp(normal.dot(hit.local),-.34*u.s[a],.34*u.s[a]),gap:.0016,brick:true}
+   if(this.divide(u,{fracture})){
+    const other=j.units.at(-1),axis=normal.applyQuaternion(u.q).normalize()
+    j.release(u,direction.clone().multiplyScalar(1.45).addScaledVector(axis,1.05))
+    j.release(other,direction.clone().multiplyScalar(.93).addScaledVector(axis,-1.25))
+    j.fx.push(['stone',...point.toArray(),1.42,'break',...ray.toArray()])
+    j.resolve();return
+   }
+  }
+  const weakened=u.links.length?Math.min(2,u.links.length/Math.max(1,u.left)):1
+  u.wear+=load.joint*weakened
+  // Partial cuts weaken a board for subsequent blows, but accumulating
+  // time in unrelated kerfs cannot consume the uncut bridge between them.
+  const sliceable=mat.sound==='wood'&&!u.fitting&&
+   ['stud','timber','plate','sash','trim','siding','rafter'].includes(u.kind)
+  if(tool&&sliceable)u.wear=Math.min(.89,u.wear)
+  const door=this.doors.get(u.i)
+  if(u.material==='panel'&&!tool){
+   const parent=this.doors.get(u.links[0])
+   if(parent&&!parent.leaf.live){
+    const local=point.clone().sub(parent.leaf.p).applyQuaternion(inv.copy(parent.leaf.q).invert())
+    parent.knock({point,local},direction,load.energy*(open?.21:.54),0)
+   }
+  }
+  if(door){
+   if(tool)hit.reach=record?.mark[3]||0
+   door.knock(hit,direction,load.energy,tool)
+   // Do not accumulate enough door wear to inject energy into a vehicle hit.
+   if(!u.live)u.wear=Math.min(u.wear,.96)
+  }else{
+   const sever=record?.opened&&tool&&load.across>(pass?.25:.56)&&spansSection(u,list,record.mark)
+   const split=record?.opened&&!tool&&mat.sound==='wood'&&!mat.skin
+   if(sever||split||u.wear>=1||mat.sound==='glass'&&load.local>=1){
+    const force=Math.min(3.9,load.energy*.32/Math.max(2,u.mass))
+    if(sever&&sliceable&&!this.divide(u,record.mark))return
+    if(sever&&pass){p.motor.through=16;p.motor.entry=hit.distance}
+    j.release(u,direction.multiplyScalar(tool?.42:force))
+    if(sever){
+     const twist=delta.copy(point).sub(u.p).cross(ray).multiplyScalar(2.5).clampLength(0,1.4)
+     // A standing post pivots about the foot that is still bearing its
+     // weight. Feed pressure higher on the post provides more leverage.
+     if(u.kind==='stud'&&Math.abs(hit.side)!==2){
+      const h=u.s[1],lever=h*.5
+      twist.crossVectors(v(0,1,0),ray).multiplyScalar(3*.54*lever/(h*h)).clampLength(0,1.5)
+      u.crosscut=true
+     }
+     u.body.setAngvel(twist,true)
+     if(u.crosscut&&u.s[1]>Math.max(u.s[0],u.s[2])*2.4&&Math.abs(u.box.axes[4])>.96)
+      j.tip(u,ray,Math.min(u.s[0],u.s[2])*.43)
+     j.fx.push([hit.joint?'mortar':mat.sound,...point.toArray(),1.12,'break',...ray.toArray()])
+    }
+    if(u.kind==='glass'&&u.model.includes('_pane')&&load.energy>48){
+     for(const other of j.units){
+      if(other.kind==='glass'&&!other.live&&other.links[0]===u.links[0]&&other.model.slice(0,-1)===u.model.slice(0,-1)){
+       j.release(other,ray.clone().multiplyScalar(force*(.21+.39*other.seed)))
+      }
+     }
+    }
+    if(!tool){
+     const torque=delta.copy(point).sub(u.p).cross(ray).multiplyScalar(2.4*force).clampLength(0,4)
+     u.body.setAngvel(torque,true)
+    }
+   }else if(!tool){
+    const deflection=mat.travel*(backed?.42:1)*Math.min(load.energy/80,1.18)
+    this.flex(u,point,direction,deflection)
+    if(u.material==='panel'){
+     const parent=this.doors.get(u.links[0])
+     if(parent)parent.flex(u,deflection*Math.sign(direction.dot(v(0,0,1).applyQuaternion(u.q))))
+    }
+    for(const i of u.links){
+     const parent=j.units[i]
+     if(!u.bed&&!parent.live&&!parent.fitting&&parent.kind!=='plate'&&parent.p.distanceToSquared(point)<1.3)
+      this.flex(parent,point,direction,deflection*.17)
+    }
+   }else if(!pass&&j.tick%5===0&&mat.travel>.003){
+    this.flex(u,point,direction,mat.travel*.11*p.motor.power)
+   }
+  }
+  j.resolve()
+ }
+ compatible(u){
+  const mat=materialFor(u)
+  if(this.p.tool===3)return ['brick','ceramic','gypsum','osb','stud','plate','timber','siding','trim','glass'].includes(u.kind)
+  return !this.p.tool||(this.p.tool===1?mat.recip:mat.chain)>0
+ }
+ step({keys,dx=0,dy=0,wheel=0,toggle,clicks}){
+  const p=this.p,j=this.job
+  const saw=p.tool===1||p.tool===2,down=keys.has('left')
+  const notch=this.notch,flip=keys.has('right')
+  p.guide=null
+  if(!down){notch.held=false;notch.locked=false}
+  if(this.pass?.hit.u.live&&!p.motor.through)this.pass=null
+  if(!saw||!down||wheel||toggle||keys.has('w')||keys.has('a')||keys.has('s')||keys.has('d')||p.vy||p.move>.05){
+   this.pass=null;notch.held=false
+  }else if(!this.pass&&!notch.held&&!p.motor.through){
+   const entry=this.aim()
+   if(notch.target(entry))notch.begin(entry,flip)
+   else if(entry&&framing(entry.u)&&this.compatible(entry.u))this.pass=new SawPass(entry,p,ray)
+  }
+  if(notch.held){
+   if(!notch.tree.live){notch.drag(dx,dy);dx=dy=0}
+  }else if(this.pass){
+   const pass=this.pass
+   if(!pass.hit.u.live)pass.drag(dx,dy,p,this.cuts.get(pass.hit.u.i),keys.has('right'))
+   dx=dy=0
+  }else{
+   p.motor.slideX*=.69;p.motor.slideY*=.69
+  }
+  p.yaw-=dx*.00275;p.pitch=clamp(p.pitch-dy*.00275,-1.48,1.48)
+  const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
+  const f=axis('w','s'),s=axis('d','a')
+  const speed=(keys.has('shift')?person.run:person.walk)/Math.max(1,Math.hypot(f,s))
+  const cos=Math.cos(p.yaw),sin=Math.sin(p.yaw),gain=p.vy?.062:f||s?.265:.315
+  p.vx+=((f*cos+s*sin)*speed-p.vx)*gain
+  p.vz+=((s*cos-f*sin)*speed-p.vz)*gain
+  if(Math.abs(p.vx)<.002)p.vx=0
+  if(Math.abs(p.vz)<.002)p.vz=0
+  const x=p.x+p.vx/60,z=p.z+p.vz/60
+  const beforeX=p.x,beforeZ=p.z
+  if(x!==p.x&&!this.blocked(x,p.y,p.z,true))p.x=x
+  if(z!==p.z&&!this.blocked(p.x,p.y,z,true))p.z=z
+  if(p.x===beforeX)p.vx=0
+  if(p.z===beforeZ)p.vz=0
+  const travel=Math.hypot(p.x-beforeX,p.z-beforeZ)
+  p.move=travel*60;p.pace+=travel*4.2
+  const floor=this.footing(p.x,p.z)
+  if(toggle&&p.y<=floor+.015)p.vy=person.jump
+  p.vy-=9.81/60
+  const y=Math.max(floor,p.y+p.vy/60)
+  if(y>p.y&&this.blocked(p.x,y,p.z))p.vy=0
+  else p.y=y
+  if(p.y<=floor)p.vy=0
+  this.nearest()
+  if(wheel&&j.tick>=(p.scroll||0)){this.choose(this.tools[(this.tools.length+this.tools.indexOf(p.tool)+Math.sign(wheel))%this.tools.length]);p.scroll=j.tick+12}
+  carry(p,dx*.00275,dy*.00275,p.vx*sin+p.vz*cos,p.vy)
+  let hit=this.aim()
+  if(this.pass){
+   hit=this.pass.hit.u.live?null:this.pass.hit
+   ray.copy(this.pass.ray)
+  }
+  const onTree=saw&&notch.target(hit)
+  if(onTree){
+   const plan=notch.prepare(hit,flip)
+   p.guide=notch.guide(plan)
+   if(notch.held)notch.align(hit)
+  }else if(saw)p.guide=beamGuide(hit,this.pass,flip)
+  p.motor.closing=(p.vx*ray.x+p.vz*ray.z+p.vy*ray.y)*.61
+  const held=keys.has('left'),press=clicks??Number(held&&!p.held)
+  p.held=held
+  if(press&&p.tool)p.burst=p.tool===3?12:17
+  if(this.pass||onTree)p.burst=0
+  if(press&&p.swing&&!p.tool)p.queued=true
+  p.running=held||press>0||p.burst>0
+  if(p.burst)p.burst--
+  p.unsuitable=false
+  // Keep the cut stable through small tremors. Re-evaluate moving targets
+  // in their current local frame, especially a swinging panel.
+  if(onTree||this.pass||!p.running||!p.tool||hit?.u!==this.stroke?.u||this.stroke&&(
+   hit.side!==this.stroke.side||hit.local.distanceToSquared(this.stroke.local)>.000081||
+   this.doors.has(hit.u.i)||hit.u.material==='panel'))this.stroke=null
+  if(!hit||!p.running||!this.compatible(hit.u))p.motor.depth=0
+  p.distance=hit?.distance??reach[p.tool]
+  if(!p.tool){
+   swingStep(p,hit,h=>this.strike(h))
+   if(press>1)p.queued=true
+  }
+  else if(p.tool===3){
+   const m=p.motor
+   m.power+=((p.running?1:0)-m.power)*.29
+   m.feed+=((p.running?1:0)-m.feed)*.28
+   if(hit||!p.running)m.extension+=(p.distance-m.extension)*.54
+   const engaged=p.running&&hit&&this.compatible(hit.u)&&m.feed>.76
+   m.load+=((engaged?1:0)-m.load)*.42
+   m.phase=(m.phase+1)%3
+   if(engaged&&m.phase===0){
+    m.hitSpeed=3.45*m.power
+    this.strike(hit)
+   }
+  }
+  else if(sawStep(p,hit,hit&&this.compatible(hit.u),keys.has('right'))){
+   if(onTree){if(notch.held)notch.advance()}
+   else if(this.pass){this.stroke=null;this.strike(hit)}
+   else if(!framing(hit.u)){
+    // Advance past a completed kerf to the next visible layer.
+    if(this.stroke&&perforated(this.cuts.get(this.stroke.u.i),this.stroke.local))this.stroke=null
+    this.stroke??=hit
+    this.strike(this.stroke)
+   }
+  }
+  const target=this.stroke||hit
+  p.target=target?.u.kind||null
+  p.unsuitable=!!target&&!this.compatible(target.u)
+ }
+ guard(m,old){
+  const body=hull(m)
+  if(this.blockers.some(q=>contact(q,body))){
+   m.x=old.x;m.z=old.z;m.turn=old.turn;m.left=m.right=0
+   return true
+  }
+ }
+}

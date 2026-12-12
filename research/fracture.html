@@ -1,0 +1,102 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>LOWLINE · Construction and fracture study</title><style>/*STYLE*/
+section{font-size:16.5px;line-height:1.4}
+h2{font-size:61px}
+h3{font-size:22px}
+section .split{grid-template-columns:1.23fr 1fr}
+section .matrix td{padding:12px 10px}
+section .matrix td:first-child{width:16%}
+section .matrix td:nth-child(2){width:35%}
+section .matrix a{font-size:13px}
+section .stats strong{font-size:38px}
+section .two figure{margin-bottom:0}
+section aside{margin:7px 0 15px}
+section .two{gap:32px}
+.results td:nth-child(n+2):nth-child(-n+5),.results th{font:13px Plex}
+.results td{padding:8px}
+@media screen and (max-width:850px){section .split{grid-template-columns:1fr}}
+section:first-child .split{grid-template-columns:1fr 1fr;margin-bottom:0}
+section:first-child .lead{margin-bottom:14px}
+section:first-child .stats{margin-bottom:7px}
+section:first-child .split p{font-size:16px}
+section:nth-child(3) .two{max-width:994px;margin:0 auto;gap:12px 33px}
+section:nth-child(3) figure p{font-size:15px;margin-bottom:0}
+section:nth-child(3) figcaption{margin-top:6px}
+section:nth-child(4) .two p{font-size:15.5px}
+section:nth-child(4) .results td{padding:7px}
+</style></head><body><main>
+<section>
+<header>LOWLINE &nbsp; / &nbsp; FIELD STUDY 01<em>ALDER LANE &nbsp; · &nbsp; 11 DECEMBER 2026</em></header>
+<h2>Build the connections that can fail</h2>
+<p class="lead">A convincing pull begins with a board lifting at one end. The player should be able to see which fastener held, what tore, and why the framing behind it is still standing.</p>
+<div class="split">
+<figure><img src="../art/layers.jpg" alt="Exploded cutaway of the test wall"><figcaption>Original Sculta assembly · The exterior is partially removed and the layers separated for inspection. Cycles lighting.</figcaption></figure>
+<div><h3>The first assembly</h3>
+<p>The test section is 4.064 m wide with a 2.438 m wall height. It uses a nominal 406.4 mm stud grid, 38 × 89 mm studs, two top plates and a framed window. A shallow roof edge, cabinet and household objects make the consequences visible from both sides.</p>
+<p>The wall follows the layering shown in <a href="https://basc.pnnl.gov/sites/default/files/resource/Lstiburek%20Moisture%20Control%20for%20Residential%20Buildings%20Final%2010-23-20.pdf#page=102">PNNL’s wood-frame wall illustration</a>. The opening uses a header, full-height studs, jack studs, sill and short infill studs. See <a href="https://awc.org/resources/wcd-1-details-for-conventional-wood-frame-construction/">AWC’s framing details</a>. Dimensions and spacing are choices for this game asset.</p>
+<h3>Use the same asset twice</h3>
+<p>Sculta supplies the visible meshes and fracture interiors. The generator also writes a map of supports, approximate collision shapes and layer names. Rapier moves the released parts. The test and offline renders share the same geometry.</p></div>
+</div>
+<div class="stats"><div><strong>1,890</strong>Sculta meshes</div><div><strong>335</strong>Mechanical groups</div><div><strong>587</strong>Support links</div><div><strong>6</strong>Independent mugs</div></div>
+<aside><b>Decision</b> &nbsp; Keep authored parts and connections for the first house. Spend the next fidelity pass on how a connection yields and how a load travels between rooms. Those effects change the outcome of the player’s next move.</aside>
+<footer>Research, original asset study and local tests · The results describe a game prototype.<b>01 / 05</b></footer>
+</section>
+<section>
+<header>LOWLINE &nbsp; / &nbsp; MATERIAL BEHAVIOUR<em>OBSERVATION → IMPLEMENTATION</em></header>
+<h2>Give each material a distinct failure</h2>
+<table class="matrix"><thead><tr><th>Assembly</th><th>Evidence and reference</th><th>Translation into the game</th></tr></thead><tbody>
+<tr><td>Softwood studs</td><td>Wood responds differently along and across its fibres. <a href="https://research.fs.usda.gov/fpl/wood-handbook">USDA Wood Handbook</a> · <a href="https://research.google/pubs/interactive-wood-fracture/">Interactive Wood Fracture</a></td><td>Stud cuts have long grain-aligned splinters. Store a local fibre axis. Next, distinguish face bending, end splitting and withdrawal at the plate. A pulled joint may leave the stud whole.</td></tr>
+<tr><td>Nails and sheathing</td><td>Withdrawal and lateral resistance differ. Cyclic wall trials show both nail shear and panel edge tear-out. <a href="https://research.fs.usda.gov/treesearch/62253">USDA chapter 8</a> · <a href="https://bioresources.cnr.ncsu.edu/wp-content/uploads/2024/02/BioRes_19_2_2314_Kim_LLL_Shear_Lateral_Force_Lightframe_Wall_Particleboard_23268.pdf#page=8">Kim et al., fig. 5</a></td><td>Place links at bearing lines and expose the edge of the OSB. Next, resolve normal pull and lateral slip per fastener group. Leave a nail on the member that retained it and a torn slot on the other.</td></tr>
+<tr><td>Drywall</td><td>Plasterboard combines a gypsum core with paper faces. Fastener heads can punch through the facing and core. <a href="https://www.sciencedirect.com/science/article/abs/pii/S0997753814000783">Bending tests</a> · <a href="https://wcee.nicee.org/wcee/article/13_3431.pdf#page=6">Wallboard failure observations</a></td><td>The test uses a separate finish over an irregular core. Add a chalky edge, brief paper bridges, fastener dimples and fine powder when the core cracks. Keep large pieces interactive.</td></tr>
+<tr><td>Siding, wrap and batts</td><td>Cladding, drainage, water control, sheathing, cavity fill and finish are separate layers. <a href="https://basc.pnnl.gov/sites/default/files/resource/Lstiburek%20Moisture%20Control%20for%20Residential%20Buildings%20Final%2010-23-20.pdf#page=102">PNNL fig. 4.2</a></td><td>Lift the loose end of a lap. Underneath, the wrap should tent, then tear. The test uses damped rigid proxies for wrap and insulation. Replace those with short skinned strips and compressible batts near the tool.</td></tr>
+<tr><td>Window</td><td>Annealed glazing can retain a crack. Tempered glazing tends to fragment throughout the pane. <a href="https://www.pilkington.com/-/media/pilkington/site-content/usa/window-manufacturers/technical-bulletins/ats165spontaneousbreakage20130114.pdf">Pilkington ATS-165</a></td><td>The current window uses radial sectors and independent casing. Add alternative impact origins and a tempered preset. Keep large hanging pieces and replace tiny granules with visual debris.</td></tr>
+<tr><td>Roof edge</td><td>A wood panel deck supports the roof covering over framing. <a href="https://www.apawood.org/applications-systems/roof-systems/">APA roof systems</a></td><td>The eave has tails, deck, felt, shingles and fascia. Shingles currently ride with each deck unit. Next, add uplift seams, neighbouring truss seats and separate ceiling support.</td></tr>
+<tr><td>Kitchen</td><td>Some wall cabinets use a suspension rail secured to the wall. <a href="https://www.ikea.com/us/en/files/pdf/da/86/da86abe2/enhet_kitchen_install_guide_apr_2023.pdf#page=9">Example rail system</a></td><td>Attach the rail to studs and the cupboard to the rail. A compound collider leaves room for loose contents. Next, add door hinges and separate the back panel from the carcass.</td></tr>
+</tbody></table>
+<footer>Published studies inform possible failure modes. The load settings in the test were chosen for gameplay.<b>02 / 05</b></footer>
+</section>
+<section>
+<header>LOWLINE &nbsp; / &nbsp; FOUR OBSERVED BREAKS<em>SCULTA MESHES &nbsp; · &nbsp; RAPIER POSES &nbsp; · &nbsp; CYCLES LIGHTING</em></header>
+<h2>Watch the load reach the room</h2>
+<div class="two">
+<figure><img src="../art/peel.jpg" alt="Lifted siding and torn weather layer"><figcaption>01 &nbsp; PULL · 0.92 s · Street side</figcaption><p>Jagged lap ends separate. The exposed OSB stays attached behind the torn weather layer.</p></figure>
+<figure><img src="../art/punch.jpg" alt="Drywall separates and insulation emerges"><figcaption>02 &nbsp; STRIKE · 0.33 s · Kitchen side</figcaption><p>At the same target, the short pulse reaches the inner finish. Two batts move into the room. The cupboard stays up.</p></figure>
+<figure><img src="../art/spill.jpg" alt="Loaded cupboard falling away from its rail"><figcaption>03 &nbsp; RAIL STRIKE · 0.35 s · Kitchen side</figcaption><p>The mount releases. The six mugs have shifted 9–14 cm relative to their original shelf positions, even as the cupboard rotates.</p></figure>
+<figure><img src="../art/shatter.jpg" alt="Window shards moving independently"><figcaption>04 &nbsp; PANE STRIKE · 0.23 s · Kitchen side</figcaption><p>Twenty glass sectors release. Others stay connected to the sash. The regular triangular shards still need more variation.</p></figure>
+</div>
+<footer>Frames use saved rigid-body transforms. The lighting and materials are offline renders. The live test uses WebGL 2.<b>03 / 05</b></footer>
+</section>
+<section>
+<header>LOWLINE &nbsp; / &nbsp; MEASUREMENT<em>RAPIER 0.21.0 &nbsp; · &nbsp; FIXED 60 Hz &nbsp; · &nbsp; FRESH WALL PER ROW</em></header>
+<h2>What the test actually measures</h2>
+<table class="results"><thead><tr><th>Trial</th><th>Input</th><th>First release</th><th>Lost links</th><th>Released</th><th>What changed</th></tr></thead><tbody>
+<!--RESULTS-->
+</tbody></table>
+<div class="two">
+<div><h3>Applied load</h3><p>Clicking sets a location on the wall plane. A pull ramps outward over 54 ticks. A strike acts inward over three ticks with weights 0.58, 0.30 and 0.12. Each profile has its own radius, depth attenuation and material response. The 1.00× cases are different interactions. Their force, work and energy are unmatched.</p>
+<p>Within the affected area each link accumulates demand divided by a tuned resistance. The distribution weights the distance to its support and the number of surviving links. A seeded variation changes the threshold by up to 10%. Damage persists between loads until reset.</p></div>
+<div><h3>Release and motion</h3><p>A link can fail directly or lose its parent. A group releases when all parents are gone. Rapier then uses approximate masses, rigid contacts, initial impulses, gravity and damping. A sufficiently energetic debris contact can damage another attached group. <a href="https://rapier.rs/docs/user_guides/javascript/advanced_collision_detection/">Rapier contact events</a></p>
+<p>Counts include every released group, including flexible-layer proxies and mugs. They are separate from the eventual height score. Each loaded row runs 240 ticks. A repeat of the default strike matched release history, counts, causes, peak speed and aggregate mass on this build.</p></div>
+</div>
+<aside><b>Limit</b> &nbsp; Attached parts are fixed until release. The rest check catches accidental activation. It cannot demonstrate that a real frame could carry a load. There is no stress equilibrium solve, hydraulic contact or calibrated force-to-failure data in this test.</aside>
+<footer>Reproduce with node research/run-bay.mjs · Raw observations in research/bay-results.json and research/poses.json<b>04 / 05</b></footer>
+</section>
+<section>
+<header>LOWLINE &nbsp; / &nbsp; PRODUCTION PLAN<em>RECOMMENDED EXPERIMENTS</em></header>
+<h2>From one wall to the ranch</h2>
+<div class="two">
+<div><h3>01 &nbsp; Measure contact at the bucket</h3>
+<p>Replace the imposed field with contact patches from the steel teeth, cheeks and hydraulic thumb. Accumulate normal and tangent impulses over a fixed step. Use relative closing speed to separate sudden impact from sustained prying. For a held panel, use the force direction and lever arm to load its remaining mounts. Avoid counting the same impulse once per overlapping collider.</p>
+<h3>02 &nbsp; Share weight across the structure</h3>
+<p>Convert the one-way supports into a graph with link directions and areas. Distribute gravity and tool forces through remaining connections with an iterative local solve. Track tension, shear and bending separately. Use <a href="https://docs.omniverse.nvidia.com/kit/docs/blast-sdk/latest/docs/api/extensions/ext_stress.html">NVIDIA Blast’s stress extension</a> as a design reference. Release a connected island with its existing momentum, then split it on the next failure.</p>
+<h3>03 &nbsp; Pick where deformation matters</h3>
+<p>Use beam or fibre constraints on the few studs near the tool. Compare their force–deflection curves with a rigid hinge version. A <a href="https://diglib.eg.org/items/9d53b569-c645-4244-afa6-e3f886f9bf97">tetrahedral deformation model</a> can provide a small reference scene for bending. Benchmark it on one opening before allocating any runtime budget to it.</p></div>
+<div><h3>04 &nbsp; Preserve the fracture surface</h3>
+<p>Give every Sculta member an intact shell, matched fracture variants, local grain direction, exposed-core material and low-cost collision shape. Choose the variant nearest the contact and grain. Retain stable IDs, mass and anchors when splitting. Check matching edges at close zoom. Use separate roughness and normal detail for paint, raw wood, cut paper and metal. <a href="https://www.khronos.org/gltf/pbr">Khronos glTF materials</a></p>
+<h3>05 &nbsp; Make scale legible</h3>
+<p>Give timber a short crack and heavier landing. Let small dishes ring independently. Trigger localized gypsum dust at a new fracture and let the player see the tooth through it. Use a limited pool of Sculta chips and splinters. Reduce distant detail first. Keep score-relevant shapes and rolling debris even when they leave the camera.</p>
+<h3>06 &nbsp; Test the cost under collapse</h3>
+<p>Move the solver into a worker, batch static surfaces by bay and instance repeated material groups. Compare <a href="https://threejs.org/docs/pages/InstancedMesh.html">instancing</a> with individually moving pieces on the same replay. Capture p95 and p99 worker time, GPU time, draw calls, memory and new-body spikes. The present test runs on the main thread. A fixed tick rate does not establish a render frame rate.</p></div>
+</div>
+<aside><b>Next acceptance test</b> &nbsp; In the same furnished wall, scrape the finish, pull a board and strike the opening with the actual excavator. Check that the tool can stall, remaining supports carry the load, the roof can hang, and a second strike changes the fall. Repeat with the hit moved one stud and compare a low-detail replay for score parity.</aside>
+<footer>Suggested scope · Validate one loaded window bay and one adjacent roof span before the full ranch.<b>05 / 05</b></footer>
+</section></main></body></html>

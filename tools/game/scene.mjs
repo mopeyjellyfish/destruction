@@ -1,0 +1,356 @@
+import {cutGuide} from './guide.mjs'
+import {gardenTree} from './garden.mjs'
+import {fov as perspective} from './scale.mjs'
+import {house} from './house.mjs'
+import {tiers,adaptive} from './quality.mjs'
+import {lighting} from './lighting.mjs'
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {v,clamp,attachments} from './machine.mjs'
+import {catalog} from './models.mjs'
+import {equipment} from './operator.mjs'
+import {street} from './suburb.mjs'
+import {landscape,lawnDetail} from './outdoors.mjs'
+const matrix=new T.Matrix4(),spin=new T.Matrix4()
+let seed=72
+const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+const finishes={bole:18,door:11,plaster:12,linen:12,bodycoat:10,windshield:7,entry:9,tiles:5,clap:6,screen:7,grass:1,gravel:2,asphalt:8,leaf:3,green:3,bark:4,wood:4,sap:4,fir:4,oak:4,pine:4,strand:17,tar:5,grit:5,roof:5,shingle:5,batt:16,clay0:14,clay1:14,clay2:14,clay3:14,mortar:15,lap:6,lapB:6,pane:7}
+function bake(meshes,tilt=0,center=[0,0,0],ids=finishes){
+ const geo=[]
+ for(const m of meshes){
+  const g=m.geometry.clone().applyMatrix4(m.matrixWorld)
+  if(tilt)g.rotateX(-tilt)
+  g.translate(-center[0],-center[1],-center[2])
+  const n=g.attributes.position.count,colors=new Float32Array(n*3)
+  const col=m.material.color.clone().multiplyScalar(.94+rng()*.12)
+  if(ids===finishes&&finishes[m.material.name]===5&&m.material.name!=='batt')col.lerp(new T.Color(0x3a3f45),.62)
+  for(let i=0;i<n;i++)col.toArray(colors,i*3)
+  g.setAttribute('color',new T.BufferAttribute(colors,3))
+  g.setAttribute('finish',new T.BufferAttribute(new Float32Array(n).fill(ids[m.material.name]||0),1))
+  geo.push(g)
+ }
+ return mergeGeometries(geo)
+}
+function noiseMap(){
+ const bytes=new Uint8Array(256*256)
+ let x=1187
+ for(let i=0;i<bytes.length;i++){
+  x=(Math.imul(1664525,x)+1013904223)>>>0
+  bytes[i]=x>>>24
+ }
+ const map=new T.DataTexture(bytes,256,256,T.RedFormat)
+ map.wrapS=map.wrapT=T.RepeatWrapping
+ map.generateMipmaps=true;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter
+ map.needsUpdate=true
+ return map
+}
+function surface(survey,grain,maps,glass=false,building=false){
+ const mat=glass?new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.46,roughness:.11,metalness:.32,envMapIntensity:2.1,side:T.DoubleSide,depthWrite:false}):new T.MeshLambertMaterial({vertexColors:true})
+ mat.customProgramCacheKey=()=>building?'house':'lot'
+ mat.onBeforeCompile=s=>{
+  s.uniforms.mapleBark={value:maps.maple_bark}
+  s.uniforms.weathered_plank_siding={value:maps.weathered_plank_siding}
+  s.uniforms.survey=survey;s.uniforms.grainMap={value:grain}
+  s.vertexShader='attribute float finish;varying float f;varying float mark; varying vec3 wp; varying vec3 lp;\n'+s.vertexShader.replace('#include <project_vertex>',`
+    #include <project_vertex>
+    f=finish;lp=position;
+    wp=transformed;
+    #ifdef USE_INSTANCING
+     wp=(instanceMatrix*vec4(wp,1.)).xyz;
+    #endif
+    mark=${building?'place.w':'0.'};
+
+   `)
+  s.fragmentShader=`
+   uniform sampler2D grainMap,weathered_plank_siding,mapleBark;
+   uniform float survey;varying float f;varying float mark;varying vec3 wp;varying vec3 lp;
+   float noise(vec2 p){return texture2D(grainMap,p*(1./256.)).r;}
+  `+s.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 local=lp.xy+lp.z*vec2(.684,1.0);
+   vec2 g=wp.xz;
+
+   if(f>.5&&f<2.5)diffuseColor.rgb*=.64+noise(local*100.)*.43;
+   else if(f>2.5&&f<3.5){
+    vec2 leaves=wp.xy+vec2(wp.z*.52,0.);
+    float t=noise(leaves*8.)*.36+noise(wp.yz*18.)*.25+noise(wp.xz*33.)*.39;
+    diffuseColor.rgb*=(.27+1.44*smoothstep(.24,.71,t))*(.73+.31*smoothstep(.15,6.,wp.y));
+
+   }else if(f>3.5&&f<4.5){
+    vec2 board=vec2(lp.x+lp.z,lp.y);
+    diffuseColor.rgb*=.47+texture2D(weathered_plank_siding,board.yx*.5).r*5.9+noise(board*vec2(94.,4.))*.14;
+   }
+   else if(f>4.5&&f<5.5)diffuseColor.rgb*=.68+.37*noise(local*6.)+.36*noise(local*92.);
+   else if(f>5.5&&f<6.5){
+    float stripe=fract(wp.y*6.);
+    float lip=1.-smoothstep(.015,.04+fwidth(wp.y)*6.,stripe);
+    diffuseColor.rgb*=(.94+.12*noise(local*vec2(6.,92.)))*(1.-.26*lip);
+   }
+   else if(f>17.5){
+    float theta=atan(lp.z,lp.x);
+    vec2 barkUV=vec2(theta*.159155+.5,lp.y*.83);
+    vec3 bark=texture2D(mapleBark,fract(barkUV)).rgb;
+    float ridges=noise(vec2(theta*28.+noise(local*7.)*1.25,lp.y*6.));
+    diffuseColor.rgb=bark*(.76+1.24*ridges)*(.57+.51*smoothstep(0.,.47,wp.y));
+   }
+   else if(f>16.5){
+    // Thin pressed strands with crossed grain directions.
+    vec2 sheet=vec2(lp.x+lp.z,lp.y+.38*lp.z);
+    float flake=noise(sheet*vec2(29.,117.));
+    vec2 crossGrain=mat2(.8,.6,-.6,.8)*sheet;
+    float strands=noise(crossGrain*vec2(18.,178.));
+    float edge=noise(crossGrain*vec2(37.,622.));
+    diffuseColor.rgb*=.62+.43*smoothstep(.27,.75,flake)+.34*smoothstep(.24,.8,strands)+.16*edge;
+   }
+   else if(f>15.5){
+    vec2 fil=local+vec2(.004,.012)*noise(local*43.);
+    diffuseColor.rgb*=.62+.34*noise(local*48.)+.22*noise(fil*vec2(119.,1060.))+.19*noise(fil*vec2(766.,275.));
+   }
+   else if(f>14.5){
+    diffuseColor.rgb*=.65+.41*noise(local*872.)+.19*noise(local*121.);
+   }
+   else if(f>13.5){
+    vec2 face=vec2(lp.x+lp.z,lp.y+.25*lp.z);
+    float kiln=noise(face*vec2(28.,57.));
+    float pits=noise(face*834.);
+    diffuseColor.rgb*=.62+.39*kiln+.29*noise(face*vec2(92.,284.))+.18*pits;
+    diffuseColor.rgb+=.073*smoothstep(.78,.96,pits);
+   }
+   else if(f>12.5){
+    vec2 rings=vec2(lp.x+lp.z*.22,lp.z+lp.y*.63);
+    float growth=length(rings+vec2(.042,.093))+.002*noise(local*143.);
+    diffuseColor.rgb*=.82+.105*sin(781.*growth)+.25*noise(local*431.);
+   }
+   else if(f>11.5){
+    diffuseColor.rgb*=.93+.11*noise(local*525.)+.043*noise(local*35.);
+   }else if(f>10.5){
+    vec2 wood=vec2(lp.x+lp.z,lp.y);
+    wood.x+=.004*noise(wood*vec2(11.,3.));
+    float ridge=noise(wood*vec2(353.,8.));
+    float cut=noise(wood*vec2(96.,2.));
+    diffuseColor.rgb*=.778+.18*ridge+.18*cut+.12*noise(local*434.);
+    diffuseColor.rgb+=.009*ridge;
+   }
+   else if(f>8.5)diffuseColor.rgb*=.75+.45*smoothstep(.51,1.11,wp.y);
+   else if(f>6.5){
+    vec3 eye=normalize(wp-cameraPosition);
+    float refl=clamp(eye.y+.5,.07,.94);
+    float room=noise(floor(g*1.24)+floor(wp.y*.34));
+    float trim=.55+.45*smoothstep(.01,.25,fract(wp.y*12.+.3));
+    vec3 glassTint=mix(vec3(.018,.033,.039),vec3(.136,.224,.292),refl);
+    diffuseColor.rgb=mix(diffuseColor.rgb,glassTint,.58)+vec3(.126,.101,.078)*trim*step(.66,room);
+
+   }
+   else diffuseColor.rgb*=.958+.084*noise(local*81.);
+   diffuseColor.rgb*=.76+.24*smoothstep(.02,.37,wp.y);
+  `).replace('#include <opaque_fragment>',`
+    if(survey>0.5&&mark>0.5&&wp.y>1.104){
+      outgoingLight=mix(outgoingLight,vec3(1.,.184,.012),.38+.54*step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/10.)));
+    }
+    #include <opaque_fragment>
+  `)
+ }
+ return mat
+}
+const load=async data=>(await new GLTFLoader().parseAsync(Uint8Array.from(atob(data),x=>x.charCodeAt(0)).buffer,'')).scene
+export async function makeScene(canvas,level,files,quality,scenery){
+ const r=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})
+ r.shadowMap.autoUpdate=false;r.shadowMap.type=T.BasicShadowMap
+ r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.18
+ const [lot,model,kit,room,dozer,crane,operator,neighbors]=await Promise.all(files.map(load))
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.055,210)
+ const maps=await landscape(scene,scenery)
+ const survey={value:0},grain=noiseMap(),mat=surface(survey,grain,maps)
+ const drawScene=lighting(r,camera)
+ scene.fog=new T.FogExp2(0xc3d3dd,.0105)
+ const sun=new T.DirectionalLight(0xffebc6,3.32)
+ sun.position.set(-3.7,19,-9.6);sun.target.position.set(7,0,1.5);sun.castShadow=true
+ Object.assign(sun.shadow.camera,{left:-18,right:18,bottom:-16,top:16,near:.5,far:56})
+ sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.014;sun.shadow.bias=-.00023;sun.shadow.radius=2.1
+ const rim=new T.DirectionalLight(0xd3edff,.47);rim.position.set(2,5,7)
+ scene.add(sun,sun.target,rim,new T.HemisphereLight(0xd8ecff,0xc6ab84,1.37))
+ lot.updateMatrixWorld(true)
+ const suburb=new T.Mesh(street(scene,neighbors,maps.plan,bake,maps),mat)
+ suburb.receiveShadow=true;suburb.renderOrder=1;scene.add(suburb)
+ const lotMesh=new T.Mesh(bake(lot.children.flatMap(g=>g.children)),mat)
+ lotMesh.receiveShadow=lotMesh.castShadow=true;lotMesh.renderOrder=2;scene.add(lotMesh)
+ const models=catalog(kit,room)
+ const grass=lawnDetail(scene,rng)
+ const equip=equipment(scene,camera,r,[model,dozer,crane,operator],bake,maps,grain)
+ const building=house(scene,level,models,bake,(glass,part)=>surface(survey,grain,maps,glass,part))
+ const guide=cutGuide()
+ const updateTree=gardenTree(scene,level,models,bake,mat,maps,building)
+ const box=new T.Box3(v(6,1.104,-5.85),v(17,1.104,9.8))
+ const line=new T.Box3Helper(box,0x47fffc)
+ line.material.depthTest=false;line.material.transparent=true;line.material.opacity=.91;line.renderOrder=5
+ line.visible=false;scene.add(line)
+ function scan(on){
+  survey.value=+on;line.visible=on
+
+ }
+ const dust=document.createElement('canvas');dust.width=dust.height=96
+ const ctx=dust.getContext('2d'),gradient=ctx.createRadialGradient(48,48,1,48,48,48)
+ gradient.addColorStop(0,'#fff');gradient.addColorStop(.36,'#ffffff83');gradient.addColorStop(1,'#ffffff00')
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,96,96)
+ const tex=new T.CanvasTexture(dust)
+ const shade=new T.Mesh(new T.PlaneGeometry(6.8,5.1),new T.MeshBasicMaterial({map:tex,color:0x261c14,transparent:true,opacity:.64,depthWrite:false}))
+ shade.rotation.x=-Math.PI/2;scene.add(shade)
+ // Camera-facing dust shares one instanced draw, even during a roof collapse.
+ const cloudGeo=new T.PlaneGeometry(1,1)
+ const fade=new T.InstancedBufferAttribute(new Float32Array(72),1)
+ cloudGeo.setAttribute('fade',fade)
+ const fog=new T.MeshBasicMaterial({map:tex,color:0xffffff,transparent:true,depthWrite:false})
+ fog.onBeforeCompile=s=>{
+  s.vertexShader='attribute float fade;varying float alpha;\n'+s.vertexShader.replace('#include <project_vertex>',`
+   vec4 mvPosition=modelViewMatrix*instanceMatrix[3];
+   mvPosition.xy+=position.xy*instanceMatrix[0][0];
+   gl_Position=projectionMatrix*mvPosition;
+   alpha=fade;
+  `)
+  s.fragmentShader='varying float alpha;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.a*=alpha;')
+ }
+ const clouds=new T.InstancedMesh(cloudGeo,fog,72)
+ clouds.frustumCulled=false;clouds.count=0;scene.add(clouds)
+ const motes=Array.from({length:72},()=>({p:v(),vel:v(),t:2,color:new T.Color(),size:v()}))
+ const splinters=new T.InstancedMesh(new T.IcosahedronGeometry(1),new T.MeshStandardMaterial({roughness:.8,flatShading:true}),196)
+ splinters.frustumCulled=false;scene.add(splinters)
+ const chips=Array.from({length:splinters.count},()=>({p:v(),vel:v(),t:2,color:new T.Color(),size:v()}))
+ let ci=0,mi=0
+ function apply({m,data,fx,full,site}){
+  building.cut(site?.changes,full,site?.splits)
+  if(full){
+   scan(!!survey.value)
+   motes.forEach(o=>o.t=2);chips.forEach(o=>o.t=2)
+  }
+  building.apply(data,full)
+  if(full||data.length||site?.changes?.length)shadowDirty=true
+  for(const [kind,x,y,z,power,mode,dx=0,dy=0,dz=0] of fx.slice(0,7)){
+   const fiber=kind==='fiber'||kind==='batt',chalk=kind==='chalk'||kind==='gypsum'||kind==='mortar',glass=kind==='glass',stone=kind==='stone'||kind==='brick'||kind==='tile'||kind==='ceramic'
+   const metal=kind==='metal'||kind==='hardware'||kind==='appliance'
+   const color=chalk?0xf1e8d9:glass?0xaad5e5:metal?0x86898b:stone?kind==='brick'||kind==='stone'?0xa35a43:0xe6dfd2:fiber?0xffb4a2:0xe6b779
+   const o=motes[mi++%tier.dust]
+   o.t=0;o.vel.set((rng()-.5)*.36-dx*.36,.22+rng()*.32,(rng()-.5)*.36-dz*.36)
+   o.p.set(x,y,z);o.power=(mode?.21:.51)+power*.089
+   o.color.setHex(chalk?0xf9f6ed:stone?0xd5b399:0xe6d6b8)
+   o.density=glass||metal||fiber?.045:chalk?.49:mode?.19:.29
+   const count=mode==='chip'?6:fiber?(mode==='break'?18:4):mode?(mode==='cut'?5:mode==='break'||glass?23:metal?2:Math.round(4+5*power)):3
+   for(let i=0;i<count;i++){
+    const c=chips[ci++%chips.length],speed=mode?.59+.34*power:1.65
+    const scale=(.004+rng()**2*.029)*(mode==='chip'?.38:mode==='cut'?.31:mode==='hit'&&!glass?.5:1)
+    c.t=0;c.p.set(x,y,z);c.vel.set((rng()-.5)*3*speed-dx*rng()*2,rng()*2.5*speed-dy,(rng()-.5)*3*speed-dz*rng()*2)
+    c.color.setHex(color).multiplyScalar(.65+rng()*.62)
+    c.size.set(scale*(chalk||stone?1:1.87),scale*(glass?.1:chalk?.39:.28),scale*(glass||chalk||stone?.86:.33))
+    c.fiber=fiber
+    if(fiber){c.vel.multiplyScalar(.44);c.size.set(scale*1.84,scale*.11,scale*.19)}
+    c.turn=(rng()-.5)*27;c.hit=false
+   }
+  }
+ }
+ let tier,shadowDirty=true,lastShadow=-Infinity
+ const auto=adaptive(()=>resize())
+ function resize(q=quality){
+  if(quality!==q)auto.reset(true)
+  quality=q
+  const name=q==='auto'?auto.tier:q
+  tier=tiers[name]
+  const budget=q==='auto'?auto.pixels:tier.pixels
+  const ratio=Math.min(tier.scale,devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight)))
+  r.setDrawingBufferSize(innerWidth,innerHeight,ratio)
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+  grass.count=tier.grass;grass.visible=!!tier.grass
+  scene.fog.density=name==='high'?.0075:.0086;maps.detail(name==='performance')
+  if(sun.shadow.mapSize.x!==tier.shadow){
+   sun.shadow.map?.dispose()
+   sun.shadow.map=null
+   sun.shadow.mapSize.set(tier.shadow,tier.shadow)
+  }
+  r.shadowMap.enabled=!!tier.shadow
+  r.shadowMap.type=T.PCFShadowMap
+  sun.shadow.bias=name==='high'?-.00023:-.00036
+  sun.shadow.normalBias=name==='high'?.014:.028
+  sun.castShadow=!!tier.shadow;shadowDirty=true;lastShadow=-Infinity
+ }
+ resize();window.addEventListener('resize',()=>resize())
+ const point=v(),focus=v(),desired=v(),projected=v()
+ let initial=true
+ function draw(dt,m,view,stat,alpha){
+  const p=view.site?.p,fp=p&&!view.menu&&!view.survey&&(p.foot||view.mode===3)&&!stat.won
+  const fov=fp?(p.foot?perspective.walk:perspective.cab):44
+  if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
+  const parked=level.contract?.vehicles.length!==0&&!(view.menu&&level.preview)
+  shade.visible=parked
+  if(equip.fleet(parked?m:null,parked?view.site?.others||[]:[],fp&&!p.foot,view.menu))shadowDirty=true
+  shade.position.set(m.x,m.y+.038,m.z);shade.rotation.z=m.turn
+  building.blend(alpha);updateTree()
+  let count=0
+  for(const o of motes)if(o.t<1){
+   o.t+=dt*.94;o.p.addScaledVector(o.vel,dt)
+   const size=(.67+o.t*2.12)*o.power
+   clouds.setMatrixAt(count,matrix.makeScale(size,size,1).setPosition(o.p))
+   clouds.setColorAt(count,o.color)
+   fade.setX(count++,o.density*Math.max(0,1-o.t)**1.41)
+  }
+  clouds.count=count
+  if(count){clouds.instanceColor.needsUpdate=true;clouds.instanceMatrix.needsUpdate=true;fade.needsUpdate=true}
+  let n=0
+  for(const c of chips)if(c.t<1.05){
+   c.t+=dt;c.vel.y-=dt*9.81
+   if(c.fiber)c.vel.multiplyScalar(Math.exp(-dt*9.8))
+   c.p.addScaledVector(c.vel,dt)
+   const floor=c.p.x>7.67&&c.p.x<16.24&&c.p.z>-5.48&&c.p.z<9.09?.235:.026
+   if(c.p.y<floor){
+    c.p.y=floor
+    if(!c.hit){c.vel.multiplyScalar(.36);c.vel.y*=-.72;c.hit=true;c.turn*=.4}
+    else c.vel.setScalar(0)
+   }
+   splinters.setColorAt(n,c.color)
+   splinters.setMatrixAt(n++,matrix.makeRotationZ(c.t*c.turn).multiply(spin.makeRotationY(c.t*13)).scale(c.size).setPosition(c.p))
+  }
+  splinters.count=n;splinters.instanceMatrix.needsUpdate=true
+  if(n)splinters.instanceColor.needsUpdate=true
+  const heading=m.turn+m.swing,derrick=m.vehicle==='crane',tractor=m.vehicle==='dozer'
+  const wide=Math.max(1,1.6/camera.aspect)
+  let yaw=heading+view.orbit,dist=view.dist*wide,elev=view.elev
+  if(view.survey){
+   point.set(9.4,.38,1.25);yaw=.1+view.orbit*.25;dist=level.highRise?47*wide:29*wide;elev=1.19
+  }else if(view.mode===1){
+   const rig=attachments(m)
+   point.copy(rig.wrist).lerp(rig.tip,.54);point.y=Math.max(.88,point.y)
+   dist=clamp(view.dist*.58,4.2,16)*wide
+  }else {
+   point.set(m.x+3.92*Math.cos(heading),m.y+2.08,m.z-3.92*Math.sin(heading))
+   if(derrick){point.y+=1.65;dist*=1.37}
+   if(tractor){point.y+=.36;dist*=1.095}
+   if(view.mode===2){elev=1.02;yaw=heading+view.orbit-.56;dist*=1.29}
+  }
+  desired.set(-Math.cos(yaw)*Math.cos(elev),Math.sin(elev),Math.sin(yaw)*Math.cos(elev)).multiplyScalar(dist).add(point)
+  if(stat.won&&level.preview){
+   point.set(11.95,.28,1.8)
+   desired.set(-Math.cos(yaw)*Math.cos(elev),Math.sin(elev),Math.sin(yaw)*Math.cos(elev)).multiplyScalar(dist).add(point)
+  }else if(view.menu&&level.preview){
+   const [x,y,z,h]=level.preview
+   point.set(11.95,h,1.8);desired.set(x,y,z)
+  }else if(view.menu&&p){
+   point.set(1.8,1.43,-.33);desired.set(-12.38,7,-17.26).sub(point).multiplyScalar(wide).add(point)
+  }else if(view.menu){
+   point.set(5.2,derrick?3.64:tractor?.53:1,1.03);desired.set(-4.95,derrick?6.37:5.95,derrick?-15.15:tractor?-14.25:-12.7).sub(point).multiplyScalar(wide).add(point)
+  }
+  const s=initial||view.cut?1:1-Math.exp(-dt*11)
+  initial=false;view.cut=false
+  focus.lerp(point,s);camera.position.lerp(desired,s)
+  camera.lookAt(focus)
+  const now=performance.now()
+  if(fp)equip.first(m,p,view,now,alpha)
+  guide(fp&&p.foot?p.guide:null,camera)
+  if(tier.shadow&&shadowDirty&&now-lastShadow>=(quality==='high'?0:31)){
+   r.shadowMap.needsUpdate=true;lastShadow=now;shadowDirty=false
+  }
+  drawScene(scene,quality==='high'?1:0,equip.finish)
+  if(view.survey&&stat.top!=null){
+   building.position(stat.top,projected);projected.y=stat.height;projected.project(camera)
+   return [clamp((projected.x+1)*innerWidth/2,85,innerWidth-85),clamp((1-projected.y)*innerHeight/2,118,innerHeight-95)]
+  }
+ }
+ return {draw,apply,scan,resize,r,auto}
+}

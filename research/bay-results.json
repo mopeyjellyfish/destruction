@@ -1,0 +1,375 @@
+[
+  {
+    "mode": "rest",
+    "x": 0,
+    "y": 0,
+    "power": 0,
+    "steps": 3600,
+    "first": null,
+    "history": [],
+    "mugOffset": {},
+    "peak": 0,
+    "released": 0,
+    "broken": 0,
+    "mass": 0,
+    "byKind": {},
+    "byCause": {}
+  },
+  {
+    "mode": "pull",
+    "x": 2.845,
+    "y": 1.66,
+    "power": 1,
+    "steps": 240,
+    "first": 31,
+    "history": [
+      0,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10
+    ],
+    "mugOffset": {},
+    "peak": 6.16,
+    "released": 10,
+    "broken": 29,
+    "mass": 3.26,
+    "byKind": {
+      "siding": 6,
+      "wrap": 2,
+      "strip": 2
+    },
+    "byCause": {
+      "nail withdrawal": 20,
+      "wrap tear": 2,
+      "support lost": 7
+    }
+  },
+  {
+    "mode": "strike",
+    "x": 2.845,
+    "y": 1.66,
+    "power": 1,
+    "steps": 240,
+    "first": 1,
+    "history": [
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19
+    ],
+    "mugOffset": {},
+    "peak": 5.66,
+    "released": 19,
+    "broken": 56,
+    "mass": 20.51,
+    "byKind": {
+      "wrap": 2,
+      "gypsum": 2,
+      "strip": 2,
+      "siding": 8,
+      "stud": 1,
+      "batt": 2,
+      "osb": 2
+    },
+    "byCause": {
+      "panel edge tear": 6,
+      "puncture": 2,
+      "core crack": 6,
+      "batten split": 2,
+      "lap split": 22,
+      "support lost": 13,
+      "grain split": 1,
+      "batt released": 4
+    }
+  },
+  {
+    "mode": "strike",
+    "x": 0.75,
+    "y": 1.24,
+    "power": 1,
+    "steps": 240,
+    "first": 1,
+    "history": [
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28,
+      28
+    ],
+    "mugOffset": {},
+    "peak": 5.82,
+    "released": 28,
+    "broken": 34,
+    "mass": 7.7,
+    "byKind": {
+      "wrap": 2,
+      "glass": 20,
+      "siding": 6
+    },
+    "byCause": {
+      "puncture": 2,
+      "lap split": 11,
+      "glass fracture": 20,
+      "core crack": 1
+    }
+  },
+  {
+    "mode": "strike",
+    "x": 3.46,
+    "y": 1.63,
+    "power": 1,
+    "steps": 240,
+    "first": 1,
+    "history": [
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26,
+      26
+    ],
+    "mugOffset": {},
+    "peak": 5.72,
+    "released": 26,
+    "broken": 86,
+    "mass": 25.2,
+    "byKind": {
+      "wrap": 4,
+      "gypsum": 3,
+      "siding": 12,
+      "batt": 1,
+      "osb": 2,
+      "strip": 4
+    },
+    "byCause": {
+      "puncture": 4,
+      "core crack": 11,
+      "lap split": 37,
+      "batt released": 3,
+      "panel edge tear": 7,
+      "batten split": 4,
+      "support lost": 20
+    }
+  },
+  {
+    "mode": "strike",
+    "x": 2.845,
+    "y": 2.1,
+    "power": 1.2,
+    "steps": 240,
+    "first": 1,
+    "history": [
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37,
+      37
+    ],
+    "mugOffset": {
+      "21": [
+        0.136,
+        0.092,
+        0.11,
+        0.101,
+        0.11,
+        0.132
+      ],
+      "240": [
+        0.289,
+        0.72,
+        0.63,
+        0.151,
+        0.5,
+        0.2
+      ]
+    },
+    "peak": 7.21,
+    "released": 37,
+    "broken": 81,
+    "mass": 52.83,
+    "byKind": {
+      "batt": 2,
+      "osb": 3,
+      "wrap": 7,
+      "gypsum": 3,
+      "strip": 1,
+      "siding": 10,
+      "trim": 2,
+      "stud": 1,
+      "rail": 1,
+      "cabinet": 1,
+      "cup": 6
+    },
+    "byCause": {
+      "batt released": 4,
+      "panel edge tear": 9,
+      "puncture": 7,
+      "core crack": 9,
+      "batten split": 1,
+      "lap split": 37,
+      "trim split": 2,
+      "rail shear": 3,
+      "grain split": 1,
+      "support lost": 8
+    }
+  },
+  {
+    "mode": "strike",
+    "x": 2.845,
+    "y": 2.1,
+    "power": 1.55,
+    "steps": 240,
+    "first": 1,
+    "history": [
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59,
+      59
+    ],
+    "mugOffset": {
+      "21": [
+        0.133,
+        0.112,
+        0.045,
+        0.098,
+        0.093,
+        0.197
+      ],
+      "240": [
+        0.193,
+        0.568,
+        0.547,
+        0.367,
+        0.261,
+        0.233
+      ]
+    },
+    "peak": 7.61,
+    "released": 59,
+    "broken": 134,
+    "mass": 72.23,
+    "byKind": {
+      "batt": 2,
+      "osb": 3,
+      "wrap": 9,
+      "gypsum": 8,
+      "strip": 4,
+      "siding": 20,
+      "trim": 4,
+      "rail": 1,
+      "cabinet": 1,
+      "cup": 6,
+      "stud": 1
+    },
+    "byCause": {
+      "batt released": 4,
+      "panel edge tear": 10,
+      "puncture": 9,
+      "core crack": 26,
+      "batten split": 4,
+      "lap split": 60,
+      "trim split": 4,
+      "rail shear": 3,
+      "support lost": 13,
+      "grain split": 1
+    }
+  },
+  {
+    "mode": "pull",
+    "x": 2.845,
+    "y": 1.66,
+    "power": 1.55,
+    "steps": 240,
+    "first": 25,
+    "history": [
+      5,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22,
+      22
+    ],
+    "mugOffset": {},
+    "peak": 6.25,
+    "released": 22,
+    "broken": 63,
+    "mass": 13.38,
+    "byKind": {
+      "siding": 15,
+      "wrap": 3,
+      "strip": 2,
+      "osb": 2
+    },
+    "byCause": {
+      "nail withdrawal": 46,
+      "wrap tear": 3,
+      "support lost": 7,
+      "head pull-through": 6,
+      "batt released": 1
+    }
+  },
+  {
+    "mode": "strike",
+    "x": 2.845,
+    "y": 1.66,
+    "power": 1,
+    "steps": 240,
+    "first": 1,
+    "history": [
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19,
+      19
+    ],
+    "mugOffset": {},
+    "peak": 5.66,
+    "released": 19,
+    "broken": 56,
+    "mass": 20.51,
+    "byKind": {
+      "wrap": 2,
+      "gypsum": 2,
+      "strip": 2,
+      "siding": 8,
+      "stud": 1,
+      "batt": 2,
+      "osb": 2
+    },
+    "byCause": {
+      "panel edge tear": 6,
+      "puncture": 2,
+      "core crack": 6,
+      "batten split": 2,
+      "lap split": 22,
+      "support lost": 13,
+      "grain split": 1,
+      "batt released": 4
+    }
+  }
+]

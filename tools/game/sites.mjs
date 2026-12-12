@@ -1,0 +1,140 @@
+import {Vector3,Quaternion,Euler} from 'three'
+import extra from '../../assets/modules.json' with {type:'json'}
+const half=Math.PI/2,base=.204,cx=11.95,cz=1.8
+// Blockout and bearing IDs are shared between rendering, hand tools and
+// both contact solvers. Every node uses a real, centred Sculta mesh.
+export function assemble(source,id){
+ if(!id||id==='bungalow')return source
+ const home=id==='house'
+ const nodes=home?structuredClone(source.nodes):[]
+ const rests=home?source.rests.slice():[]
+ const picking={...extra.picking,...source.picking}
+ const modules=extra.modules
+ function place(model,x,y,z,yaw,links=[],fields={}){
+  const tpl=modules[model],q=new Quaternion().setFromEuler(new Euler(tpl.tilt,yaw,0,'YXZ'))
+  const p=new Vector3(...tpl.local).applyQuaternion(q).add(new Vector3(x,y,z)).toArray()
+  const i=nodes.length
+  nodes.push({...tpl,id:model+i,p,q:q.toArray(),links,...fields})
+  return i
+ }
+ const support=[]
+ if(id==='shed'||id==='garage'){
+  const garage=id==='garage',rows=garage?5:3,r=rows*.6,type=garage?'bay':'hut'
+  const pins=[]
+  function post(x,z){
+   const index=place(type+'Post',cx+x,base,cz+z,0,[],{post:true,mass:19})
+   pins.push({x,z,index});support.push(index)
+  }
+  for(const sign of [-1,1]){
+   for(const side of [-1,1])post(sign*r,side*r)
+   if(garage){post(0,sign*r);post(r,sign*1.2);post(-r,sign*1.8)}
+  }
+  const near=(x,z)=>pins.slice().sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0].index
+  for(const sign of [-1,1]){
+   const yaw=sign*half,front=sign<0
+   const roof=[]
+   for(let i=0;i<rows;i++){
+    const d=(i-(rows-1)/2)*1.2
+    const end=[near(sign*r,d)],edge=[near(d,sign*r)]
+    const wall=(model,y,extra={})=>place(model,cx+sign*(r-.066),base+y,cz+d,yaw,end,extra)
+    const flank=(model,y)=>place(model,cx+d,base+y,cz+sign*(r-.066),front?Math.PI:0,edge)
+    const rail=flank(type+'Cap',2.4)
+    roof.push(wall(type+'Cap',2.4))
+    // Ridge to eave, the two halves bear on opposite long walls.
+    place(type+'Roof',cx+d,base+2.544+.33*r,cz,front?Math.PI:0,[rail],{mass:garage?54:35})
+    for(let j=0;j<3;j++){
+     if(j===1&&d===0){
+      for(const y of [.8,1.2]){flank('sideFrame',y);flank('sideGlass',y)}
+     }else flank(type+'Panel',j*.8)
+    }
+    if(front&&Math.abs(d)<(garage?1.3:.5)){
+     if(garage){
+      for(let j=0;j<5;j++){
+       if(j===3){wall('bayFrame',j*.48);wall('bayGlass',j*.48,{mass:9})}
+       else wall('roller',j*.48)
+      }
+     }else for(const s of [-1,1])place('gate'+s,cx-r,base+.036,cz+.3*s,yaw,[near(-r,s)])
+    }else for(let j=0;j<3;j++)wall(type+'Panel',j*.8)
+   }
+   place(type+'Peak',cx+sign*r,base+2.544,cz,yaw,roof,{mass:garage?47:24})
+  }
+ }else if(home){
+  // Keep the original lower walls and rooms. Lift the roof as an assembly,
+  // rerouting each seat onto a new upper wall and inter-storey floor.
+  const top=new Map(),caps=new Map(),start=nodes.length
+  for(let i=0;i<start;i++){
+   const u=nodes[i],match=/^([FRLB])(\d+)_cap$/.exec(u.id)
+   if(!match)continue
+   const side=match[1],j=+match[2],yaw={F:-half,R:half,L:Math.PI,B:0}[side]
+   const [x,,z]=u.p
+   caps.set(u.id,i)
+   const ledge=place('upRail',x,base+2.5,z,yaw,[i])
+   const links=[ledge]
+   if(j%3===1){
+    place('bayPanel',x,base+2.644,z,yaw,links)
+    for(let n=0;n<3;n++){
+     const h=base+3.444+.48*n
+     place('bayFrame',x,h,z,yaw,links)
+     place('bayGlass',x,h,z,yaw,links,{mass:9})
+    }
+    place('upRail',x,base+4.884,z,yaw,links)
+   }else place('upWall',x,base+2.644,z,yaw,links)
+   top.set(i,place('upRail',x,base+5.044,z,yaw,links))
+  }
+  for(let j=0;j<12;j++)for(const s of ['F','R']){
+   let prev=caps.get(s+j+'_cap')
+   for(let k=0;k<(s==='F'?4:3);k++)prev=place('upFloor',8.35+1.2*(s==='F'?k:6-k),base+2.5,-4.8+1.2*j,0,[prev])
+  }
+  for(let i=0;i<start;i++){
+   const u=nodes[i]
+   if(/_(rafter|joist|ceiling|loft|web|ridge|deck|gutter|peak|fill|flash)|rake|vent/.test(u.id)){
+    u.p[1]+=2.688
+    u.links=u.links.map(k=>top.get(k)??k)
+   }
+  }
+  // Extend the chimney using its original running bond.
+  const courses=nodes.filter(u=>u.material==='masonry').sort((a,b)=>a.p[1]-b.p[1])
+  const map=new Map(),bricksPerRow=10,extension=36*bricksPerRow
+  // The bond repeats every two courses, including at the corners.
+  for(let k=0;k<bricksPerRow;k++){
+   const offset=k-bricksPerRow
+   map.set(nodes.indexOf(courses.at(offset-extension)),nodes.indexOf(courses.at(offset)))
+  }
+  for(const u of courses.slice(-extension)){
+   const i=nodes.indexOf(u)
+   map.set(i,nodes.length)
+   nodes.push({...u,id:'upper'+u.id,p:[u.p[0],u.p[1]+36*.076,u.p[2]],links:u.links.map(k=>map.get(k)??k)})
+  }
+  const flue=nodes.find(u=>u.id==='flue')
+  flue.p[1]+=36*.076;flue.links=flue.links.map(k=>map.get(k))
+ }else{
+  // A pier carries a tributary slab, a perimeter bay and the pier above.
+  // Failure travels up one stack, then redistributes across each storey.
+  const tower=id==='tower',floors=tower?8:3,skin=tower?'high':'low'
+  const decks=new Map(),groups=[]
+  for(let f=0;f<floors;f++){
+   const y=base+3.08*f,n=tower&&f>=5?1:2,group=[]
+   groups.push(group)
+   for(let x=-1;x<=1;x++)for(let z=-n;z<=n;z++){
+    const a=cx+2.4*x,b=cz+2.4*z,key=x+':'+z
+    const pier=place('pier',a,y,b,0,f?[decks.get(key)]:[],{mass:620,post:true})
+    group.push(pier)
+    const deck=place('slabTile',a,y+2.84,b,0,[pier],{mass:1240})
+    decks.set(key,deck)
+    if(f===floors-1&&x===0&&Math.abs(z)<=1)place('cooler',a,y+3.08,b,0,[deck])
+    function face(dx,dz,yaw){
+     const X=a+1.187*dx,Z=b+1.187*dz,lobby=f===0&&dx===-1&&z===0
+     const frame=place(lobby?'lobby':skin+'Frame',X,y,Z,yaw,[pier],{mass:42})
+     for(const s of [-1,1])place('facadeGlass',X+.6*dz*s,y,Z-.6*dx*s,yaw,[frame],{mass:38})
+     if(lobby)place('canopy',X,y+2.46,Z,yaw,[frame])
+     else place(skin+'Band',X,y+2.32,Z,yaw,[deck])
+    }
+    if(x)face(x,0,x*half)
+    if(Math.abs(z)===n)face(0,Math.sign(z),z>0?0:Math.PI)
+   }
+  }
+  support.push(...groups)
+ }
+ if(!home)nodes.push({...source.nodes.find(u=>u.tree)})
+ return {nodes,picking,rests,bearings:home?[]:typeof support[0]==='number'?[support]:support}
+}

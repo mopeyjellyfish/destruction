@@ -1,0 +1,46 @@
+import {Box3,Vector3} from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+import {blockPlan,roads} from './block.mjs'
+const widths=JSON.parse(fs.readFileSync('assets/web/trees.json'))
+const {homes,curbs,trees,cars}=blockPlan()
+const kit=(await new GLTFLoader().parseAsync(new Uint8Array(fs.readFileSync('assets/neighbors.glb')).buffer,'')).scene
+const approaches=[]
+const bounds=[new Box3(new Vector3(6,0,-5.9),new Vector3(17,6,9.8))]
+let min=100
+for(const {front,z,s,r,variant,path,garage} of homes){
+ const home=kit.getObjectByName('home'+variant).clone()
+ home.position.set(front,0,z);home.rotation.y=s===1?0:Math.PI
+ const b=new Box3().setFromObject(home,true)
+ for(const a of bounds){
+  const dx=Math.max(0,a.min.x-b.max.x,b.min.x-a.max.x)
+  const dz=Math.max(0,a.min.z-b.max.z,b.min.z-a.max.z)
+  const gap=Math.hypot(dx,dz)
+  assert(gap>3,'Roof clearance '+gap)
+  min=Math.min(min,gap)
+
+ }
+ for(const road of roads)assert(road+6.1<b.min.x||road-6.1>b.max.x)
+ assert(b.min.x> -115&&b.max.x<115&&b.min.z> -115&&b.max.z<115)
+ for(const [p,w] of [[garage,2.53],[path,.67]]){
+  const pad=new Box3().setFromPoints([new Vector3(r+s*3.5,0,p-w),new Vector3(front,1,p+w)])
+  for(const prev of approaches)assert(!prev.pad.intersectsBox(pad))
+  approaches.push({owner:b,pad})
+ }
+ bounds.push(b)
+}
+for(const {owner,pad} of approaches)for(const b of bounds)if(b!==owner)assert(!b.intersectsBox(pad))
+for(const {cuts} of curbs)for(let i=1;i<cuts.length;i++)assert(cuts[i][0]-cuts[i][1]>cuts[i-1][0]+cuts[i-1][1])
+for(const [x,z,h,k] of trees)for(const b of bounds){
+ const clearance=b.distanceToPoint(new Vector3(x,1,z))
+ assert(clearance>h*widths[k]*.5,'Tree clearance '+[x,z,clearance,h,k])
+}
+for(const [x,z,s] of cars){
+ const model=kit.getObjectByName('wagon').clone()
+ model.position.set(x,0,z);model.rotation.y=s>0?0:Math.PI
+ const car=new Box3().setFromObject(model,true)
+ assert(bounds.every(b=>!b.intersectsBox(car)))
+ assert(homes.some(h=>Math.abs(z-h.garage)<1.3&&s*(x-h.r)>8.8&&s*(h.front-x)>4.96))
+}
+console.log(cars.length,'parked cars,',bounds.length,'buildings, minimum roof clearance',min.toFixed(2),'m,',trees.length,'trees checked')

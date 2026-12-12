@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict'
+import source from '../../assets/level.json' with {type:'json'}
+import {assemble} from './sites.mjs'
+import {Job,init} from './physics.mjs'
+import {Site,parked} from './site.mjs'
+import {accept,buy,fresh,jobs,loadout,settle,rank,store} from './career.mjs'
+import {materialFor} from './materials.mjs'
+await init()
+// Even without time bonuses, the required purchase chain is affordable.
+// Buying optional gear first can be funded by replaying older work.
+const state=fresh()
+assert(!accept(state,1))
+assert(!buy(state,'chain'))
+for(const [i,id] of [null,'chain','excavator','dozer','crane',null].entries()){
+ const task=jobs[i]
+ if(id){
+  assert(!accept(state,i))
+  assert(buy(state,id))
+  assert(!buy(state,id))
+ }
+ const run=accept(state,i)
+ assert(run&&accept(state,i)===run)
+ const level=assemble(structuredClone(source),task.id)
+ for(const u of level.nodes){
+  assert(u.links.every(k=>level.nodes[k]&&level.nodes[k]!==u))
+  assert(u.mass>0&&u.p.every(Number.isFinite)&&u.s.every(x=>x>0))
+  materialFor(u)
+ }
+ const contract=level.contract=loadout(state,task)
+ const j=new Job(level)
+ j.mount('excavator',parked('excavator'))
+ const site=j.site=new Site(j,contract)
+ assert(!site.blocked(site.p.x,site.p.y,site.p.z))
+ assert.deepEqual(Object.keys(site.cars),contract.vehicles)
+ site.choose(3);assert.notEqual(site.p.tool,3)
+ assert(!j.won&&j.left>0)
+ if(i>=2){
+  assert.equal(site.p.near,i===2?'excavator':i===3?'dozer':'crane')
+  site.interact();assert(!site.p.foot)
+  site.interact();assert(site.p.foot)
+ }else assert(!site.p.near)
+ j.free()
+ const result=settle(state,task,run,task.par*60+1)
+ assert.equal(result.pay,task.pay)
+ assert(!settle(state,task,run,0))
+ assert.equal(rank(state),i+1)
+ console.log(task.id,level.nodes.length,'bodies, closing balance',state.cash)
+}
+const repeat=accept(state,0)
+assert.equal(settle(state,jobs[0],repeat,600).pay,1500)
+assert.equal(state.records.shed.best,600)
+assert.equal(state.records.shed.count,2)
+assert.equal(rank(state),6)
+// Exercise both saw sizes from the perimeter. Reposition only between
+// posts, then use the ordinary tool input and let the collapse run.
+for(const fast of [true,false])for(const tool of [0,1,2]){
+ const task=jobs[+!!tool]
+ const level=assemble(source,task.id)
+ const contract=level.contract=loadout({owned:['hammer',store[tool].id]},task)
+ const j=new Job(level)
+ j.mount('excavator',parked('excavator'))
+ const site=j.site=new Site(j,contract),p=site.p
+ if(fast)j.useFast()
+ const step=(held=false,dx=0)=>{j.step({keys:new Set(held?['left']:[]),dx});j.fx.length=0;j.changed.clear()}
+ step()
+ assert.equal(site.aim()?.u.kind,'stud')
+ const pins=j.bearings[0]
+ for(const post of pins){
+  if(post.live||j.won)continue
+  const sign=Math.sign(post.p.x-11.95)||0
+  const yaw=sign===1?Math.PI:sign===-1?0:Math.sign(post.p.z-1.8)*Math.PI/2
+  Object.assign(p,{x:post.p.x-.94*Math.cos(yaw),z:post.p.z+.94*Math.sin(yaw),yaw,pitch:tool?-.67:-.48,y:.225})
+  for(let t=0;t<24;t++)step()
+  for(let t=0;t<250&&!post.live;t++)step(true,tool?(t>=7&&t<36?6:t>=42&&t<98?-6:0):0)
+  for(let t=0;t<40;t++)step()
+ }
+ for(let t=0;t<600&&!j.won;t++)step()
+ console.log(fast?'Fast':'Rapier',store[tool].name,j.score.progress+'%',j.score.posts,'posts')
+ assert(j.won)
+ j.free()
+}

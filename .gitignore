@@ -1,0 +1,15 @@
+node_modules/
+.playwright-cli/
+LOWLINE-source.zip
+research/repeat.json
+__pycache__/
+_site/
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+.DS_Store

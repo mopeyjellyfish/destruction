@@ -1,0 +1,7046 @@
+{
+ "width": 4.064,
+ "nodes": {
+  "yard": {
+   "kind": "anchor",
+   "layer": "Base",
+   "links": [],
+   "label": "Ground",
+   "boxes": [
+    [
+     2.032,
+     -0.208,
+     0,
+     30,
+     0.24,
+     26
+    ]
+   ]
+  },
+  "footing": {
+   "kind": "anchor",
+   "layer": "Base",
+   "links": [],
+   "label": "Concrete slab",
+   "boxes": [
+    [
+     2.032,
+     -0.045,
+     -0.73,
+     4.314,
+     0.09,
+     1.83
+    ]
+   ]
+  },
+  "sole": {
+   "kind": "plate",
+   "layer": "Frame",
+   "links": [
+    "footing"
+   ],
+   "label": "Sole plate",
+   "boxes": [
+    [
+     2.032,
+     0.019,
+     0,
+     4.102,
+     0.038,
+     0.089
+    ]
+   ]
+  },
+  "low0": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "sole"
+   ],
+   "label": "Stud \u00b7 low",
+   "boxes": [
+    [
+     0.0,
+     0.455601,
+     0,
+     0.038,
+     0.835202,
+     0.089
+    ]
+   ]
+  },
+  "mid0": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "low0"
+   ],
+   "label": "Stud \u00b7 mid",
+   "boxes": [
+    [
+     0.0,
+     1.319333,
+     0,
+     0.038,
+     0.892264,
+     0.089
+    ]
+   ]
+  },
+  "high0": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "mid0"
+   ],
+   "label": "Stud \u00b7 high",
+   "boxes": [
+    [
+     0.0,
+     2.063733,
+     0,
+     0.038,
+     0.596535,
+     0.089
+    ]
+   ]
+  },
+  "low1": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "sole"
+   ],
+   "label": "Stud \u00b7 low",
+   "boxes": [
+    [
+     0.4064,
+     0.433726,
+     0,
+     0.038,
+     0.791452,
+     0.089
+    ]
+   ]
+  },
+  "mid1": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "low1"
+   ],
+   "label": "Stud \u00b7 mid",
+   "boxes": [
+    [
+     0.4064,
+     1.296942,
+     0,
+     0.038,
+     0.93498,
+     0.089
+    ]
+   ]
+  },
+  "high1": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "mid1"
+   ],
+   "label": "Stud \u00b7 high",
+   "boxes": [
+    [
+     0.4064,
+     2.063216,
+     0,
+     0.038,
+     0.597568,
+     0.089
+    ]
+   ]
+  },
+  "low4": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "sole"
+   ],
+   "label": "Stud \u00b7 low",
+   "boxes": [
+    [
+     1.6256,
+     0.436013,
+     0,
+     0.038,
+     0.796026,
+     0.089
+    ]
+   ]
+  },
+  "mid4": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "low4"
+   ],
+   "label": "Stud \u00b7 mid",
+   "boxes": [
+    [
+     1.6256,
+     1.222598,
+     0,
+     0.038,
+     0.777144,
+     0.089
+    ]
+   ]
+  },
+  "high4": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "mid4"
+   ],
+   "label": "Stud \u00b7 high",
+   "boxes": [
+    [
+     1.6256,
+     1.986585,
+     0,
+     0.038,
+     0.75083,
+     0.089
+    ]
+   ]
+  },
+  "low5": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "sole"
+   ],
+   "label": "Stud \u00b7 low",
+   "boxes": [
+    [
+     2.032,
+     0.397085,
+     0,
+     0.038,
+     0.71817,
+     0.089
+    ]
+   ]
+  },
+  "mid5": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "low5"
+   ],
+   "label": "Stud \u00b7 mid",
+   "boxes": [
+    [
+     2.032,
+     1.181847,
+     0,
+     0.038,
+     0.851355,
+     0.089
+    ]
+   ]
+  },
+  "high5": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "mid5"
+   ],
+   "label": "Stud \u00b7 high",
+   "boxes": [
+    [
+     2.032,
+     1.984762,
+     0,
+     0.038,
+     0.754475,
+     0.089
+    ]
+   ]
+  },
+  "low6": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "sole"
+   ],
+   "label": "Stud \u00b7 low",
+   "boxes": [
+    [
+     2.4384,
+     0.407778,
+     0,
+     0.038,
+     0.739555,
+     0.089
+    ]
+   ]
+  },
+  "mid6": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "low6"
+   ],
+   "label": "Stud \u00b7 mid",
+   "boxes": [
+    [
+     2.4384,
+     1.254473,
+     0,
+     0.038,
+     0.953836,
+     0.089
+    ]
+   ]
+  },
+  "high6": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "mid6"
+   ],
+   "label": "Stud \u00b7 high",
+   "boxes": [
+    [
+     2.4384,
+     2.046695,
+     0,
+     0.038,
+     0.630609,
+     0.089
+    ]
+   ]
+  },
+  "low7": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "sole"
+   ],
+   "label": "Stud \u00b7 low",
+   "boxes": [
+    [
+     2.8448,
+     0.478301,
+     0,
+     0.038,
+     0.880602,
+     0.089
+    ]
+   ]
+  },
+  "mid7": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "low7"
+   ],
+   "label": "Stud \u00b7 mid",
+   "boxes": [
+    [
+     2.8448,
+     1.283304,
+     0,
+     0.038,
+     0.729403,
+     0.089
+    ]
+   ]
+  },
+  "high7": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "mid7"
+   ],
+   "label": "Stud \u00b7 high",
+   "boxes": [
+    [
+     2.8448,
+     2.005003,
+     0,
+     0.038,
+     0.713994,
+     0.089
+    ]
+   ]
+  },
+  "low8": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "sole"
+   ],
+   "label": "Stud \u00b7 low",
+   "boxes": [
+    [
+     3.2512,
+     0.47352,
+     0,
+     0.038,
+     0.871039,
+     0.089
+    ]
+   ]
+  },
+  "mid8": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "low8"
+   ],
+   "label": "Stud \u00b7 mid",
+   "boxes": [
+    [
+     3.2512,
+     1.294483,
+     0,
+     0.038,
+     0.770887,
+     0.089
+    ]
+   ]
+  },
+  "high8": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "mid8"
+   ],
+   "label": "Stud \u00b7 high",
+   "boxes": [
+    [
+     3.2512,
+     2.020963,
+     0,
+     0.038,
+     0.682074,
+     0.089
+    ]
+   ]
+  },
+  "low9": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "sole"
+   ],
+   "label": "Stud \u00b7 low",
+   "boxes": [
+    [
+     3.6576,
+     0.454111,
+     0,
+     0.038,
+     0.832222,
+     0.089
+    ]
+   ]
+  },
+  "mid9": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "low9"
+   ],
+   "label": "Stud \u00b7 mid",
+   "boxes": [
+    [
+     3.6576,
+     1.320887,
+     0,
+     0.038,
+     0.901332,
+     0.089
+    ]
+   ]
+  },
+  "high9": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "mid9"
+   ],
+   "label": "Stud \u00b7 high",
+   "boxes": [
+    [
+     3.6576,
+     2.066777,
+     0,
+     0.038,
+     0.590447,
+     0.089
+    ]
+   ]
+  },
+  "low10": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "sole"
+   ],
+   "label": "Stud \u00b7 low",
+   "boxes": [
+    [
+     4.064,
+     0.45192,
+     0,
+     0.038,
+     0.827841,
+     0.089
+    ]
+   ]
+  },
+  "mid10": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "low10"
+   ],
+   "label": "Stud \u00b7 mid",
+   "boxes": [
+    [
+     4.064,
+     1.281805,
+     0,
+     0.038,
+     0.831928,
+     0.089
+    ]
+   ]
+  },
+  "high10": {
+   "kind": "stud",
+   "layer": "Frame",
+   "links": [
+    "mid10"
+   ],
+   "label": "Stud \u00b7 high",
+   "boxes": [
+    [
+     4.064,
+     2.029884,
+     0,
+     0.038,
+     0.664231,
+     0.089
+    ]
+   ]
+  },
+  "cap": {
+   "kind": "plate",
+   "layer": "Frame",
+   "links": [
+    "high0",
+    "high1",
+    "high4",
+    "high5",
+    "high6",
+    "high7",
+    "high8",
+    "high9",
+    "high10"
+   ],
+   "label": "Lower top plate",
+   "boxes": [
+    [
+     2.032,
+     2.381,
+     0,
+     4.102,
+     0.038,
+     0.089
+    ]
+   ]
+  },
+  "top": {
+   "kind": "plate",
+   "layer": "Frame",
+   "links": [
+    "cap"
+   ],
+   "label": "Upper top plate",
+   "boxes": [
+    [
+     2.032,
+     2.419,
+     0,
+     4.102,
+     0.038,
+     0.089
+    ]
+   ]
+  },
+  "jack1": {
+   "kind": "timber",
+   "layer": "Frame",
+   "links": [
+    "sole",
+    "low1"
+   ],
+   "label": "Jack stud",
+   "boxes": [
+    [
+     0.4444,
+     1.049,
+     0,
+     0.038,
+     2.022,
+     0.089
+    ]
+   ]
+  },
+  "jack4": {
+   "kind": "timber",
+   "layer": "Frame",
+   "links": [
+    "sole",
+    "low4"
+   ],
+   "label": "Jack stud",
+   "boxes": [
+    [
+     1.5876,
+     1.049,
+     0,
+     0.038,
+     2.022,
+     0.089
+    ]
+   ]
+  },
+  "lintel": {
+   "kind": "plate",
+   "layer": "Frame",
+   "links": [
+    "jack1",
+    "jack4"
+   ],
+   "label": "Window header",
+   "boxes": [
+    [
+     1.016,
+     2.152,
+     0,
+     1.1812,
+     0.184,
+     0.089
+    ]
+   ]
+  },
+  "sill": {
+   "kind": "timber",
+   "layer": "Frame",
+   "links": [
+    "jack1",
+    "jack4",
+    "under2",
+    "under3"
+   ],
+   "label": "Rough sill",
+   "boxes": [
+    [
+     1.016,
+     0.881,
+     0,
+     1.1052,
+     0.038,
+     0.089
+    ]
+   ]
+  },
+  "under2": {
+   "kind": "timber",
+   "layer": "Frame",
+   "links": [
+    "sole"
+   ],
+   "label": "Cripple \u00b7 sill",
+   "boxes": [
+    [
+     0.8128,
+     0.45,
+     0,
+     0.038,
+     0.824,
+     0.089
+    ]
+   ]
+  },
+  "over2": {
+   "kind": "timber",
+   "layer": "Frame",
+   "links": [
+    "lintel"
+   ],
+   "label": "Cripple \u00b7 head",
+   "boxes": [
+    [
+     0.8128,
+     2.303,
+     0,
+     0.038,
+     0.118,
+     0.089
+    ]
+   ]
+  },
+  "under3": {
+   "kind": "timber",
+   "layer": "Frame",
+   "links": [
+    "sole"
+   ],
+   "label": "Cripple \u00b7 sill",
+   "boxes": [
+    [
+     1.2192,
+     0.45,
+     0,
+     0.038,
+     0.824,
+     0.089
+    ]
+   ]
+  },
+  "over3": {
+   "kind": "timber",
+   "layer": "Frame",
+   "links": [
+    "lintel"
+   ],
+   "label": "Cripple \u00b7 head",
+   "boxes": [
+    [
+     1.2192,
+     2.303,
+     0,
+     0.038,
+     0.118,
+     0.089
+    ]
+   ]
+  },
+  "bat0_0": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "low0",
+    "low1"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     0.2032,
+     0.5995,
+     0,
+     0.3644,
+     1.117,
+     0.081
+    ]
+   ]
+  },
+  "bat0_1": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "high0",
+    "high1"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     0.2032,
+     1.76,
+     0,
+     0.3644,
+     1.196,
+     0.081
+    ]
+   ]
+  },
+  "bat1_0": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "low1"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     0.6286,
+     0.4495,
+     0,
+     0.3264,
+     0.817,
+     0.081
+    ]
+   ]
+  },
+  "bat2_0": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "sill"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     1.016,
+     0.4495,
+     0,
+     0.3644,
+     0.817,
+     0.081
+    ]
+   ]
+  },
+  "bat3_0": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "low4"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     1.4034,
+     0.4495,
+     0,
+     0.3264,
+     0.817,
+     0.081
+    ]
+   ]
+  },
+  "bat4_0": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "low4",
+    "low5"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     1.8288,
+     0.5995,
+     0,
+     0.3644,
+     1.117,
+     0.081
+    ]
+   ]
+  },
+  "bat4_1": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "high4",
+    "high5"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     1.8288,
+     1.76,
+     0,
+     0.3644,
+     1.196,
+     0.081
+    ]
+   ]
+  },
+  "bat5_0": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "low5",
+    "low6"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     2.2352,
+     0.5995,
+     0,
+     0.3644,
+     1.117,
+     0.081
+    ]
+   ]
+  },
+  "bat5_1": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "high5",
+    "high6"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     2.2352,
+     1.76,
+     0,
+     0.3644,
+     1.196,
+     0.081
+    ]
+   ]
+  },
+  "bat6_0": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "low6",
+    "low7"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     2.6416,
+     0.5995,
+     0,
+     0.3644,
+     1.117,
+     0.081
+    ]
+   ]
+  },
+  "bat6_1": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "high6",
+    "high7"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     2.6416,
+     1.76,
+     0,
+     0.3644,
+     1.196,
+     0.081
+    ]
+   ]
+  },
+  "bat7_0": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "low7",
+    "low8"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     3.048,
+     0.5995,
+     0,
+     0.3644,
+     1.117,
+     0.081
+    ]
+   ]
+  },
+  "bat7_1": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "high7",
+    "high8"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     3.048,
+     1.76,
+     0,
+     0.3644,
+     1.196,
+     0.081
+    ]
+   ]
+  },
+  "bat8_0": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "low8",
+    "low9"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     3.4544,
+     0.5995,
+     0,
+     0.3644,
+     1.117,
+     0.081
+    ]
+   ]
+  },
+  "bat8_1": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "high8",
+    "high9"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     3.4544,
+     1.76,
+     0,
+     0.3644,
+     1.196,
+     0.081
+    ]
+   ]
+  },
+  "bat9_0": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "low9",
+    "low10"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     3.8608,
+     0.5995,
+     0,
+     0.3644,
+     1.117,
+     0.081
+    ]
+   ]
+  },
+  "bat9_1": {
+   "kind": "batt",
+   "layer": "Insulation",
+   "links": [
+    "high9",
+    "high10"
+   ],
+   "label": "Fibreglass batt",
+   "boxes": [
+    [
+     3.8608,
+     1.76,
+     0,
+     0.3644,
+     1.196,
+     0.081
+    ]
+   ]
+  },
+  "osb0_0_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "low0",
+    "low1"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     0.2317,
+     0.225,
+     0.0503,
+     0.4634,
+     0.45,
+     0.0111
+    ]
+   ]
+  },
+  "osb0_0_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "low0",
+    "low1"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     0.2317,
+     0.675,
+     0.0503,
+     0.4634,
+     0.45,
+     0.0111
+    ]
+   ]
+  },
+  "osb0_1_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "sill"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     1.016,
+     0.225,
+     0.0503,
+     1.1052,
+     0.45,
+     0.0111
+    ]
+   ]
+  },
+  "osb0_1_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "sill"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     1.016,
+     0.675,
+     0.0503,
+     1.1052,
+     0.45,
+     0.0111
+    ]
+   ]
+  },
+  "osb0_2_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "low4",
+    "low5",
+    "low6"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     2.0035,
+     0.225,
+     0.0503,
+     0.8698,
+     0.45,
+     0.0111
+    ]
+   ]
+  },
+  "osb0_2_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "low4",
+    "low5",
+    "low6"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     2.0035,
+     0.675,
+     0.0503,
+     0.8698,
+     0.45,
+     0.0111
+    ]
+   ]
+  },
+  "osb0_3_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "low6",
+    "low7",
+    "low8"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     2.8448,
+     0.225,
+     0.0503,
+     0.8128,
+     0.45,
+     0.0111
+    ]
+   ]
+  },
+  "osb0_3_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "low6",
+    "low7",
+    "low8"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     2.8448,
+     0.675,
+     0.0503,
+     0.8128,
+     0.45,
+     0.0111
+    ]
+   ]
+  },
+  "osb0_4_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "low8",
+    "low9",
+    "low10"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     3.6576,
+     0.225,
+     0.0503,
+     0.8128,
+     0.45,
+     0.0111
+    ]
+   ]
+  },
+  "osb0_4_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "low8",
+    "low9",
+    "low10"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     3.6576,
+     0.675,
+     0.0503,
+     0.8128,
+     0.45,
+     0.0111
+    ]
+   ]
+  },
+  "osb1_0_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "mid0",
+    "mid1"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     0.2317,
+     1.19,
+     0.0503,
+     0.4634,
+     0.58,
+     0.0111
+    ]
+   ]
+  },
+  "osb1_0_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "high0",
+    "high1"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     0.2317,
+     1.77,
+     0.0503,
+     0.4634,
+     0.58,
+     0.0111
+    ]
+   ]
+  },
+  "osb1_1_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "mid4",
+    "mid5",
+    "mid6"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     2.0035,
+     1.19,
+     0.0503,
+     0.8698,
+     0.58,
+     0.0111
+    ]
+   ]
+  },
+  "osb1_1_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "high4",
+    "high5",
+    "high6"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     2.0035,
+     1.77,
+     0.0503,
+     0.8698,
+     0.58,
+     0.0111
+    ]
+   ]
+  },
+  "osb1_2_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "mid6",
+    "mid7",
+    "mid8"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     2.8448,
+     1.19,
+     0.0503,
+     0.8128,
+     0.58,
+     0.0111
+    ]
+   ]
+  },
+  "osb1_2_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "high6",
+    "high7",
+    "high8"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     2.8448,
+     1.77,
+     0.0503,
+     0.8128,
+     0.58,
+     0.0111
+    ]
+   ]
+  },
+  "osb1_3_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "mid8",
+    "mid9",
+    "mid10"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     3.6576,
+     1.19,
+     0.0503,
+     0.8128,
+     0.58,
+     0.0111
+    ]
+   ]
+  },
+  "osb1_3_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "high8",
+    "high9",
+    "high10"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     3.6576,
+     1.77,
+     0.0503,
+     0.8128,
+     0.58,
+     0.0111
+    ]
+   ]
+  },
+  "osb2_0_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "high0",
+    "high1"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     0.2317,
+     2.1545,
+     0.0503,
+     0.4634,
+     0.189,
+     0.0111
+    ]
+   ]
+  },
+  "osb2_0_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "high0",
+    "high1"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     0.2317,
+     2.3435,
+     0.0503,
+     0.4634,
+     0.189,
+     0.0111
+    ]
+   ]
+  },
+  "osb2_1_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "lintel"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     1.016,
+     2.1545,
+     0.0503,
+     1.1052,
+     0.189,
+     0.0111
+    ]
+   ]
+  },
+  "osb2_1_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "lintel"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     1.016,
+     2.3435,
+     0.0503,
+     1.1052,
+     0.189,
+     0.0111
+    ]
+   ]
+  },
+  "osb2_2_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "high4",
+    "high5",
+    "high6"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     2.0035,
+     2.1545,
+     0.0503,
+     0.8698,
+     0.189,
+     0.0111
+    ]
+   ]
+  },
+  "osb2_2_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "high4",
+    "high5",
+    "high6"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     2.0035,
+     2.3435,
+     0.0503,
+     0.8698,
+     0.189,
+     0.0111
+    ]
+   ]
+  },
+  "osb2_3_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "high6",
+    "high7",
+    "high8"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     2.8448,
+     2.1545,
+     0.0503,
+     0.8128,
+     0.189,
+     0.0111
+    ]
+   ]
+  },
+  "osb2_3_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "high6",
+    "high7",
+    "high8"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     2.8448,
+     2.3435,
+     0.0503,
+     0.8128,
+     0.189,
+     0.0111
+    ]
+   ]
+  },
+  "osb2_4_0": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "high8",
+    "high9",
+    "high10"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     3.6576,
+     2.1545,
+     0.0503,
+     0.8128,
+     0.189,
+     0.0111
+    ]
+   ]
+  },
+  "osb2_4_1": {
+   "kind": "osb",
+   "layer": "Sheathing",
+   "links": [
+    "high8",
+    "high9",
+    "high10"
+   ],
+   "label": "OSB panel",
+   "boxes": [
+    [
+     3.6576,
+     2.3435,
+     0.0503,
+     0.8128,
+     0.189,
+     0.0111
+    ]
+   ]
+  },
+  "wrap0_0_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb0_0_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     0.2317,
+     0.225,
+     0.0569,
+     0.4634,
+     0.45,
+     0.0012
+    ]
+   ]
+  },
+  "wrap0_0_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb0_0_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     0.2317,
+     0.675,
+     0.0569,
+     0.4634,
+     0.45,
+     0.0012
+    ]
+   ]
+  },
+  "wrap0_1_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb0_1_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     1.016,
+     0.225,
+     0.0569,
+     1.1052,
+     0.45,
+     0.0012
+    ]
+   ]
+  },
+  "wrap0_1_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb0_1_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     1.016,
+     0.675,
+     0.0569,
+     1.1052,
+     0.45,
+     0.0012
+    ]
+   ]
+  },
+  "wrap0_2_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb0_2_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     2.0035,
+     0.225,
+     0.0569,
+     0.8698,
+     0.45,
+     0.0012
+    ]
+   ]
+  },
+  "wrap0_2_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb0_2_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     2.0035,
+     0.675,
+     0.0569,
+     0.8698,
+     0.45,
+     0.0012
+    ]
+   ]
+  },
+  "wrap0_3_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb0_3_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     2.8448,
+     0.225,
+     0.0569,
+     0.8128,
+     0.45,
+     0.0012
+    ]
+   ]
+  },
+  "wrap0_3_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb0_3_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     2.8448,
+     0.675,
+     0.0569,
+     0.8128,
+     0.45,
+     0.0012
+    ]
+   ]
+  },
+  "wrap0_4_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb0_4_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     3.6576,
+     0.225,
+     0.0569,
+     0.8128,
+     0.45,
+     0.0012
+    ]
+   ]
+  },
+  "wrap0_4_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb0_4_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     3.6576,
+     0.675,
+     0.0569,
+     0.8128,
+     0.45,
+     0.0012
+    ]
+   ]
+  },
+  "wrap1_0_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb1_0_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     0.2317,
+     1.19,
+     0.0569,
+     0.4634,
+     0.58,
+     0.0012
+    ]
+   ]
+  },
+  "wrap1_0_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb1_0_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     0.2317,
+     1.77,
+     0.0569,
+     0.4634,
+     0.58,
+     0.0012
+    ]
+   ]
+  },
+  "wrap1_1_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb1_1_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     2.0035,
+     1.19,
+     0.0569,
+     0.8698,
+     0.58,
+     0.0012
+    ]
+   ]
+  },
+  "wrap1_1_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb1_1_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     2.0035,
+     1.77,
+     0.0569,
+     0.8698,
+     0.58,
+     0.0012
+    ]
+   ]
+  },
+  "wrap1_2_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb1_2_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     2.8448,
+     1.19,
+     0.0569,
+     0.8128,
+     0.58,
+     0.0012
+    ]
+   ]
+  },
+  "wrap1_2_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb1_2_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     2.8448,
+     1.77,
+     0.0569,
+     0.8128,
+     0.58,
+     0.0012
+    ]
+   ]
+  },
+  "wrap1_3_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb1_3_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     3.6576,
+     1.19,
+     0.0569,
+     0.8128,
+     0.58,
+     0.0012
+    ]
+   ]
+  },
+  "wrap1_3_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb1_3_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     3.6576,
+     1.77,
+     0.0569,
+     0.8128,
+     0.58,
+     0.0012
+    ]
+   ]
+  },
+  "wrap2_0_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb2_0_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     0.2317,
+     2.1545,
+     0.0569,
+     0.4634,
+     0.189,
+     0.0012
+    ]
+   ]
+  },
+  "wrap2_0_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb2_0_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     0.2317,
+     2.3435,
+     0.0569,
+     0.4634,
+     0.189,
+     0.0012
+    ]
+   ]
+  },
+  "wrap2_1_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb2_1_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     1.016,
+     2.1545,
+     0.0569,
+     1.1052,
+     0.189,
+     0.0012
+    ]
+   ]
+  },
+  "wrap2_1_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb2_1_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     1.016,
+     2.3435,
+     0.0569,
+     1.1052,
+     0.189,
+     0.0012
+    ]
+   ]
+  },
+  "wrap2_2_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb2_2_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     2.0035,
+     2.1545,
+     0.0569,
+     0.8698,
+     0.189,
+     0.0012
+    ]
+   ]
+  },
+  "wrap2_2_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb2_2_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     2.0035,
+     2.3435,
+     0.0569,
+     0.8698,
+     0.189,
+     0.0012
+    ]
+   ]
+  },
+  "wrap2_3_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb2_3_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     2.8448,
+     2.1545,
+     0.0569,
+     0.8128,
+     0.189,
+     0.0012
+    ]
+   ]
+  },
+  "wrap2_3_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb2_3_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     2.8448,
+     2.3435,
+     0.0569,
+     0.8128,
+     0.189,
+     0.0012
+    ]
+   ]
+  },
+  "wrap2_4_0": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb2_4_0"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     3.6576,
+     2.1545,
+     0.0569,
+     0.8128,
+     0.189,
+     0.0012
+    ]
+   ]
+  },
+  "wrap2_4_1": {
+   "kind": "wrap",
+   "layer": "Wrap",
+   "links": [
+    "osb2_4_1"
+   ],
+   "label": "Weather barrier",
+   "boxes": [
+    [
+     3.6576,
+     2.3435,
+     0.0569,
+     0.8128,
+     0.189,
+     0.0012
+    ]
+   ]
+  },
+  "gypsum0_0_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "low0",
+    "low1"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     0.2317,
+     0.225,
+     -0.051,
+     0.4634,
+     0.45,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum0_0_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "low0",
+    "low1"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     0.2317,
+     0.675,
+     -0.051,
+     0.4634,
+     0.45,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum0_1_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "sill"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     1.016,
+     0.225,
+     -0.051,
+     1.1052,
+     0.45,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum0_1_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "sill"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     1.016,
+     0.675,
+     -0.051,
+     1.1052,
+     0.45,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum0_2_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "low4",
+    "low5",
+    "low6"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     2.0035,
+     0.225,
+     -0.051,
+     0.8698,
+     0.45,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum0_2_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "low4",
+    "low5",
+    "low6"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     2.0035,
+     0.675,
+     -0.051,
+     0.8698,
+     0.45,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum0_3_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "low6",
+    "low7",
+    "low8"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     2.8448,
+     0.225,
+     -0.051,
+     0.8128,
+     0.45,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum0_3_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "low6",
+    "low7",
+    "low8"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     2.8448,
+     0.675,
+     -0.051,
+     0.8128,
+     0.45,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum0_4_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "low8",
+    "low9",
+    "low10"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     3.6576,
+     0.225,
+     -0.051,
+     0.8128,
+     0.45,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum0_4_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "low8",
+    "low9",
+    "low10"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     3.6576,
+     0.675,
+     -0.051,
+     0.8128,
+     0.45,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum1_0_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "mid0",
+    "mid1"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     0.2317,
+     1.19,
+     -0.051,
+     0.4634,
+     0.58,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum1_0_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "high0",
+    "high1"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     0.2317,
+     1.77,
+     -0.051,
+     0.4634,
+     0.58,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum1_1_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "mid4",
+    "mid5",
+    "mid6"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     2.0035,
+     1.19,
+     -0.051,
+     0.8698,
+     0.58,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum1_1_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "high4",
+    "high5",
+    "high6"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     2.0035,
+     1.77,
+     -0.051,
+     0.8698,
+     0.58,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum1_2_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "mid6",
+    "mid7",
+    "mid8"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     2.8448,
+     1.19,
+     -0.051,
+     0.8128,
+     0.58,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum1_2_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "high6",
+    "high7",
+    "high8"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     2.8448,
+     1.77,
+     -0.051,
+     0.8128,
+     0.58,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum1_3_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "mid8",
+    "mid9",
+    "mid10"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     3.6576,
+     1.19,
+     -0.051,
+     0.8128,
+     0.58,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum1_3_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "high8",
+    "high9",
+    "high10"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     3.6576,
+     1.77,
+     -0.051,
+     0.8128,
+     0.58,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum2_0_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "high0",
+    "high1"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     0.2317,
+     2.1545,
+     -0.051,
+     0.4634,
+     0.189,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum2_0_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "high0",
+    "high1"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     0.2317,
+     2.3435,
+     -0.051,
+     0.4634,
+     0.189,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum2_1_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "lintel"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     1.016,
+     2.1545,
+     -0.051,
+     1.1052,
+     0.189,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum2_1_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "lintel"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     1.016,
+     2.3435,
+     -0.051,
+     1.1052,
+     0.189,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum2_2_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "high4",
+    "high5",
+    "high6"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     2.0035,
+     2.1545,
+     -0.051,
+     0.8698,
+     0.189,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum2_2_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "high4",
+    "high5",
+    "high6"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     2.0035,
+     2.3435,
+     -0.051,
+     0.8698,
+     0.189,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum2_3_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "high6",
+    "high7",
+    "high8"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     2.8448,
+     2.1545,
+     -0.051,
+     0.8128,
+     0.189,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum2_3_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "high6",
+    "high7",
+    "high8"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     2.8448,
+     2.3435,
+     -0.051,
+     0.8128,
+     0.189,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum2_4_0": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "high8",
+    "high9",
+    "high10"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     3.6576,
+     2.1545,
+     -0.051,
+     0.8128,
+     0.189,
+     0.0127
+    ]
+   ]
+  },
+  "gypsum2_4_1": {
+   "kind": "gypsum",
+   "layer": "Drywall",
+   "links": [
+    "high8",
+    "high9",
+    "high10"
+   ],
+   "label": "Paper-faced gypsum",
+   "boxes": [
+    [
+     3.6576,
+     2.3435,
+     -0.051,
+     0.8128,
+     0.189,
+     0.0127
+    ]
+   ]
+  },
+  "fur0low": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "low0"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     0.0,
+     0.42,
+     0.067,
+     0.037,
+     0.84,
+     0.018
+    ]
+   ]
+  },
+  "fur0mid": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "mid0"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     0.0,
+     1.28,
+     0.067,
+     0.037,
+     0.88,
+     0.018
+    ]
+   ]
+  },
+  "fur0high": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "high0"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     0.0,
+     2.079,
+     0.067,
+     0.037,
+     0.718,
+     0.018
+    ]
+   ]
+  },
+  "fur1low": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "low1"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     0.4064,
+     0.42,
+     0.067,
+     0.037,
+     0.84,
+     0.018
+    ]
+   ]
+  },
+  "fur1mid": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "mid1"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     0.4064,
+     1.28,
+     0.067,
+     0.037,
+     0.88,
+     0.018
+    ]
+   ]
+  },
+  "fur1high": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "high1"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     0.4064,
+     2.079,
+     0.067,
+     0.037,
+     0.718,
+     0.018
+    ]
+   ]
+  },
+  "fur4low": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "low4"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     1.6256,
+     0.42,
+     0.067,
+     0.037,
+     0.84,
+     0.018
+    ]
+   ]
+  },
+  "fur4mid": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "mid4"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     1.6256,
+     1.28,
+     0.067,
+     0.037,
+     0.88,
+     0.018
+    ]
+   ]
+  },
+  "fur4high": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "high4"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     1.6256,
+     2.079,
+     0.067,
+     0.037,
+     0.718,
+     0.018
+    ]
+   ]
+  },
+  "fur5low": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "low5"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     2.032,
+     0.42,
+     0.067,
+     0.037,
+     0.84,
+     0.018
+    ]
+   ]
+  },
+  "fur5mid": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "mid5"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     2.032,
+     1.28,
+     0.067,
+     0.037,
+     0.88,
+     0.018
+    ]
+   ]
+  },
+  "fur5high": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "high5"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     2.032,
+     2.079,
+     0.067,
+     0.037,
+     0.718,
+     0.018
+    ]
+   ]
+  },
+  "fur6low": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "low6"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     2.4384,
+     0.42,
+     0.067,
+     0.037,
+     0.84,
+     0.018
+    ]
+   ]
+  },
+  "fur6mid": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "mid6"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     2.4384,
+     1.28,
+     0.067,
+     0.037,
+     0.88,
+     0.018
+    ]
+   ]
+  },
+  "fur6high": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "high6"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     2.4384,
+     2.079,
+     0.067,
+     0.037,
+     0.718,
+     0.018
+    ]
+   ]
+  },
+  "fur7low": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "low7"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     2.8448,
+     0.42,
+     0.067,
+     0.037,
+     0.84,
+     0.018
+    ]
+   ]
+  },
+  "fur7mid": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "mid7"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     2.8448,
+     1.28,
+     0.067,
+     0.037,
+     0.88,
+     0.018
+    ]
+   ]
+  },
+  "fur7high": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "high7"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     2.8448,
+     2.079,
+     0.067,
+     0.037,
+     0.718,
+     0.018
+    ]
+   ]
+  },
+  "fur8low": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "low8"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     3.2512,
+     0.42,
+     0.067,
+     0.037,
+     0.84,
+     0.018
+    ]
+   ]
+  },
+  "fur8mid": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "mid8"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     3.2512,
+     1.28,
+     0.067,
+     0.037,
+     0.88,
+     0.018
+    ]
+   ]
+  },
+  "fur8high": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "high8"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     3.2512,
+     2.079,
+     0.067,
+     0.037,
+     0.718,
+     0.018
+    ]
+   ]
+  },
+  "fur9low": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "low9"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     3.6576,
+     0.42,
+     0.067,
+     0.037,
+     0.84,
+     0.018
+    ]
+   ]
+  },
+  "fur9mid": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "mid9"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     3.6576,
+     1.28,
+     0.067,
+     0.037,
+     0.88,
+     0.018
+    ]
+   ]
+  },
+  "fur9high": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "high9"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     3.6576,
+     2.079,
+     0.067,
+     0.037,
+     0.718,
+     0.018
+    ]
+   ]
+  },
+  "fur10low": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "low10"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     4.064,
+     0.42,
+     0.067,
+     0.037,
+     0.84,
+     0.018
+    ]
+   ]
+  },
+  "fur10mid": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "mid10"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     4.064,
+     1.28,
+     0.067,
+     0.037,
+     0.88,
+     0.018
+    ]
+   ]
+  },
+  "fur10high": {
+   "kind": "strip",
+   "layer": "Battens",
+   "links": [
+    "high10"
+   ],
+   "label": "Furring strip",
+   "boxes": [
+    [
+     4.064,
+     2.079,
+     0.067,
+     0.037,
+     0.718,
+     0.018
+    ]
+   ]
+  },
+  "lap0_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0low",
+    "fur1low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     0.065,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap0_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "sill"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     1.016,
+     0.065,
+     0.085,
+     1.1042,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap0_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4low",
+    "fur5low",
+    "fur6low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     0.065,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap0_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6low",
+    "fur7low",
+    "fur8low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     0.065,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap0_4": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8low",
+    "fur9low",
+    "fur10low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     0.065,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap1_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0low",
+    "fur1low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     0.195,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap1_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "sill"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     1.016,
+     0.195,
+     0.085,
+     1.1042,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap1_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4low",
+    "fur5low",
+    "fur6low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     0.195,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap1_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6low",
+    "fur7low",
+    "fur8low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     0.195,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap1_4": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8low",
+    "fur9low",
+    "fur10low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     0.195,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap2_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0low",
+    "fur1low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     0.325,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap2_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "sill"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     1.016,
+     0.325,
+     0.085,
+     1.1042,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap2_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4low",
+    "fur5low",
+    "fur6low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     0.325,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap2_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6low",
+    "fur7low",
+    "fur8low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     0.325,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap2_4": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8low",
+    "fur9low",
+    "fur10low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     0.325,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap3_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0low",
+    "fur1low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     0.455,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap3_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "sill"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     1.016,
+     0.455,
+     0.085,
+     1.1042,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap3_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4low",
+    "fur5low",
+    "fur6low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     0.455,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap3_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6low",
+    "fur7low",
+    "fur8low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     0.455,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap3_4": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8low",
+    "fur9low",
+    "fur10low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     0.455,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap4_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0low",
+    "fur1low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     0.585,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap4_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "sill"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     1.016,
+     0.585,
+     0.085,
+     1.1042,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap4_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4low",
+    "fur5low",
+    "fur6low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     0.585,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap4_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6low",
+    "fur7low",
+    "fur8low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     0.585,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap4_4": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8low",
+    "fur9low",
+    "fur10low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     0.585,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap5_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0low",
+    "fur1low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     0.715,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap5_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "sill"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     1.016,
+     0.715,
+     0.085,
+     1.1042,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap5_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4low",
+    "fur5low",
+    "fur6low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     0.715,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap5_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6low",
+    "fur7low",
+    "fur8low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     0.715,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap5_4": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8low",
+    "fur9low",
+    "fur10low"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     0.715,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap6_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0mid",
+    "fur1mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     0.845,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap6_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "sill"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     1.016,
+     0.845,
+     0.085,
+     1.1042,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap6_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4mid",
+    "fur5mid",
+    "fur6mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     0.845,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap6_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6mid",
+    "fur7mid",
+    "fur8mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     0.845,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap6_4": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8mid",
+    "fur9mid",
+    "fur10mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     0.845,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap7_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0mid",
+    "fur1mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     0.975,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap7_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4mid",
+    "fur5mid",
+    "fur6mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     0.975,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap7_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6mid",
+    "fur7mid",
+    "fur8mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     0.975,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap7_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8mid",
+    "fur9mid",
+    "fur10mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     0.975,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap8_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0mid",
+    "fur1mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     1.105,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap8_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4mid",
+    "fur5mid",
+    "fur6mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     1.105,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap8_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6mid",
+    "fur7mid",
+    "fur8mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     1.105,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap8_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8mid",
+    "fur9mid",
+    "fur10mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     1.105,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap9_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0mid",
+    "fur1mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     1.235,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap9_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4mid",
+    "fur5mid",
+    "fur6mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     1.235,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap9_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6mid",
+    "fur7mid",
+    "fur8mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     1.235,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap9_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8mid",
+    "fur9mid",
+    "fur10mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     1.235,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap10_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0mid",
+    "fur1mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     1.365,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap10_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4mid",
+    "fur5mid",
+    "fur6mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     1.365,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap10_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6mid",
+    "fur7mid",
+    "fur8mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     1.365,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap10_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8mid",
+    "fur9mid",
+    "fur10mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     1.365,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap11_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0mid",
+    "fur1mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     1.495,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap11_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4mid",
+    "fur5mid",
+    "fur6mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     1.495,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap11_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6mid",
+    "fur7mid",
+    "fur8mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     1.495,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap11_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8mid",
+    "fur9mid",
+    "fur10mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     1.495,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap12_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0mid",
+    "fur1mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     1.625,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap12_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4mid",
+    "fur5mid",
+    "fur6mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     1.625,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap12_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6mid",
+    "fur7mid",
+    "fur8mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     1.625,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap12_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8mid",
+    "fur9mid",
+    "fur10mid"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     1.625,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap13_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0high",
+    "fur1high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     1.755,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap13_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4high",
+    "fur5high",
+    "fur6high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     1.755,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap13_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6high",
+    "fur7high",
+    "fur8high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     1.755,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap13_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8high",
+    "fur9high",
+    "fur10high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     1.755,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap14_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0high",
+    "fur1high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     1.885,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap14_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4high",
+    "fur5high",
+    "fur6high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     1.885,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap14_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6high",
+    "fur7high",
+    "fur8high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     1.885,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap14_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8high",
+    "fur9high",
+    "fur10high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     1.885,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap15_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0high",
+    "fur1high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     2.015,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap15_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4high",
+    "fur5high",
+    "fur6high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     2.015,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap15_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6high",
+    "fur7high",
+    "fur8high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     2.015,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap15_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8high",
+    "fur9high",
+    "fur10high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     2.015,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap16_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0high",
+    "fur1high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     2.145,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap16_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "lintel"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     1.016,
+     2.145,
+     0.085,
+     1.1042,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap16_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4high",
+    "fur5high",
+    "fur6high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     2.145,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap16_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6high",
+    "fur7high",
+    "fur8high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     2.145,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap16_4": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8high",
+    "fur9high",
+    "fur10high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     2.145,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap17_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0high",
+    "fur1high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     2.275,
+     0.085,
+     0.4624,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap17_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "lintel"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     1.016,
+     2.275,
+     0.085,
+     1.1042,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap17_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4high",
+    "fur5high",
+    "fur6high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     2.275,
+     0.085,
+     0.8688,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap17_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6high",
+    "fur7high",
+    "fur8high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     2.275,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap17_4": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8high",
+    "fur9high",
+    "fur10high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     2.275,
+     0.085,
+     0.8118,
+     0.136,
+     0.009
+    ]
+   ]
+  },
+  "lap18_0": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur0high",
+    "fur1high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     0.2317,
+     2.389,
+     0.085,
+     0.4624,
+     0.104,
+     0.009
+    ]
+   ]
+  },
+  "lap18_1": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "lintel"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     1.016,
+     2.389,
+     0.085,
+     1.1042,
+     0.104,
+     0.009
+    ]
+   ]
+  },
+  "lap18_2": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur4high",
+    "fur5high",
+    "fur6high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.0035,
+     2.389,
+     0.085,
+     0.8688,
+     0.104,
+     0.009
+    ]
+   ]
+  },
+  "lap18_3": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur6high",
+    "fur7high",
+    "fur8high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     2.8448,
+     2.389,
+     0.085,
+     0.8118,
+     0.104,
+     0.009
+    ]
+   ]
+  },
+  "lap18_4": {
+   "kind": "siding",
+   "layer": "Siding",
+   "links": [
+    "fur8high",
+    "fur9high",
+    "fur10high"
+   ],
+   "label": "Painted lap siding",
+   "boxes": [
+    [
+     3.6576,
+     2.389,
+     0.085,
+     0.8118,
+     0.104,
+     0.009
+    ]
+   ]
+  },
+  "corner0": {
+   "kind": "trim",
+   "layer": "Siding",
+   "links": [
+    "fur0mid",
+    "fur0high",
+    "fur0low"
+   ],
+   "label": "Corner board",
+   "boxes": [
+    [
+     0,
+     1.219,
+     0.103,
+     0.092,
+     2.438,
+     0.019
+    ]
+   ]
+  },
+  "corner10": {
+   "kind": "trim",
+   "layer": "Siding",
+   "links": [
+    "fur10mid",
+    "fur10high",
+    "fur10low"
+   ],
+   "label": "Corner board",
+   "boxes": [
+    [
+     4.064,
+     1.219,
+     0.103,
+     0.092,
+     2.438,
+     0.019
+    ]
+   ]
+  },
+  "window": {
+   "kind": "sash",
+   "layer": "Window",
+   "links": [
+    "jack1",
+    "jack4",
+    "sill",
+    "lintel"
+   ],
+   "label": "Window casing",
+   "boxes": [
+    [
+     0.4634,
+     1.48,
+     0.021,
+     0.074,
+     1.226,
+     0.18
+    ],
+    [
+     0.4634,
+     1.48,
+     0.113,
+     0.101,
+     1.29,
+     0.024
+    ],
+    [
+     1.5686,
+     1.48,
+     0.021,
+     0.074,
+     1.226,
+     0.18
+    ],
+    [
+     1.5686,
+     1.48,
+     0.113,
+     0.101,
+     1.29,
+     0.024
+    ],
+    [
+     1.016,
+     0.9,
+     0.013,
+     1.1052,
+     0.066,
+     0.157
+    ],
+    [
+     1.016,
+     0.9,
+     0.113,
+     1.2572,
+     0.087,
+     0.024
+    ],
+    [
+     1.016,
+     2.06,
+     0.013,
+     1.1052,
+     0.066,
+     0.157
+    ],
+    [
+     1.016,
+     2.06,
+     0.113,
+     1.2572,
+     0.087,
+     0.024
+    ],
+    [
+     1.016,
+     0.867,
+     0.113,
+     1.2932,
+     0.046,
+     0.121
+    ],
+    [
+     1.016,
+     1.48,
+     0.033,
+     0.041,
+     1.12,
+     0.058
+    ],
+    [
+     1.016,
+     1.48,
+     0.033,
+     1.0392,
+     0.049,
+     0.068
+    ]
+   ]
+  },
+  "glass00_0": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.5014,
+     0.935
+    ],
+    [
+     0.6414,
+     0.935
+    ],
+    [
+     0.759601,
+     1.324072
+    ]
+   ]
+  },
+  "glass00_1": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.6414,
+     0.935
+    ],
+    [
+     0.915,
+     0.935
+    ],
+    [
+     0.759601,
+     1.324072
+    ]
+   ]
+  },
+  "glass00_2": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.915,
+     0.935
+    ],
+    [
+     0.995,
+     0.935
+    ],
+    [
+     0.759601,
+     1.324072
+    ]
+   ]
+  },
+  "glass00_3": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.995,
+     0.935
+    ],
+    [
+     0.995,
+     1.175
+    ],
+    [
+     0.759601,
+     1.324072
+    ]
+   ]
+  },
+  "glass00_4": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.995,
+     1.175
+    ],
+    [
+     0.995,
+     1.455
+    ],
+    [
+     0.759601,
+     1.324072
+    ]
+   ]
+  },
+  "glass00_5": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.995,
+     1.455
+    ],
+    [
+     0.835,
+     1.455
+    ],
+    [
+     0.759601,
+     1.324072
+    ]
+   ]
+  },
+  "glass00_6": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.835,
+     1.455
+    ],
+    [
+     0.5014,
+     1.455
+    ],
+    [
+     0.759601,
+     1.324072
+    ]
+   ]
+  },
+  "glass00_7": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.5014,
+     1.455
+    ],
+    [
+     0.5014,
+     1.285
+    ],
+    [
+     0.759601,
+     1.324072
+    ]
+   ]
+  },
+  "glass00_8": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.5014,
+     1.285
+    ],
+    [
+     0.5014,
+     1.055
+    ],
+    [
+     0.759601,
+     1.324072
+    ]
+   ]
+  },
+  "glass00_9": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.5014,
+     1.055
+    ],
+    [
+     0.5014,
+     0.935
+    ],
+    [
+     0.759601,
+     1.324072
+    ]
+   ]
+  },
+  "glass01_0": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.5014,
+     1.505
+    ],
+    [
+     0.6414,
+     1.505
+    ],
+    [
+     0.721349,
+     1.762233
+    ]
+   ]
+  },
+  "glass01_1": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.6414,
+     1.505
+    ],
+    [
+     0.915,
+     1.505
+    ],
+    [
+     0.721349,
+     1.762233
+    ]
+   ]
+  },
+  "glass01_2": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.915,
+     1.505
+    ],
+    [
+     0.995,
+     1.505
+    ],
+    [
+     0.721349,
+     1.762233
+    ]
+   ]
+  },
+  "glass01_3": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.995,
+     1.505
+    ],
+    [
+     0.995,
+     1.745
+    ],
+    [
+     0.721349,
+     1.762233
+    ]
+   ]
+  },
+  "glass01_4": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.995,
+     1.745
+    ],
+    [
+     0.995,
+     2.025
+    ],
+    [
+     0.721349,
+     1.762233
+    ]
+   ]
+  },
+  "glass01_5": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.995,
+     2.025
+    ],
+    [
+     0.835,
+     2.025
+    ],
+    [
+     0.721349,
+     1.762233
+    ]
+   ]
+  },
+  "glass01_6": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.835,
+     2.025
+    ],
+    [
+     0.5014,
+     2.025
+    ],
+    [
+     0.721349,
+     1.762233
+    ]
+   ]
+  },
+  "glass01_7": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.5014,
+     2.025
+    ],
+    [
+     0.5014,
+     1.855
+    ],
+    [
+     0.721349,
+     1.762233
+    ]
+   ]
+  },
+  "glass01_8": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.5014,
+     1.855
+    ],
+    [
+     0.5014,
+     1.625
+    ],
+    [
+     0.721349,
+     1.762233
+    ]
+   ]
+  },
+  "glass01_9": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     0.7482,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     0.5014,
+     1.625
+    ],
+    [
+     0.5014,
+     1.505
+    ],
+    [
+     0.721349,
+     1.762233
+    ]
+   ]
+  },
+  "glass10_0": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.037,
+     0.935
+    ],
+    [
+     1.177,
+     0.935
+    ],
+    [
+     1.16232,
+     1.123519
+    ]
+   ]
+  },
+  "glass10_1": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.177,
+     0.935
+    ],
+    [
+     1.4506,
+     0.935
+    ],
+    [
+     1.16232,
+     1.123519
+    ]
+   ]
+  },
+  "glass10_2": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.4506,
+     0.935
+    ],
+    [
+     1.5306,
+     0.935
+    ],
+    [
+     1.16232,
+     1.123519
+    ]
+   ]
+  },
+  "glass10_3": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.5306,
+     0.935
+    ],
+    [
+     1.5306,
+     1.175
+    ],
+    [
+     1.16232,
+     1.123519
+    ]
+   ]
+  },
+  "glass10_4": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.5306,
+     1.175
+    ],
+    [
+     1.5306,
+     1.455
+    ],
+    [
+     1.16232,
+     1.123519
+    ]
+   ]
+  },
+  "glass10_5": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.5306,
+     1.455
+    ],
+    [
+     1.3706,
+     1.455
+    ],
+    [
+     1.16232,
+     1.123519
+    ]
+   ]
+  },
+  "glass10_6": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.3706,
+     1.455
+    ],
+    [
+     1.037,
+     1.455
+    ],
+    [
+     1.16232,
+     1.123519
+    ]
+   ]
+  },
+  "glass10_7": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.037,
+     1.455
+    ],
+    [
+     1.037,
+     1.285
+    ],
+    [
+     1.16232,
+     1.123519
+    ]
+   ]
+  },
+  "glass10_8": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.037,
+     1.285
+    ],
+    [
+     1.037,
+     1.055
+    ],
+    [
+     1.16232,
+     1.123519
+    ]
+   ]
+  },
+  "glass10_9": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.195,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.037,
+     1.055
+    ],
+    [
+     1.037,
+     0.935
+    ],
+    [
+     1.16232,
+     1.123519
+    ]
+   ]
+  },
+  "glass11_0": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.037,
+     1.505
+    ],
+    [
+     1.177,
+     1.505
+    ],
+    [
+     1.239094,
+     1.692334
+    ]
+   ]
+  },
+  "glass11_1": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.177,
+     1.505
+    ],
+    [
+     1.4506,
+     1.505
+    ],
+    [
+     1.239094,
+     1.692334
+    ]
+   ]
+  },
+  "glass11_2": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.4506,
+     1.505
+    ],
+    [
+     1.5306,
+     1.505
+    ],
+    [
+     1.239094,
+     1.692334
+    ]
+   ]
+  },
+  "glass11_3": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.5306,
+     1.505
+    ],
+    [
+     1.5306,
+     1.745
+    ],
+    [
+     1.239094,
+     1.692334
+    ]
+   ]
+  },
+  "glass11_4": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.5306,
+     1.745
+    ],
+    [
+     1.5306,
+     2.025
+    ],
+    [
+     1.239094,
+     1.692334
+    ]
+   ]
+  },
+  "glass11_5": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.5306,
+     2.025
+    ],
+    [
+     1.3706,
+     2.025
+    ],
+    [
+     1.239094,
+     1.692334
+    ]
+   ]
+  },
+  "glass11_6": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.3706,
+     2.025
+    ],
+    [
+     1.037,
+     2.025
+    ],
+    [
+     1.239094,
+     1.692334
+    ]
+   ]
+  },
+  "glass11_7": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.037,
+     2.025
+    ],
+    [
+     1.037,
+     1.855
+    ],
+    [
+     1.239094,
+     1.692334
+    ]
+   ]
+  },
+  "glass11_8": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.037,
+     1.855
+    ],
+    [
+     1.037,
+     1.625
+    ],
+    [
+     1.239094,
+     1.692334
+    ]
+   ]
+  },
+  "glass11_9": {
+   "kind": "glass",
+   "layer": "Window",
+   "links": [
+    "window"
+   ],
+   "label": "Window glass",
+   "boxes": [
+    [
+     1.2838,
+     1.765,
+     0.032,
+     0.4936,
+     0.52,
+     0.005
+    ]
+   ],
+   "hull": [
+    [
+     1.037,
+     1.625
+    ],
+    [
+     1.037,
+     1.505
+    ],
+    [
+     1.239094,
+     1.692334
+    ]
+   ]
+  },
+  "tail0": {
+   "kind": "rafter",
+   "layer": "Roof",
+   "links": [
+    "top"
+   ],
+   "label": "Rafter tail",
+   "boxes": [
+    [
+     0.2032,
+     2.505,
+     0.077,
+     0.047,
+     0.101,
+     0.97
+    ]
+   ]
+  },
+  "deck0": {
+   "kind": "deck",
+   "layer": "Roof",
+   "links": [
+    "tail0"
+   ],
+   "label": "Deck and felt",
+   "boxes": [
+    [
+     0.2032,
+     2.569,
+     0.077,
+     0.4044,
+     0.019,
+     0.974
+    ]
+   ]
+  },
+  "fascia0": {
+   "kind": "trim",
+   "layer": "Roof",
+   "links": [
+    "tail0"
+   ],
+   "label": "Fascia and drip edge",
+   "boxes": [
+    [
+     0.2032,
+     2.398,
+     0.55,
+     0.4064,
+     0.146,
+     0.031
+    ],
+    [
+     0.2032,
+     2.477,
+     0.55,
+     0.4064,
+     0.012,
+     0.056
+    ]
+   ]
+  },
+  "tail1": {
+   "kind": "rafter",
+   "layer": "Roof",
+   "links": [
+    "top"
+   ],
+   "label": "Rafter tail",
+   "boxes": [
+    [
+     0.6096,
+     2.505,
+     0.077,
+     0.047,
+     0.101,
+     0.97
+    ]
+   ]
+  },
+  "deck1": {
+   "kind": "deck",
+   "layer": "Roof",
+   "links": [
+    "tail1"
+   ],
+   "label": "Deck and felt",
+   "boxes": [
+    [
+     0.6096,
+     2.569,
+     0.077,
+     0.4044,
+     0.019,
+     0.974
+    ]
+   ]
+  },
+  "fascia1": {
+   "kind": "trim",
+   "layer": "Roof",
+   "links": [
+    "tail1"
+   ],
+   "label": "Fascia and drip edge",
+   "boxes": [
+    [
+     0.6096,
+     2.398,
+     0.55,
+     0.4064,
+     0.146,
+     0.031
+    ],
+    [
+     0.6096,
+     2.477,
+     0.55,
+     0.4064,
+     0.012,
+     0.056
+    ]
+   ]
+  },
+  "tail2": {
+   "kind": "rafter",
+   "layer": "Roof",
+   "links": [
+    "top"
+   ],
+   "label": "Rafter tail",
+   "boxes": [
+    [
+     1.016,
+     2.505,
+     0.077,
+     0.047,
+     0.101,
+     0.97
+    ]
+   ]
+  },
+  "deck2": {
+   "kind": "deck",
+   "layer": "Roof",
+   "links": [
+    "tail2"
+   ],
+   "label": "Deck and felt",
+   "boxes": [
+    [
+     1.016,
+     2.569,
+     0.077,
+     0.4044,
+     0.019,
+     0.974
+    ]
+   ]
+  },
+  "fascia2": {
+   "kind": "trim",
+   "layer": "Roof",
+   "links": [
+    "tail2"
+   ],
+   "label": "Fascia and drip edge",
+   "boxes": [
+    [
+     1.016,
+     2.398,
+     0.55,
+     0.4064,
+     0.146,
+     0.031
+    ],
+    [
+     1.016,
+     2.477,
+     0.55,
+     0.4064,
+     0.012,
+     0.056
+    ]
+   ]
+  },
+  "tail3": {
+   "kind": "rafter",
+   "layer": "Roof",
+   "links": [
+    "top"
+   ],
+   "label": "Rafter tail",
+   "boxes": [
+    [
+     1.4224,
+     2.505,
+     0.077,
+     0.047,
+     0.101,
+     0.97
+    ]
+   ]
+  },
+  "deck3": {
+   "kind": "deck",
+   "layer": "Roof",
+   "links": [
+    "tail3"
+   ],
+   "label": "Deck and felt",
+   "boxes": [
+    [
+     1.4224,
+     2.569,
+     0.077,
+     0.4044,
+     0.019,
+     0.974
+    ]
+   ]
+  },
+  "fascia3": {
+   "kind": "trim",
+   "layer": "Roof",
+   "links": [
+    "tail3"
+   ],
+   "label": "Fascia and drip edge",
+   "boxes": [
+    [
+     1.4224,
+     2.398,
+     0.55,
+     0.4064,
+     0.146,
+     0.031
+    ],
+    [
+     1.4224,
+     2.477,
+     0.55,
+     0.4064,
+     0.012,
+     0.056
+    ]
+   ]
+  },
+  "tail4": {
+   "kind": "rafter",
+   "layer": "Roof",
+   "links": [
+    "top"
+   ],
+   "label": "Rafter tail",
+   "boxes": [
+    [
+     1.8288,
+     2.505,
+     0.077,
+     0.047,
+     0.101,
+     0.97
+    ]
+   ]
+  },
+  "deck4": {
+   "kind": "deck",
+   "layer": "Roof",
+   "links": [
+    "tail4"
+   ],
+   "label": "Deck and felt",
+   "boxes": [
+    [
+     1.8288,
+     2.569,
+     0.077,
+     0.4044,
+     0.019,
+     0.974
+    ]
+   ]
+  },
+  "fascia4": {
+   "kind": "trim",
+   "layer": "Roof",
+   "links": [
+    "tail4"
+   ],
+   "label": "Fascia and drip edge",
+   "boxes": [
+    [
+     1.8288,
+     2.398,
+     0.55,
+     0.4064,
+     0.146,
+     0.031
+    ],
+    [
+     1.8288,
+     2.477,
+     0.55,
+     0.4064,
+     0.012,
+     0.056
+    ]
+   ]
+  },
+  "tail5": {
+   "kind": "rafter",
+   "layer": "Roof",
+   "links": [
+    "top"
+   ],
+   "label": "Rafter tail",
+   "boxes": [
+    [
+     2.2352,
+     2.505,
+     0.077,
+     0.047,
+     0.101,
+     0.97
+    ]
+   ]
+  },
+  "deck5": {
+   "kind": "deck",
+   "layer": "Roof",
+   "links": [
+    "tail5"
+   ],
+   "label": "Deck and felt",
+   "boxes": [
+    [
+     2.2352,
+     2.569,
+     0.077,
+     0.4044,
+     0.019,
+     0.974
+    ]
+   ]
+  },
+  "fascia5": {
+   "kind": "trim",
+   "layer": "Roof",
+   "links": [
+    "tail5"
+   ],
+   "label": "Fascia and drip edge",
+   "boxes": [
+    [
+     2.2352,
+     2.398,
+     0.55,
+     0.4064,
+     0.146,
+     0.031
+    ],
+    [
+     2.2352,
+     2.477,
+     0.55,
+     0.4064,
+     0.012,
+     0.056
+    ]
+   ]
+  },
+  "tail6": {
+   "kind": "rafter",
+   "layer": "Roof",
+   "links": [
+    "top"
+   ],
+   "label": "Rafter tail",
+   "boxes": [
+    [
+     2.6416,
+     2.505,
+     0.077,
+     0.047,
+     0.101,
+     0.97
+    ]
+   ]
+  },
+  "deck6": {
+   "kind": "deck",
+   "layer": "Roof",
+   "links": [
+    "tail6"
+   ],
+   "label": "Deck and felt",
+   "boxes": [
+    [
+     2.6416,
+     2.569,
+     0.077,
+     0.4044,
+     0.019,
+     0.974
+    ]
+   ]
+  },
+  "fascia6": {
+   "kind": "trim",
+   "layer": "Roof",
+   "links": [
+    "tail6"
+   ],
+   "label": "Fascia and drip edge",
+   "boxes": [
+    [
+     2.6416,
+     2.398,
+     0.55,
+     0.4064,
+     0.146,
+     0.031
+    ],
+    [
+     2.6416,
+     2.477,
+     0.55,
+     0.4064,
+     0.012,
+     0.056
+    ]
+   ]
+  },
+  "tail7": {
+   "kind": "rafter",
+   "layer": "Roof",
+   "links": [
+    "top"
+   ],
+   "label": "Rafter tail",
+   "boxes": [
+    [
+     3.048,
+     2.505,
+     0.077,
+     0.047,
+     0.101,
+     0.97
+    ]
+   ]
+  },
+  "deck7": {
+   "kind": "deck",
+   "layer": "Roof",
+   "links": [
+    "tail7"
+   ],
+   "label": "Deck and felt",
+   "boxes": [
+    [
+     3.048,
+     2.569,
+     0.077,
+     0.4044,
+     0.019,
+     0.974
+    ]
+   ]
+  },
+  "fascia7": {
+   "kind": "trim",
+   "layer": "Roof",
+   "links": [
+    "tail7"
+   ],
+   "label": "Fascia and drip edge",
+   "boxes": [
+    [
+     3.048,
+     2.398,
+     0.55,
+     0.4064,
+     0.146,
+     0.031
+    ],
+    [
+     3.048,
+     2.477,
+     0.55,
+     0.4064,
+     0.012,
+     0.056
+    ]
+   ]
+  },
+  "tail8": {
+   "kind": "rafter",
+   "layer": "Roof",
+   "links": [
+    "top"
+   ],
+   "label": "Rafter tail",
+   "boxes": [
+    [
+     3.4544,
+     2.505,
+     0.077,
+     0.047,
+     0.101,
+     0.97
+    ]
+   ]
+  },
+  "deck8": {
+   "kind": "deck",
+   "layer": "Roof",
+   "links": [
+    "tail8"
+   ],
+   "label": "Deck and felt",
+   "boxes": [
+    [
+     3.4544,
+     2.569,
+     0.077,
+     0.4044,
+     0.019,
+     0.974
+    ]
+   ]
+  },
+  "fascia8": {
+   "kind": "trim",
+   "layer": "Roof",
+   "links": [
+    "tail8"
+   ],
+   "label": "Fascia and drip edge",
+   "boxes": [
+    [
+     3.4544,
+     2.398,
+     0.55,
+     0.4064,
+     0.146,
+     0.031
+    ],
+    [
+     3.4544,
+     2.477,
+     0.55,
+     0.4064,
+     0.012,
+     0.056
+    ]
+   ]
+  },
+  "tail9": {
+   "kind": "rafter",
+   "layer": "Roof",
+   "links": [
+    "top"
+   ],
+   "label": "Rafter tail",
+   "boxes": [
+    [
+     3.8608,
+     2.505,
+     0.077,
+     0.047,
+     0.101,
+     0.97
+    ]
+   ]
+  },
+  "deck9": {
+   "kind": "deck",
+   "layer": "Roof",
+   "links": [
+    "tail9"
+   ],
+   "label": "Deck and felt",
+   "boxes": [
+    [
+     3.8608,
+     2.569,
+     0.077,
+     0.4044,
+     0.019,
+     0.974
+    ]
+   ]
+  },
+  "fascia9": {
+   "kind": "trim",
+   "layer": "Roof",
+   "links": [
+    "tail9"
+   ],
+   "label": "Fascia and drip edge",
+   "boxes": [
+    [
+     3.8608,
+     2.398,
+     0.55,
+     0.4064,
+     0.146,
+     0.031
+    ],
+    [
+     3.8608,
+     2.477,
+     0.55,
+     0.4064,
+     0.012,
+     0.056
+    ]
+   ]
+  },
+  "rail": {
+   "kind": "rail",
+   "layer": "Cabinet",
+   "links": [
+    "high6",
+    "high7",
+    "high8"
+   ],
+   "label": "Mounting rail",
+   "boxes": [
+    [
+     2.8448,
+     2.131,
+     -0.071,
+     1.039,
+     0.083,
+     0.017
+    ]
+   ]
+  },
+  "cabinet": {
+   "kind": "cabinet",
+   "layer": "Cabinet",
+   "links": [
+    "rail"
+   ],
+   "label": "Kitchen cupboard",
+   "boxes": [
+    [
+     2.8448,
+     1.754,
+     -0.09,
+     1.02,
+     0.866,
+     0.019
+    ],
+    [
+     2.3448,
+     1.754,
+     -0.251,
+     0.021,
+     0.87,
+     0.34
+    ],
+    [
+     3.3448,
+     1.754,
+     -0.251,
+     0.021,
+     0.87,
+     0.34
+    ],
+    [
+     2.8448,
+     1.33,
+     -0.259,
+     0.999,
+     0.021,
+     0.337
+    ],
+    [
+     2.8448,
+     1.739,
+     -0.259,
+     0.999,
+     0.021,
+     0.337
+    ],
+    [
+     2.8448,
+     2.178,
+     -0.259,
+     0.999,
+     0.021,
+     0.337
+    ]
+   ]
+  },
+  "cup0": {
+   "kind": "cup",
+   "layer": "Cabinet",
+   "links": [
+    "cabinet"
+   ],
+   "label": "Stoneware mug",
+   "boxes": [
+    [
+     2.5008,
+     1.401,
+     -0.297,
+     0.103,
+     0.118,
+     0.103
+    ]
+   ]
+  },
+  "cup1": {
+   "kind": "cup",
+   "layer": "Cabinet",
+   "links": [
+    "cabinet"
+   ],
+   "label": "Stoneware mug",
+   "boxes": [
+    [
+     2.8418,
+     1.401,
+     -0.297,
+     0.103,
+     0.118,
+     0.103
+    ]
+   ]
+  },
+  "cup2": {
+   "kind": "cup",
+   "layer": "Cabinet",
+   "links": [
+    "cabinet"
+   ],
+   "label": "Stoneware mug",
+   "boxes": [
+    [
+     3.1828,
+     1.401,
+     -0.297,
+     0.103,
+     0.118,
+     0.103
+    ]
+   ]
+  },
+  "cup3": {
+   "kind": "cup",
+   "layer": "Cabinet",
+   "links": [
+    "cabinet"
+   ],
+   "label": "Stoneware mug",
+   "boxes": [
+    [
+     2.5008,
+     1.81,
+     -0.297,
+     0.103,
+     0.118,
+     0.103
+    ]
+   ]
+  },
+  "cup4": {
+   "kind": "cup",
+   "layer": "Cabinet",
+   "links": [
+    "cabinet"
+   ],
+   "label": "Stoneware mug",
+   "boxes": [
+    [
+     2.8418,
+     1.81,
+     -0.297,
+     0.103,
+     0.118,
+     0.103
+    ]
+   ]
+  },
+  "cup5": {
+   "kind": "cup",
+   "layer": "Cabinet",
+   "links": [
+    "cabinet"
+   ],
+   "label": "Stoneware mug",
+   "boxes": [
+    [
+     3.1828,
+     1.81,
+     -0.297,
+     0.103,
+     0.118,
+     0.103
+    ]
+   ]
+  }
+ },
+ "sourceParts": 1890
+}

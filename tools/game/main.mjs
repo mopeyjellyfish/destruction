@@ -1,0 +1,449 @@
+import {select} from './desk.mjs'
+import {assemble} from './sites.mjs'
+import {jobs,serial,loadout,load,write,money,settle,checkpoint as jobSave} from './career.mjs'
+import {fov} from './scale.mjs'
+import {hz,stepMs} from './clock.mjs'
+import {initialQuality} from './quality.mjs'
+import {makeScene} from './scene.mjs'
+import {describe} from './fleet.mjs'
+import {clamp,fleet} from './machine.mjs'
+import {Sound} from './audio.mjs'
+const params=new URLSearchParams(location.search)
+select(params,launch)
+function launch({free:practice,job,state,run}){
+const task=job||practice,index=jobs.indexOf(task)
+const contract=job?loadout(state,job):null
+const $=id=>document.getElementById(id),canvas=$('game')
+const audio=new Sound()
+const quality=$('quality')
+quality.value=initialQuality()
+const walk=params.get('classic')!=='1'
+const names=['Sledgehammer','Reciprocating saw','Chainsaw','SDS breaker']
+const labels={excavator:'Excavator',dozer:'D10 dozer',crane:'Wrecking ball'}
+const solver=params.get('physics')
+let vehicle=fleet.includes(params.get('vehicle'))?params.get('vehicle'):fleet[0]
+if(contract)vehicle=contract.vehicles[0]||fleet[0]
+let info=describe(vehicle,false)
+let stats=params.get('stats')==='1'
+let lastPacket=0,lastPulse=0,previous=null,phase=0
+
+$('perf').hidden=!stats
+let statTime=0,statTick=0,statWorker=0,frames=0,peak=0
+function meter(t){
+ if(!statTime&&frame.tick===statTick)return
+ if(!statTime){statTime=t;statTick=frame.tick;statWorker=frame.measuredAt;frames=0;peak=0;return}
+ frames++
+ if(t-statTime<1000)return
+ const factor=1000/(t-statTime)
+ // Measure FPS on the display clock and simulation Hz on the worker
+ // clock. A delayed animation callback can receive several poses together.
+ const elapsed=frame.measuredAt-statWorker
+ const rate=elapsed>0?(frame.tick-statTick)*1000/elapsed:0
+ const speed=rate/hz
+ $('perf').textContent=Math.round(frames*factor)+' FPS  ·  '+Math.round(rate)+' Hz sim  ·  '+speed.toFixed(2)+'× speed  ·  '+frame.solver+'  ·  '+peak.toFixed(1)+' ms peak'
+ $('perf').style.color=speed<.9?'var(--amber)':'var(--cyan)'
+ canvas.dataset.simRate=rate.toFixed(2)
+ statTime=0
+}
+function text(id,s){
+ const el=$(id)
+ if(el.textContent!==s)el.textContent=s
+}
+const worker=new Worker(URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})))
+const level=assemble(LEVEL_DATA,task?.id)
+level.contract=contract
+level.highRise=task?.id==='tower'
+if(task)level.preview=[
+ [4.4,3.05,-3.75,1.46],[1.25,3.5,-5.8,1.59],[-2.2,4.85,-14,1.91],
+ [-3.4,5.54,-14.3,3.25],[-3.8,6,-12.6,4.66],[-18.5,13.68,-19.95,12.45]
+][index]
+const send=(type,extra={})=>worker.postMessage({type,...extra})
+const fail=e=>{$('loading').hidden=false;$('message').textContent='Unable to start. '+e.message+' · Please use a browser with WebGL 2 and WebAssembly.';console.error(e)}
+worker.onerror=fail
+const fmt=t=>[Math.floor(t/3600),Math.floor(t/60)%60].map(n=>('0'+n).slice(-2)).join(':')
+const view={lookX:0,lookY:0,orbit:-.90,elev:.327,dist:13.22,menu:true,mode:0,survey:false}
+const sample=walk&&['chimney','wall','beam','tree'].includes(params.get('start'))?params.get('start'):null
+const checkpoint=job?jobSave(job.id):practice&&practice.id!=='bungalow'?'lowline-practice-'+practice.id:sample?'lowline-sample-'+sample:walk?'lowline-walk-1':'lowline-alder-1'
+let scene,frame,mode='loading',free=false,hasLock=false,fromHome=false,resetting=false,tip='',until=0,save
+const pressed=new Set()
+function message(txt){tip=txt;until=performance.now()+3400}
+try{save=JSON.parse(localStorage.getItem(checkpoint))}catch{}
+if(job&&save?.run!==run)save=null
+const title=task?.name||'Alder Lane'
+const desk=()=>{const url=new URL(location);for(const key of ['free','start','vehicle','classic'])url.searchParams.delete(key);location.replace(url.href)}
+if(task){
+ document.title='LOWLINE · '+title
+ $('message').textContent='Preparing '+title+'…'
+ document.querySelector('#start h1').textContent=title
+ document.querySelector('#start .tag').textContent=(job?'Contract '+serial(index):'Free play')+'   /   '+task.address
+ document.querySelector('#start p').textContent=job?task.brief+' Clear '+job.goal+'% of the mass above the 0.90 m line.':'Bring the building below the 0.90 m line and let the rubble settle.'
+ document.querySelector('#mission strong').textContent=title
+ document.querySelector('#complete .tag').textContent=job?'Contract '+serial(index)+'   /   Complete':'Free play   /   Complete'
+ if(job)document.querySelector('#mission .bright').textContent=job.goal+'% goal'
+}
+for(const id of ['backDesk','pauseDesk'])$(id).onclick=desk
+
+$('continue').hidden=!save?.pieces
+function choose(id){
+ if(id===vehicle||!fleet.includes(id)||mode==='loading'||mode==='complete'||frame.score.won)return
+ vehicle=id;pressed.clear()
+ info=describe(id,mode==='menu'&&!fromHome)
+ send('vehicle',{vehicle,checkpoint:mode==='menu'&&!fromHome})
+ Object.assign(view,{orbit:-.90,elev:.327,dist:13.22,mode:0,survey:false,cut:true})
+ scene.scan(false);dirty=true;previous=null
+ if(mode==='hud')message(info.title+' · '+info.hint[0])
+}
+for(const button of $('choices').children)button.onclick=()=>choose(button.dataset.vehicle)
+let shown=-1
+if(walk){
+ $('begin').innerHTML='Enter site <span class="arrow">→</span>'
+ $('fleet').hidden=true
+ $('garage').insertAdjacentHTML('beforeend','<div id="loadout"><div class="micro">On foot &nbsp; / &nbsp; Starting tool</div><div id="pickers"></div><div id="toolNote">Walk with WASD. Aim at the wall and click to swing.</div></div>')
+ $('home').textContent='Return to site'
+ for(const [i,name] of names.entries()){
+  const b=document.createElement('button')
+  b.innerHTML='<span class="micro">0'+(i+1)+'</span>'+name
+  b.hidden=!!contract&&!contract.tools.includes(i);b.onclick=()=>send('tool',{id:i});$('pickers').append(b)
+ }
+}
+if(task)$('home').textContent='Job board'
+if(job){
+ $('again').hidden=true
+ $('home').classList.add('primary')
+ $('bonus').hidden=false
+ $('bonus').title='Finish before the bonus expires to earn 20% extra. The base payment is guaranteed.'
+ $('begin').innerHTML=(save?'Resume job':'Enter site')+' <span class="arrow">→</span>'
+ $('continue').hidden=true
+}
+function guide(p){
+ if(!walk||!p)return
+ const id=p.foot?p.tool:4+fleet.indexOf(frame.m.vehicle)
+ if(id===shown)return
+ shown=id
+ Array.from($('pickers').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(p.tool===i)))
+ if(!p.foot){
+  info=describe(frame.m.vehicle,false)
+  $('bindings').lastElementChild.innerHTML='<kbd>R</kbd>Exit'
+  $('lesson').textContent+=' Press R to get out. Hold C to look around. B returns to the driver’s seat.'
+  return
+ }
+ const saw=p.tool===1||p.tool===2
+ $('toolNote').textContent=p.tool===3?'Hold left on brick to fracture it. Aim at mortar to loosen a joint.':saw?'Hold left on a beam and drag across it. Start diagonally for an angled cut.':'Walk with WASD. Click to swing or hold to repeat.'
+ $('lesson').textContent='Walk up to a machine and press E to climb in. Press R to step out. Leave room for a full swing. Drag either saw across a beam with left held. Start at one edge and pull to the other. Press 4 for the masonry breaker.'
+ if(job)$('lesson').textContent=job.hint+' Press F to survey. Keep '+job.goal+'% of the starting mass below the line for three seconds.'
+ const shortcuts=[['WASD','Walk'],['Shift','Run'],[contract?contract.tools.map(i=>i+1).join(' / '):'1–4','Tools'],['LMB',saw?'Drag to saw':p.tool?'Break':'Swing'],...(contract?.vehicles.length===0?[]:[['E','Enter']]),saw?['RMB','Rotate saw']:['F','Survey']]
+ $('bindings').innerHTML=shortcuts.map(([k,n])=>'<span><kbd>'+k+'</kbd>'+n+'</span>').join('')
+ $('guide').innerHTML=[...shortcuts,['Mouse','Look around'],['Wheel','Cycle tools'],['Space','Jump'],['P / Esc','Pause and save']].map(([k,n])=>'<div><kbd>'+k+'</kbd>'+n+'</div>').join('')
+}
+function change(next){
+ if(!walk&&(next==='start'||next==='menu')){
+  $(next==='start'?'garage':'switcher').append($('fleet'))
+  info=describe(vehicle,next==='menu'&&!fromHome)
+ }
+ mode=next;statTime=0;scene?.auto.reset()
+ for(const k of ['start','loading','menu','hud','complete'])$(k).hidden=k!==next
+ view.menu=next==='start'||next==='menu'&&fromHome
+ document.body.dataset.mode=mode
+}
+function capture(){
+ free=false
+ if(!canvas.requestPointerLock){free=true;return}
+ try{canvas.requestPointerLock()?.catch(()=>{free=true})}catch{free=true}
+}
+function play(reset=false,state=null){
+ pressed.clear()
+ if(reset){
+  if(state){vehicle=state.m.vehicle||fleet[0];info=describe(vehicle,false)}
+  resetting=true;send('reset',{state,vehicle})
+  Object.assign(view,{orbit:-.90,elev:.327,dist:13.22,mode:0,survey:false})
+  scene.scan(false)
+ }
+ if(view.menu)view.cut=true
+ lastPacket=performance.now();previous=null;statTick=frame.tick
+ change('hud');capture();send('play');audio.start()
+}
+function pause(){
+ fromHome=mode==='start'
+ if(mode!=='hud'&&!fromHome)return
+ if(!fromHome&&frame.score.won){change('complete');return}
+ change('menu');pressed.clear()
+ $('saved').textContent=fromHome?'Operator guide':'Paused · Saving checkpoint…'
+ $('pauseTitle').textContent=fromHome?'Controls':title
+ $('resume').textContent=fromHome?'Back':'Resume'
+ $('restart').hidden=fromHome;$('restart').textContent='Restart job'
+ $('pauseDesk').disabled=!fromHome
+ if(!fromHome){send('pause');audio.stop()}
+ if(document.pointerLockElement)document.exitPointerLock()
+}
+function resume(){if(fromHome)change('start');else play()}
+const soundLabels=()=>document.querySelectorAll('.sound').forEach(b=>b.textContent=audio.enabled?'Sound on':'Sound off')
+soundLabels()
+document.querySelectorAll('.sound').forEach(b=>b.onclick=()=>{audio.enabled=!audio.enabled;soundLabels()})
+document.querySelectorAll('.full').forEach(b=>b.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()?.catch(()=>{}))
+document.querySelectorAll('.help').forEach(b=>b.onclick=pause)
+quality.onchange=()=>{
+ scene.resize(quality.value)
+ try{localStorage.setItem('lowline-quality',quality.value)}catch{}
+}
+$('begin').onclick=()=>job&&save?play(true,save):play()
+$('continue').onclick=()=>play(true,save)
+$('resume').onclick=resume
+$('restart').onclick=()=>{
+ if($('restart').textContent==='Restart job'){$('restart').textContent='Confirm restart';return}
+ play(true)
+}
+$('home').onclick=()=>{
+ if(task)return desk()
+ save=null;$('continue').hidden=true
+ send('reset',{vehicle});scene.scan(false);view.cut=true
+ change('start')
+}
+$('again').onclick=()=>play(true)
+$('photo').onclick=()=>{change('hud');view.survey=false;scene.scan(false);view.mode=2;view.cut=true;message('Drag to orbit · Esc for results')}
+document.addEventListener('pointerlockchange',()=>{
+ const locked=document.pointerLockElement===canvas
+ if(!locked&&hasLock&&mode==='hud'&&!frame.score.won)pause()
+ hasLock=locked
+})
+document.addEventListener('pointerlockerror',()=>free=true)
+window.addEventListener('blur',()=>{if(mode==='hud')pause()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='hud')pause()})
+function hold(key){pressed.add(key);send('down',{key})}
+function release(key){if(pressed.delete(key))send('up',{key})}
+window.addEventListener('keydown',e=>{
+ const key=e.key.toLowerCase()
+ if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
+ if(walk&&['1','2','3','4'].includes(key)&&frame?.site?.p.foot&&['start','hud'].includes(mode)){
+  if(contract&&!contract.tools.includes(+key-1))message(names[+key-1]+' · Available in the equipment shop')
+  else send('tool',{id:+key-1})
+  return
+ }
+ if(!walk&&'123'.includes(key)&&!resetting&&['hud','start','menu'].includes(mode)){choose(fleet[+key-1]);return}
+ if(mode==='menu'&&(key==='escape'||key==='p')){resume();return}
+ if(mode==='start'&&e.key==='Enter'&&document.activeElement===document.body){$('begin').click();return}
+ if(mode!=='hud'||resetting)return
+ if(key==='escape'||key==='p'){pause();return}
+ if(key==='g'){stats=!stats;$('perf').hidden=!stats;statTime=0;return}
+ if(walk&&((frame.site.p.foot&&key==='e')||(!frame.site.p.foot&&key==='r'))){
+  const foot=frame.site.p.foot
+  if(foot&&!frame.site.p.near){message('Move closer to a machine to climb in');return}
+  pressed.clear();send('interact',{foot});return
+ }
+ if(key==='b'&&walk&&!frame.site.p.foot){
+  Object.assign(view,{mode:3,survey:false,cut:true,lookX:0,lookY:0})
+  scene.scan(false);message('Cab view · Hold C to look around');return
+ }
+ if(key==='v'){
+  if(walk&&frame.site.p.foot)return
+  if(walk){
+   Object.assign(view,{mode:(view.mode+1)%4,survey:false,lookX:0,lookY:0,cut:true})
+   scene.scan(false);message(['Chase view',info.view+' view','High view','Cab view'][view.mode]);return
+  }
+  view.mode=(view.mode+1)%3
+  Object.assign(view,{orbit:-.90,elev:.327,dist:13.22,survey:false,cut:true})
+  scene.scan(false)
+  message(['Chase view',info.view+' view','High view'][view.mode]);return
+ }
+ if(key==='f'){
+  view.survey=!view.survey;view.cut=true;scene.scan(view.survey);return
+ }
+ if(key===' '){e.preventDefault();send('thumb');return}
+ if(key==='shift'||key.length===1&&'wasdzxqeikjluoc'.includes(key)){e.preventDefault();hold(key)}
+})
+window.addEventListener('keyup',e=>release(e.key.toLowerCase()))
+canvas.oncontextmenu=e=>e.preventDefault()
+const buttons=['left','middle','right']
+canvas.onmousedown=e=>{
+ if(mode!=='hud'||!buttons[e.button])return
+ e.preventDefault();hold(buttons[e.button])
+}
+window.addEventListener('mouseup',e=>release(buttons[e.button]))
+canvas.onmouseleave=()=>{if(free)for(const b of buttons)release(b)}
+const looking=()=>pressed.has('middle')||pressed.has('c')||frame.score.won
+canvas.onmousemove=e=>{
+ if(mode!=='hud'||!hasLock&&!free&&!frame.score.won)return
+ let dx=clamp(e.movementX,-130,130),dy=clamp(e.movementY,-130,130)
+ if(walk&&view.mode===3&&looking()&&!view.survey&&!frame.score.won){
+  view.lookX=clamp(view.lookX-dx*.004,-2.7,2.7);view.lookY=clamp(view.lookY-dy*.004,-1.13,1.37);return
+ }
+ if(looking()&&(!frame.site?.p.foot||view.survey||frame.score.won)){
+  if(!frame.score.won||e.buttons){
+   view.orbit+=dx*.006;view.elev=clamp(view.elev+dy*.005,.095,1.435)
+   if(frame.score.won)view.mode=0
+  }
+  return
+ }
+ if(view.survey)return
+ const gain=+$('gain').value/100
+ send('move',{dx:dx*gain,dy:dy*gain*($('invert').checked?-1:1),wheel:0})
+}
+canvas.onwheel=e=>{
+ if(mode!=='hud')return
+ e.preventDefault()
+ const dy=clamp(e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?120:1),-136,136)
+ if(looking())view.dist=clamp(view.dist*Math.exp(dy*.0016),5,27)
+ else send('move',{dx:0,dy:0,wheel:dy})
+}
+function status(){
+ const {m,score:s,tick}=frame
+ const gap=Math.max(0,.65+m.c-m.d)
+ text('speed',(Math.abs(m.left+m.right)*1.8).toFixed(1)+' KM/H')
+ text('jaw',m.vehicle==='crane'?(m.drop?'Free fall':m.a.toFixed(1)+' m line')+' · '+Math.round(1.09*(m.vx**2+m.vy**2+m.vz**2))+' kJ':
+  m.vehicle==='dozer'?'Blade '+Math.round(m.a*100)+' cm · '+Math.round(m.b*57.296)+'°':s.held?'Grip · '+s.held:gap<.001?'Closed':Math.round(gap*57.296)+'° gap')
+ text('time',fmt(tick))
+ if(job){
+  const remaining=job.par*60-tick
+  text('bonus',remaining>=0?'+'+money(Math.round(job.pay*.2))+' by '+fmt(job.par*60):'Base fee '+money(job.pay))
+ }
+ text('freed',s.count+' released')
+ text('percent',s.progress+'%')
+ if($('progress').style.width!==s.progress+'%')$('progress').style.width=s.progress+'%'
+ text('left',job?(s.stable?'Holding…':'+0.90 m'):s.left?s.left+' above':'Below line')
+ let hint=performance.now()<until?tip:''
+ if(!hint&&tick<550&&!s.count)hint=info.hint[0]
+ else if(!hint&&tick<840&&s.count)hint=info.hint[1]
+ if(!hint&&s.left&&s.left<=4)hint='F finds the highest piece · Swap machines to unload debris riding on the tracks'
+ if(s.held)hint='Holding '+s.held+' · Raise the boom or use Q to pull · Right to release'
+ const p=frame.site?.p
+ $('aim').hidden=!p?.foot||view.survey||s.won
+ if(p?.foot){
+  text('speed',job?'KEY '+(p.tool+1):'0'+(p.tool+1)+' / 04')
+  text('jaw',names[p.tool])
+  if(performance.now()<until)hint=tip
+  else if(p.guide?.stage!=null){
+   const g=p.guide
+   hint=g.wait?'Release to line up the next cut':(g.stage+1)+' / 3   '+['Drag along the slope   ·   Hold right before starting to flip','Drag across the bottom of the notch','Drag from the opposite side'][g.stage]
+  }else if(job&&!s.count&&tick<680)hint=p.near?'E  ·  Enter '+labels[p.near]:job.hint
+  else if(job&&index<2&&s.posts&&!s.stable&&!p.swing&&!p.motor.power&&!p.near&&s.count)hint=s.posts+' posts standing · '+(index?'Cut low across the white posts':'Break another white corner post')
+  else if(p.target||p.swing||p.motor.power>.03||tick<480&&s.count)hint=''
+  else if(p.near)hint='E  ·  Enter '+labels[p.near]
+  else hint=tick<480&&p.x<5?'Walk up to a wall or press E near a machine':''
+  $('aim').classList.toggle('strike',p.connected&&p.motor.age>=0&&p.motor.age<8)
+  $('aim').classList.toggle('waiting',!!p.queued)
+  $('aim').classList.toggle('wrong',!!p.unsuitable)
+  $('aim').classList.toggle('target',!!p.target)
+  $('aim').style.setProperty('--blade',(-90*p.motor.roll)+'deg')
+  const saw=p.tool===1||p.tool===2
+  const scale=innerHeight/(2*Math.tan(fov.walk*Math.PI/360)*Math.max(.05,p.motor.extension))
+  $('aim').style.translate=saw?(p.motor.slideX*scale)+'px '+(-p.motor.slideY*scale)+'px':''
+  $('aim').classList.toggle('blade',saw&&!p.unsuitable)
+ }else if(p?.trapped)hint='No room to step out · Drive into open space'
+ if(view.survey)hint=s.left?'Striped pieces cross the line · F to return':'All clear · F to return'
+ if(!s.left)hint=s.held?'Release your grip':s.stable?'Settling · '+(s.stable/60).toFixed(1)+' / 3.0 s':'Waiting for debris to settle'
+ if(job&&s.progress<job.goal&&s.count&&s.posts===0&&!p?.foot&&!s.held&&!view.survey&&s.progress<85&&tick>840)hint='Frame down · Push the debris below the line'
+ if(job&&s.stable)hint='Target reached · '+(s.stable/60).toFixed(1)+' / 3.0 s'
+ if(s.won)hint='Drag to orbit · Esc for results'
+ if($('feedback').hidden!==!hint)$('feedback').hidden=!hint;text('feedback',hint)
+ if(+canvas.dataset.released!==s.count)canvas.dataset.released=s.count
+ if(canvas.dataset.gap!==gap.toFixed(4))canvas.dataset.gap=gap.toFixed(4)
+}
+let ready=false,prev=0,lastMode,dirty=true,lastDraw=-1
+const machineFields=['x','y','z','turn','swing','a','b','c','d']
+function mixMachine(a,b,t){
+ if(!a||t>=1||a.vehicle!==b.vehicle)return b
+ const m={...b}
+ for(const k of machineFields)m[k]=a[k]+(b[k]-a[k])*t
+ if(b.vehicle==='crane')for(const k of ['bx','by','bz'])m[k]=a[k]+(b[k]-a[k])*t
+ m.tracks=b.tracks.map((n,i)=>a.tracks[i]+(n-a.tracks[i])*t)
+ return m
+}
+function render(t){
+ // A 120 Hz display should not submit every 60 Hz simulation pose twice.
+ if(mode==='hud'&&t-prev<11&&prev){requestAnimationFrame(render);return}
+ const dt=clamp((t-prev)*.001,0,.095);prev=t
+ const still=mode!=='hud'&&lastMode===mode&&!dirty&&lastDraw>0&&t-lastDraw<260
+ lastMode=mode;dirty=false
+ if(still){requestAnimationFrame(render);return}
+ lastDraw=t
+ const now=performance.now()
+ const running=mode==='hud'&&!frame.score.won
+ if(running&&now-lastPacket>stepMs*1.6&&now-lastPulse>stepMs){
+  lastPulse=now;send('pulse')
+ }
+ const alpha=running&&previous?clamp(phase+(now-lastPacket)/stepMs,0,1):1
+ view.site=frame.site
+ const projected=scene.draw(running?dt:0,mixMachine(previous,frame.m,alpha),view,frame.score,alpha)
+ if(mode==='hud'){
+  if(!frame.score.won&&quality.value==='auto')scene.auto.sample(t)
+  if(stats)meter(t)
+  status()
+  if($('label').hidden!==!projected)$('label').hidden=!projected
+  if(projected){
+   const l=$('label')
+   l.textContent=frame.score.kind+' · +'+Math.ceil((frame.score.height-1.104)*100)+' cm'
+   l.style.left=projected[0]+'px';l.style.top=projected[1]+'px'
+  }
+ }
+ requestAnimationFrame(render)
+}
+window.addEventListener('resize',()=>dirty=true)
+$('quality').addEventListener('change',()=>dirty=true)
+function recycle(data){
+ const raw=data.data.buffer
+ worker.postMessage({type:'recycle',raw},[raw])
+}
+function boot(){
+ if(!scene||!frame||ready)return
+ ready=true
+ scene.apply(frame);recycle(frame);change('start');render(0)
+}
+worker.onmessage=({data})=>{
+ if(data.type==='save'){
+  if(!data.auto)$('pauseDesk').disabled=false
+  if(job){
+   if(load().runs[job.id]!==run)return
+   data.state.run=run
+  }
+  try{localStorage.setItem(checkpoint,JSON.stringify(data.state));if(!data.auto)$('saved').textContent='Paused · Checkpoint saved on this device'}
+  catch{$('saved').textContent='Paused · Browser storage unavailable'}
+  return
+ }
+ if(resetting&&!data.full){recycle(data);return}
+ lastPacket=performance.now()
+ previous=!data.full&&frame&&frame.tick+1===data.tick?frame.m:null
+ phase=data.pending||0
+ const changed=frame?.site?.p.foot!==data.site?.p.foot
+ frame=data;resetting=false;canvas.dataset.vehicle=frame.m.vehicle
+ if(walk){
+  const p=frame.site.p
+  if(changed||frame.full){
+   Object.assign(view,{mode:p.foot?0:3,survey:false,lookX:0,lookY:0,cut:true})
+   scene?.scan(false);until=0;shown=-1
+   if(!p.foot&&changed)message(labels[frame.m.vehicle]+' · Hold C to look around · B returns to the cab')
+  }
+  guide(p)
+  Object.assign(canvas.dataset,{view:p.foot?'walk':view.mode===3?'cab':'external',foot:p.foot,near:p.near||'',tool:p.tool,target:p.target||''})
+  if(stats)Object.assign(canvas.dataset,{swing:p.swing,hit:p.connected||false,hardware:p.hardware||'',x:p.x.toFixed(2),z:p.z.toFixed(2),mx:frame.m.x.toFixed(2)})
+ }
+ if(data.full){view.cut=true;dirty=true}
+ if(stats){
+  canvas.dataset.tick=frame.tick;canvas.dataset.lost=Math.round(frame.lost)
+  canvas.dataset.solver=frame.solver
+ }
+ peak=Math.max(peak,data.cost||0)
+ if(!ready){boot();return}
+ scene.apply(frame);recycle(frame)
+ if(mode==='hud')audio.update(frame.m,frame.fx,frame.site?.p)
+ if(frame.score.won){
+  change('complete');audio.stop()
+  if(document.pointerLockElement)document.exitPointerLock()
+  $('result').textContent='All tracked pieces stayed below the line for three seconds. You released '+frame.score.count.toLocaleString()+' pieces in '+fmt(frame.tick)+'.'
+  if(job){
+   const current=load(),bill=settle(current,job,run,frame.tick)
+   if(!bill){$('result').textContent='This contract was already closed.';return}
+   const paid=write(current)
+   const next=jobs[index+1]
+   $('result').textContent=frame.score.progress+'% cleared in '+fmt(frame.tick)+' · '+frame.score.count+' pieces released.'
+   $('receipt').hidden=false
+   $('receipt').innerHTML='<div>Contract fee <b>'+money(job.pay)+'</b></div><div>Time bonus <b>'+money(bill.bonus)+'</b></div><div class="bright">Balance <b>'+money(current.cash)+'</b></div>'
+   $('after').textContent=paid?(bill.first?(next?next.name+' unlocked. Check the board for the next brief.':'All six contracts complete. Replay any job to beat your best time.'):'Repeat job paid in full.'):'Unable to save payment. Free some browser storage and resume the job.'
+   if(!paid)return
+   if(index===jobs.length-1)document.querySelector('#complete h2').textContent='Career complete'
+  }
+  try{localStorage.removeItem(checkpoint)}catch{}
+ }
+}
+send('init',{level,walk,vehicle,sample,mode:['fast','rapier'].includes(solver)?solver:'auto'})
+makeScene(canvas,level,MODEL_DATA,quality.value,SCENERY_DATA).then(result=>{scene=result;boot()}).catch(fail)
+
+}

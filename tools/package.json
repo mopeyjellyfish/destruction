@@ -1,0 +1,21 @@
+{
+  "name": "tools",
+  "license": "MIT",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "cd .. && node tools/build.mjs",
+    "test": "cd .. && node tools/check.cjs"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "esbuild": "0.28.2",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  },
+  "private": true
+}

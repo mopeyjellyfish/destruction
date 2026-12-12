@@ -1,0 +1,1745 @@
+{
+ "solid_foot": [
+  "plate",
+  [],
+  0
+ ],
+ "solid_s00": [
+  "stud",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "solid_s01": [
+  "stud",
+  [
+   "s00"
+  ],
+  0
+ ],
+ "solid_s02": [
+  "stud",
+  [
+   "s01"
+  ],
+  0
+ ],
+ "solid_s10": [
+  "stud",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "solid_s11": [
+  "stud",
+  [
+   "s10"
+  ],
+  0
+ ],
+ "solid_s12": [
+  "stud",
+  [
+   "s11"
+  ],
+  0
+ ],
+ "solid_s20": [
+  "stud",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "solid_s21": [
+  "stud",
+  [
+   "s20"
+  ],
+  0
+ ],
+ "solid_s22": [
+  "stud",
+  [
+   "s21"
+  ],
+  0
+ ],
+ "solid_s30": [
+  "stud",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "solid_s31": [
+  "stud",
+  [
+   "s30"
+  ],
+  0
+ ],
+ "solid_s32": [
+  "stud",
+  [
+   "s31"
+  ],
+  0
+ ],
+ "solid_cap": [
+  "plate",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "solid_ins0": [
+  "batt",
+  [
+   "s00",
+   "s10",
+   "s20",
+   "s30"
+  ],
+  0
+ ],
+ "solid_gypsum00": [
+  "gypsum",
+  [
+   "s00",
+   "s10",
+   "s20",
+   "s30"
+  ],
+  0
+ ],
+ "solid_gypsum01": [
+  "gypsum",
+  [
+   "s00",
+   "s10",
+   "s20",
+   "s30"
+  ],
+  0
+ ],
+ "solid_osb00": [
+  "osb",
+  [
+   "s00",
+   "s10",
+   "s20",
+   "s30"
+  ],
+  0
+ ],
+ "solid_osb01": [
+  "osb",
+  [
+   "s00",
+   "s10",
+   "s20",
+   "s30"
+  ],
+  0
+ ],
+ "solid_wrap0": [
+  "wrap",
+  [
+   "osb00",
+   "osb01"
+  ],
+  0
+ ],
+ "solid_lap00": [
+  "siding",
+  [
+   "wrap0"
+  ],
+  0
+ ],
+ "solid_lap01": [
+  "siding",
+  [
+   "wrap0"
+  ],
+  0
+ ],
+ "solid_lap02": [
+  "siding",
+  [
+   "wrap0"
+  ],
+  0
+ ],
+ "solid_ins1": [
+  "batt",
+  [
+   "s01",
+   "s11",
+   "s21",
+   "s31"
+  ],
+  0
+ ],
+ "solid_gypsum10": [
+  "gypsum",
+  [
+   "s01",
+   "s11",
+   "s21",
+   "s31"
+  ],
+  0
+ ],
+ "solid_gypsum11": [
+  "gypsum",
+  [
+   "s01",
+   "s11",
+   "s21",
+   "s31"
+  ],
+  0
+ ],
+ "solid_osb10": [
+  "osb",
+  [
+   "s01",
+   "s11",
+   "s21",
+   "s31"
+  ],
+  0
+ ],
+ "solid_osb11": [
+  "osb",
+  [
+   "s01",
+   "s11",
+   "s21",
+   "s31"
+  ],
+  0
+ ],
+ "solid_wrap1": [
+  "wrap",
+  [
+   "osb10",
+   "osb11"
+  ],
+  0
+ ],
+ "solid_lap10": [
+  "siding",
+  [
+   "wrap1"
+  ],
+  0
+ ],
+ "solid_lap11": [
+  "siding",
+  [
+   "wrap1"
+  ],
+  0
+ ],
+ "solid_lap12": [
+  "siding",
+  [
+   "wrap1"
+  ],
+  0
+ ],
+ "solid_ins2": [
+  "batt",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "solid_gypsum20": [
+  "gypsum",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "solid_gypsum21": [
+  "gypsum",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "solid_osb20": [
+  "osb",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "solid_osb21": [
+  "osb",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "solid_wrap2": [
+  "wrap",
+  [
+   "osb20",
+   "osb21"
+  ],
+  0
+ ],
+ "solid_lap20": [
+  "siding",
+  [
+   "wrap2"
+  ],
+  0
+ ],
+ "solid_lap21": [
+  "siding",
+  [
+   "wrap2"
+  ],
+  0
+ ],
+ "solid_ins3": [
+  "batt",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "solid_gypsum30": [
+  "gypsum",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "solid_gypsum31": [
+  "gypsum",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "solid_osb30": [
+  "osb",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "solid_osb31": [
+  "osb",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "solid_wrap3": [
+  "wrap",
+  [
+   "osb30",
+   "osb31"
+  ],
+  0
+ ],
+ "solid_lap30": [
+  "siding",
+  [
+   "wrap3"
+  ],
+  0
+ ],
+ "solid_lap31": [
+  "siding",
+  [
+   "wrap3"
+  ],
+  0
+ ],
+ "solid_base": [
+  "trim",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "window_foot": [
+  "plate",
+  [],
+  0
+ ],
+ "window_s00": [
+  "stud",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "window_s01": [
+  "stud",
+  [
+   "s00"
+  ],
+  0
+ ],
+ "window_s02": [
+  "stud",
+  [
+   "s01"
+  ],
+  0
+ ],
+ "window_s30": [
+  "stud",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "window_s31": [
+  "stud",
+  [
+   "s30"
+  ],
+  0
+ ],
+ "window_s32": [
+  "stud",
+  [
+   "s31"
+  ],
+  0
+ ],
+ "window_cap": [
+  "plate",
+  [
+   "s02",
+   "s32"
+  ],
+  0
+ ],
+ "window_header": [
+  "timber",
+  [
+   "s02",
+   "s32"
+  ],
+  0
+ ],
+ "window_sill": [
+  "timber",
+  [
+   "s00",
+   "s30"
+  ],
+  0
+ ],
+ "window_ins0": [
+  "batt",
+  [
+   "sill"
+  ],
+  0
+ ],
+ "window_gypsum00": [
+  "gypsum",
+  [
+   "sill"
+  ],
+  0
+ ],
+ "window_gypsum01": [
+  "gypsum",
+  [
+   "sill"
+  ],
+  0
+ ],
+ "window_osb00": [
+  "osb",
+  [
+   "sill"
+  ],
+  0
+ ],
+ "window_osb01": [
+  "osb",
+  [
+   "sill"
+  ],
+  0
+ ],
+ "window_wrap0": [
+  "wrap",
+  [
+   "osb00",
+   "osb01"
+  ],
+  0
+ ],
+ "window_lap00": [
+  "siding",
+  [
+   "wrap0"
+  ],
+  0
+ ],
+ "window_lap01": [
+  "siding",
+  [
+   "wrap0"
+  ],
+  0
+ ],
+ "window_lap02": [
+  "siding",
+  [
+   "wrap0"
+  ],
+  0
+ ],
+ "window_ins3": [
+  "batt",
+  [
+   "header"
+  ],
+  0
+ ],
+ "window_gypsum30": [
+  "gypsum",
+  [
+   "header"
+  ],
+  0
+ ],
+ "window_gypsum31": [
+  "gypsum",
+  [
+   "header"
+  ],
+  0
+ ],
+ "window_osb30": [
+  "osb",
+  [
+   "header"
+  ],
+  0
+ ],
+ "window_osb31": [
+  "osb",
+  [
+   "header"
+  ],
+  0
+ ],
+ "window_wrap3": [
+  "wrap",
+  [
+   "osb30",
+   "osb31"
+  ],
+  0
+ ],
+ "window_lap30": [
+  "siding",
+  [
+   "wrap3"
+  ],
+  0
+ ],
+ "window_lap31": [
+  "siding",
+  [
+   "wrap3"
+  ],
+  0
+ ],
+ "window_base": [
+  "trim",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "window_jamb0": [
+  "sash",
+  [
+   "s00",
+   "s01",
+   "s02"
+  ],
+  0
+ ],
+ "window_jamb1": [
+  "sash",
+  [
+   "s30",
+   "s31",
+   "s32"
+  ],
+  0
+ ],
+ "window_head": [
+  "trim",
+  [
+   "header"
+  ],
+  0
+ ],
+ "window_ledge": [
+  "trim",
+  [
+   "sill"
+  ],
+  0
+ ],
+ "window_cross": [
+  "sash",
+  [
+   "jamb0",
+   "jamb1"
+  ],
+  0
+ ],
+ "window_pane000": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane001": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane002": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane003": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane010": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane011": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane012": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane013": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane100": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane101": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane102": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane103": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane110": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane111": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane112": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "window_pane113": [
+  "glass",
+  [
+   "cross"
+  ],
+  0
+ ],
+ "door_foot": [
+  "plate",
+  [],
+  0
+ ],
+ "door_s00": [
+  "stud",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "door_s01": [
+  "stud",
+  [
+   "s00"
+  ],
+  0
+ ],
+ "door_s02": [
+  "stud",
+  [
+   "s01"
+  ],
+  0
+ ],
+ "door_s30": [
+  "stud",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "door_s31": [
+  "stud",
+  [
+   "s30"
+  ],
+  0
+ ],
+ "door_s32": [
+  "stud",
+  [
+   "s31"
+  ],
+  0
+ ],
+ "door_cap": [
+  "plate",
+  [
+   "s02",
+   "s32"
+  ],
+  0
+ ],
+ "door_header": [
+  "timber",
+  [
+   "s02",
+   "s32"
+  ],
+  0
+ ],
+ "door_ins3": [
+  "batt",
+  [
+   "header"
+  ],
+  0
+ ],
+ "door_gypsum30": [
+  "gypsum",
+  [
+   "header"
+  ],
+  0
+ ],
+ "door_gypsum31": [
+  "gypsum",
+  [
+   "header"
+  ],
+  0
+ ],
+ "door_osb30": [
+  "osb",
+  [
+   "header"
+  ],
+  0
+ ],
+ "door_osb31": [
+  "osb",
+  [
+   "header"
+  ],
+  0
+ ],
+ "door_wrap3": [
+  "wrap",
+  [
+   "osb30",
+   "osb31"
+  ],
+  0
+ ],
+ "door_lap30": [
+  "siding",
+  [
+   "wrap3"
+  ],
+  0
+ ],
+ "door_lap31": [
+  "siding",
+  [
+   "wrap3"
+  ],
+  0
+ ],
+ "door_jamb0": [
+  "sash",
+  [
+   "s00",
+   "s01",
+   "s02"
+  ],
+  0
+ ],
+ "door_jamb1": [
+  "sash",
+  [
+   "s30",
+   "s31",
+   "s32"
+  ],
+  0
+ ],
+ "door_head": [
+  "trim",
+  [
+   "header"
+  ],
+  0
+ ],
+ "door_leaf0": [
+  "timber",
+  [
+   "jamb0"
+  ],
+  0
+ ],
+ "door_leaf1": [
+  "glass",
+  [
+   "leaf0"
+  ],
+  0
+ ],
+ "inset0": [
+  "trim",
+  [
+   "leaf0"
+  ],
+  0
+ ],
+ "inset1": [
+  "trim",
+  [
+   "leaf0"
+  ],
+  0
+ ],
+ "inner_foot": [
+  "plate",
+  [],
+  0
+ ],
+ "inner_s00": [
+  "stud",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "inner_s01": [
+  "stud",
+  [
+   "s00"
+  ],
+  0
+ ],
+ "inner_s02": [
+  "stud",
+  [
+   "s01"
+  ],
+  0
+ ],
+ "inner_s10": [
+  "stud",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "inner_s11": [
+  "stud",
+  [
+   "s10"
+  ],
+  0
+ ],
+ "inner_s12": [
+  "stud",
+  [
+   "s11"
+  ],
+  0
+ ],
+ "inner_s20": [
+  "stud",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "inner_s21": [
+  "stud",
+  [
+   "s20"
+  ],
+  0
+ ],
+ "inner_s22": [
+  "stud",
+  [
+   "s21"
+  ],
+  0
+ ],
+ "inner_s30": [
+  "stud",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "inner_s31": [
+  "stud",
+  [
+   "s30"
+  ],
+  0
+ ],
+ "inner_s32": [
+  "stud",
+  [
+   "s31"
+  ],
+  0
+ ],
+ "inner_cap": [
+  "plate",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "inner_gypsum00": [
+  "gypsum",
+  [
+   "s00",
+   "s10",
+   "s20",
+   "s30"
+  ],
+  0
+ ],
+ "inner_gypsum01": [
+  "gypsum",
+  [
+   "s00",
+   "s10",
+   "s20",
+   "s30"
+  ],
+  0
+ ],
+ "inner_other0": [
+  "gypsum",
+  [
+   "s00",
+   "s10",
+   "s20",
+   "s30"
+  ],
+  0
+ ],
+ "inner_gypsum10": [
+  "gypsum",
+  [
+   "s01",
+   "s11",
+   "s21",
+   "s31"
+  ],
+  0
+ ],
+ "inner_gypsum11": [
+  "gypsum",
+  [
+   "s01",
+   "s11",
+   "s21",
+   "s31"
+  ],
+  0
+ ],
+ "inner_other1": [
+  "gypsum",
+  [
+   "s01",
+   "s11",
+   "s21",
+   "s31"
+  ],
+  0
+ ],
+ "inner_gypsum20": [
+  "gypsum",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "inner_gypsum21": [
+  "gypsum",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "inner_other2": [
+  "gypsum",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "inner_gypsum30": [
+  "gypsum",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "inner_gypsum31": [
+  "gypsum",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "inner_other3": [
+  "gypsum",
+  [
+   "s02",
+   "s12",
+   "s22",
+   "s32"
+  ],
+  0
+ ],
+ "inner_base": [
+  "trim",
+  [
+   "foot"
+  ],
+  0
+ ],
+ "shutter": [
+  "trim",
+  [],
+  0
+ ],
+ "edge": [
+  "trim",
+  [],
+  0
+ ],
+ "deck00": [
+  "deck",
+  [],
+  0.35877067027057225
+ ],
+ "deck01": [
+  "deck",
+  [],
+  0.35877067027057225
+ ],
+ "rafter0": [
+  "rafter",
+  [],
+  0.35877067027057225
+ ],
+ "joist0": [
+  "timber",
+  [],
+  0
+ ],
+ "ceiling0": [
+  "gypsum",
+  [],
+  0
+ ],
+ "loft0": [
+  "batt",
+  [],
+  0
+ ],
+ "deck10": [
+  "deck",
+  [],
+  0.35877067027057225
+ ],
+ "deck11": [
+  "deck",
+  [],
+  0.35877067027057225
+ ],
+ "rafter1": [
+  "rafter",
+  [],
+  0.35877067027057225
+ ],
+ "joist1": [
+  "timber",
+  [],
+  0
+ ],
+ "ceiling1": [
+  "gypsum",
+  [],
+  0
+ ],
+ "loft1": [
+  "batt",
+  [],
+  0
+ ],
+ "deck20": [
+  "deck",
+  [],
+  0.35877067027057225
+ ],
+ "deck21": [
+  "deck",
+  [],
+  0.35877067027057225
+ ],
+ "rafter2": [
+  "rafter",
+  [],
+  0.35877067027057225
+ ],
+ "joist2": [
+  "timber",
+  [],
+  0
+ ],
+ "ceiling2": [
+  "gypsum",
+  [],
+  0
+ ],
+ "loft2": [
+  "batt",
+  [],
+  0
+ ],
+ "web": [
+  "timber",
+  [],
+  -0.35
+ ],
+ "gutter": [
+  "trim",
+  [],
+  0
+ ],
+ "ridge": [
+  "deck",
+  [],
+  0
+ ],
+ "valley": [
+  "trim",
+  [],
+  0
+ ],
+ "gable0": [
+  "siding",
+  [],
+  0
+ ],
+ "gable1": [
+  "siding",
+  [],
+  0
+ ],
+ "gable2": [
+  "siding",
+  [],
+  0
+ ],
+ "gable3": [
+  "siding",
+  [],
+  0
+ ],
+ "gable4": [
+  "siding",
+  [],
+  0
+ ],
+ "gable5": [
+  "siding",
+  [],
+  0
+ ],
+ "gable6": [
+  "siding",
+  [],
+  0
+ ],
+ "vent": [
+  "trim",
+  [],
+  0
+ ],
+ "barge00": [
+  "trim",
+  [],
+  0
+ ],
+ "barge01": [
+  "trim",
+  [],
+  0
+ ],
+ "barge02": [
+  "trim",
+  [],
+  0
+ ],
+ "barge20": [
+  "trim",
+  [],
+  0
+ ],
+ "barge21": [
+  "trim",
+  [],
+  0
+ ],
+ "barge22": [
+  "trim",
+  [],
+  0
+ ],
+ "porch": [
+  "deck",
+  [],
+  0
+ ],
+ "pillar": [
+  "stud",
+  [],
+  0
+ ],
+ "plinth": [
+  "brick",
+  [],
+  0
+ ],
+ "course0": [
+  "brick",
+  [],
+  0
+ ],
+ "course0end": [
+  "brick",
+  [],
+  0
+ ],
+ "course1": [
+  "brick",
+  [],
+  0
+ ],
+ "course1end": [
+  "brick",
+  [],
+  0
+ ],
+ "course2": [
+  "brick",
+  [],
+  0
+ ],
+ "course2end": [
+  "brick",
+  [],
+  0
+ ],
+ "course3": [
+  "brick",
+  [],
+  0
+ ],
+ "course3end": [
+  "brick",
+  [],
+  0
+ ],
+ "chimney": [
+  "brick",
+  [],
+  0
+ ],
+ "railA": [
+  "rafter",
+  [],
+  0.35877067027057225
+ ],
+ "braceA": [
+  "timber",
+  [],
+  -0.35
+ ],
+ "roofSideA": [
+  "deck",
+  [],
+  0.35877067027057225
+ ],
+ "flashingA": [
+  "trim",
+  [],
+  0.35877067027057225
+ ],
+ "tie0A": [
+  "timber",
+  [],
+  0
+ ],
+ "soffit0A": [
+  "gypsum",
+  [],
+  0
+ ],
+ "tie1A": [
+  "timber",
+  [],
+  0
+ ],
+ "soffit1A": [
+  "gypsum",
+  [],
+  0
+ ],
+ "railB": [
+  "rafter",
+  [],
+  0.35877067027057225
+ ],
+ "braceB": [
+  "timber",
+  [],
+  -0.35
+ ],
+ "roofSideB": [
+  "deck",
+  [],
+  0.35877067027057225
+ ],
+ "flashingB": [
+  "trim",
+  [],
+  0.35877067027057225
+ ],
+ "tie0B": [
+  "timber",
+  [],
+  0
+ ],
+ "soffit0B": [
+  "gypsum",
+  [],
+  0
+ ],
+ "tie1B": [
+  "timber",
+  [],
+  0
+ ],
+ "soffit1B": [
+  "gypsum",
+  [],
+  0
+ ],
+ "infill0": [
+  "gypsum",
+  [],
+  0
+ ],
+ "padding0": [
+  "batt",
+  [],
+  0
+ ],
+ "infill1": [
+  "gypsum",
+  [],
+  0
+ ],
+ "padding1": [
+  "batt",
+  [],
+  0
+ ],
+ "bed": [
+  "cabinet",
+  [],
+  0
+ ],
+ "mattress": [
+  "batt",
+  [],
+  0
+ ],
+ "pillow": [
+  "batt",
+  [],
+  0
+ ],
+ "dresser": [
+  "cabinet",
+  [],
+  0
+ ],
+ "tub": [
+  "ceramic",
+  [],
+  0
+ ],
+ "wc": [
+  "ceramic",
+  [],
+  0
+ ],
+ "vanity": [
+  "cabinet",
+  [],
+  0
+ ],
+ "mirror": [
+  "glass",
+  [],
+  0
+ ],
+ "screen": [
+  "cabinet",
+  [],
+  0
+ ],
+ "console": [
+  "timber",
+  [],
+  0
+ ],
+ "tiles": [
+  "ceramic",
+  [],
+  0
+ ],
+ "floor": [
+  "timber",
+  [],
+  0
+ ],
+ "tuft": [
+  "decor",
+  [],
+  0
+ ],
+ "chip": [
+  "decor",
+  [],
+  0
+ ],
+ "maple": [
+  "timber",
+  [],
+  0
+ ],
+ "rootFlare": [
+  "decor",
+  [],
+  0
+ ],
+ "leaders": [
+  "decor",
+  [],
+  0
+ ],
+ "hutPost": [
+  "stud",
+  [],
+  0
+ ],
+ "hutPanel": [
+  "siding",
+  [],
+  0
+ ],
+ "hutCap": [
+  "plate",
+  [],
+  0
+ ],
+ "hutPeak": [
+  "siding",
+  [],
+  0
+ ],
+ "hutRoof": [
+  "deck",
+  [],
+  0.31874756042064445
+ ],
+ "bayPost": [
+  "stud",
+  [],
+  0
+ ],
+ "bayPanel": [
+  "siding",
+  [],
+  0
+ ],
+ "bayCap": [
+  "plate",
+  [],
+  0
+ ],
+ "bayPeak": [
+  "siding",
+  [],
+  0
+ ],
+ "bayRoof": [
+  "deck",
+  [],
+  0.31874756042064445
+ ],
+ "gate-1": [
+  "timber",
+  [],
+  0
+ ],
+ "gate1": [
+  "timber",
+  [],
+  0
+ ],
+ "roller": [
+  "appliance",
+  [],
+  0
+ ],
+ "bayGlass": [
+  "glass",
+  [],
+  0
+ ],
+ "bayFrame": [
+  "trim",
+  [],
+  0
+ ],
+ "sideGlass": [
+  "glass",
+  [],
+  0
+ ],
+ "sideFrame": [
+  "trim",
+  [],
+  0
+ ],
+ "upWall": [
+  "siding",
+  [],
+  0
+ ],
+ "upRail": [
+  "plate",
+  [],
+  0
+ ],
+ "upFloor": [
+  "deck",
+  [],
+  0
+ ],
+ "pier": [
+  "brick",
+  [],
+  0
+ ],
+ "slabTile": [
+  "brick",
+  [],
+  0
+ ],
+ "facadeGlass": [
+  "glass",
+  [],
+  0
+ ],
+ "lowBand": [
+  "brick",
+  [],
+  0
+ ],
+ "lowFrame": [
+  "appliance",
+  [],
+  0
+ ],
+ "highBand": [
+  "brick",
+  [],
+  0
+ ],
+ "highFrame": [
+  "appliance",
+  [],
+  0
+ ],
+ "lobby": [
+  "appliance",
+  [],
+  0
+ ],
+ "canopy": [
+  "appliance",
+  [],
+  0
+ ],
+ "cooler": [
+  "appliance",
+  [],
+  0
+ ]
+}

@@ -1,0 +1,97 @@
+// A pulse train, filtered noise and damped resonances keep the sound self-contained.
+export class Sound {
+ enabled=true
+ start(){
+  if(!this.enabled||!window.AudioContext)return
+  if(this.ctx){this.ctx.resume();return}
+  const c=this.ctx=new AudioContext()
+  this.bus=c.createGain();this.bus.gain.value=.34;this.bus.connect(c.destination)
+  this.noise=c.createBuffer(1,c.sampleRate,c.sampleRate)
+  const samples=this.noise.getChannelData(0)
+  for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+  this.engine=[1,2.04,3.09,4.125,6.1].map((k,i)=>{
+   const tone=c.createOscillator(),volume=c.createGain()
+   tone.frequency.value=29*k;tone.type=i===0?'triangle':'sine'
+   volume.gain.value=0
+   tone.connect(volume);volume.connect(this.bus);tone.start()
+   return {k,tone,level:volume}
+  })
+  const air=c.createBufferSource(),f=c.createBiquadFilter()
+  air.buffer=this.noise;air.loop=true;air.start();f.type='bandpass';f.frequency.value=670
+  this.air=c.createGain();this.air.gain.value=0;air.connect(f);f.connect(this.air);this.air.connect(this.bus)
+ }
+ stop(){this.ctx?.suspend()}
+ update(m,fx,p){
+  if(!this.enabled||!this.ctx)return
+  const c=this.ctx,t=c.currentTime
+  const power=p?.motor?.power||0,tool=p?.foot&&power>.015?p.tool:0
+  const foot=p?.foot
+  this.bus.gain.setTargetAtTime(.34,t,.06)
+  const idle=m.vehicle==='dozer'?22:m.vehicle==='crane'?26:29
+  this.engine.forEach(({level,k})=>{
+   const volume=foot?(tool?.135*power/k:0):.195/k
+   level.gain.setTargetAtTime(volume,t,.04)
+  })
+  const rev=(Math.abs(m.left)+Math.abs(m.right))*.18+m.load*.7
+  this.engine.forEach(({tone,k})=>tone.frequency.setTargetAtTime(k*(tool===3?34+power*47:tool===2?44+power*106+Math.sin(37*t)*4:tool===1?23+power*55+Math.sin(53*t)*3:idle+rev*12+Math.sin(t*3)*.68),t,.14))
+  this.air.gain.setTargetAtTime(foot?(tool?.19*power:.003*p.move):Math.min(.31,(Math.abs(m.ta-m.a)+Math.abs(m.ts-m.swing)+Math.abs(m.tb-m.b))*1.3+rev*.13),t,.087)
+  if(m.vehicle==='crane'&&this.vy< -3&&m.vy>=-.6){
+   const thump=c.createOscillator(),gain=c.createGain()
+   thump.frequency.setValueAtTime(94,t);thump.frequency.exponentialRampToValueAtTime(28,t+.23)
+   gain.gain.setValueAtTime(Math.min(.9,-this.vy*.08),t);gain.gain.exponentialRampToValueAtTime(.001,t+.45)
+   thump.connect(gain);gain.connect(this.bus);thump.start();thump.stop(t+.46)
+  }
+  this.vy=m.vy
+  if(foot&&p.move>.6&&p.vy===0&&this.lastStep!==Math.floor(p.pace/3.14)){
+   this.lastStep=Math.floor(p.pace/3.14)
+   const src=c.createBufferSource(),filter=c.createBiquadFilter(),vol=c.createGain()
+   src.buffer=this.noise;filter.type='lowpass';filter.frequency.value=p.y>.2?300:780
+   src.connect(filter);filter.connect(vol);vol.connect(this.bus)
+   vol.gain.value=.25;vol.gain.exponentialRampToValueAtTime(.0001,t+.165)
+   src.start(t,.1+Math.random()*.55);src.stop(t+.18)
+  }
+  if(foot&&p.swing>=10&&p.motor.age<0&&!this.wind){
+   const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain()
+   src.buffer=this.noise;f.type='bandpass';f.Q.value=.78
+   f.frequency.setValueAtTime(220,t);f.frequency.exponentialRampToValueAtTime(1200,t+.113)
+   g.gain.setValueAtTime(.012,t);g.gain.linearRampToValueAtTime(.23,t+.086);g.gain.linearRampToValueAtTime(0,t+.158)
+   src.connect(f);f.connect(g);g.connect(this.bus);src.start(t);src.stop(t+.16)
+   this.wind=true
+  }
+  if(!foot||p.swing<10||p.motor.age>=0)this.wind=false
+  if(!fx.length||t-this.last<.043)return
+  this.last=t
+  const kind=fx.some(e=>e[5]==='chip')?'breaker':fx.some(e=>e[0]==='hardware')?'hardware':fx[0][0]
+  const glass=kind==='glass',rock=kind==='brick'||kind==='stone'
+  const [fundamental,cutoff,decay]=({
+   breaker:[318,3370,.058],chalk:[97,2820,.26],paper:[228,3800,.093],wood:[158,1140,.24],strand:[176,1900,.28],
+   glass:[2670,4700,.39],fiber:[63,394,.13],tile:[788,3600,.24],hardware:[764,2150,.34],
+   metal:[332,2340,.43],mortar:[128,3800,.15],brick:[159,1560,.18],stone:[204,2100,.21],batt:[61,480,.14]
+  })[kind]||[rock?73:139,rock?490:1680,.23]
+  const amount=fx[0][5]==='cut'?.14:fx[0][5]==='break'?.97:fx[0][5]==='hit'?Math.min(.96,.5+.24*fx[0][4]):.72
+  // A low, short body impulse under the sharper material sound.
+  if(foot&&!tool&&fx.some(e=>e[5]==='hit'||e[5]==='break')){
+   const thud=c.createOscillator(),level=c.createGain()
+   thud.frequency.setValueAtTime(134,t);thud.frequency.exponentialRampToValueAtTime(47,t+.088)
+   level.gain.setValueAtTime(.001,t);level.gain.linearRampToValueAtTime((kind==='fiber'?.09:.46)*amount,t+.004)
+   level.gain.exponentialRampToValueAtTime(.001,t+.158)
+   thud.connect(level);level.connect(this.bus);thud.start(t);thud.stop(t+.165)
+  }
+  for(let i=0;i<3;i++){
+   const vol=c.createGain(),start=t+Math.random()*.03,source=i===0?c.createBufferSource():c.createOscillator()
+   if(!i){
+    source.buffer=this.noise
+    const filter=c.createBiquadFilter()
+    filter.type=glass?'highpass':'lowpass';filter.frequency.value=cutoff
+    source.connect(filter);filter.connect(vol)
+   }else{
+    const hz=fundamental*(i===1?1:2.34)*(.93+Math.random()*.14)
+    source.frequency.value=hz;source.frequency.exponentialRampToValueAtTime(hz*(glass||kind==='metal'?.91:.44),start+.12)
+    source.connect(vol)
+   }
+   vol.gain.setValueAtTime((!i?.96:glass?.07:.24)*amount*Math.min(1,.64+fx.length*.1),start)
+   vol.gain.exponentialRampToValueAtTime(.0001,start+decay)
+   vol.connect(this.bus);source.start(start);source.stop(start+decay+.03)
+  }
+ }
+}

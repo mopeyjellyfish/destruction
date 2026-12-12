@@ -1,0 +1,168 @@
+import {extraPieces} from './section.mjs'
+import {Site,parked} from './site.mjs'
+import {Job, init} from './physics.mjs'
+import {attachments,fleet,v} from './machine.mjs'
+import {Clock,stepMs} from './clock.mjs'
+const clock=new Clock()
+const samples={
+ tree:{p:{x:12.02,y:0,z:-8.46,yaw:0,pitch:-.495,tool:2}},
+ beam:{p:{x:5.18,y:0,z:3.54,yaw:0,pitch:-.23,tool:2}},
+ chimney:{p:{x:9.45,y:.225,z:6.04,yaw:0,pitch:-.228}},
+ wall:{p:{x:8.97,y:.225,z:1.2,yaw:Math.PI,pitch:-.25}}
+}
+let job,level,walk,sample,playing=false,timer,mode='auto'
+const wake=new MessageChannel()
+wake.port1.onmessage=loop
+
+let input,queue=new Set(),touch=new Set()
+const resetInput=()=>{input={dx:0,dy:0,wheel:0,clicks:0,keys:new Set(),toggle:false};queue.clear();touch.clear()}
+// A slow display may fall behind the fixed simulation. Keep changed IDs until
+// a transfer buffer returns, and ship only the newest pose for each of them.
+const pool=[]
+let bytes=0,peak=0
+function send(full=false){
+ if(!pool.length&&!full&&!job.won)return
+ const raw=pool.pop()??new ArrayBuffer(bytes)
+ const out=new Float32Array(raw)
+ let i=0
+ for(const u of full?new Set([...job.live,...job.changed]):job.changed){
+  out[i++]=u.i
+  u.p.toArray(out,i);i+=3
+  u.q.toArray(out,i);i+=4
+  out[i++]=u.height
+ }
+ job.changed.clear()
+ const data=out.subarray(0,i)
+ const pending=full?0:clock.due+(performance.now()-clock.last)/stepMs
+ postMessage({type:'frame',data,site:job.site?.frame(full),m:job.m,score:job.score,fx:job.fx.splice(0),tick:job.tick,full,cost:peak,
+  pending,measuredAt:performance.now(),lost:clock.lost,solver:job.fast?'Fast':'Rapier'},[raw])
+ peak=0
+}
+function save(auto=false){
+ const pieces=job.live.map(u=>[u.i,...u.p.toArray(),...u.q.toArray(),u.flat])
+ const wear=job.units.filter(u=>u.wear&&!u.live).map(u=>[u.i,u.wear])
+ const ties=Array.from(job.ties,({p,u,r,s,limit,wear})=>[p.i,u.i,r.toArray(),s.toArray(),limit,wear])
+ const tips=Array.from(job.tips,([u,t])=>[u.i,t.dir.toArray(),t.edge,t.angle,t.speed])
+ postMessage({type:'save',auto,state:{tips,site:job.site?.state(),pieces,ties,wear,m:job.m,tick:job.tick,length:level.nodes.length}})
+}
+function start(state,vehicle){
+ job?.free();job=new Job(level,vehicle)
+ playing=false;clearTimeout(timer);clock.reset(performance.now());resetInput()
+ // The new bay pieces were appended after the old fixed indices. Move
+ // dynamically cut ends past them when loading a previous house.
+ if(!level.contract&&state&&(state.length===2751||state.length===2753||state.length===3718)){
+  const remap=i=>i>=state.length?i+level.nodes.length-state.length:i
+  for(const list of [state.pieces,state.wear,state.site?.cuts||[]]){
+   for(const a of list)a[0]=remap(a[0])
+  }
+  for(const pair of state.ties||[]){
+   pair[0]=remap(pair[0]);pair[1]=remap(pair[1])
+  }
+  for(const op of state.site?.splits||[]){
+   op.id=remap(op.id);op.base=remap(op.base)
+  }
+  state.length=level.nodes.length
+ }
+ const resume=state?.length===level.nodes.length
+ if(walk||resume){
+  const next=resume?state.m:parked(job.m.vehicle)
+  Object.assign(job.m,next,{left:0,right:0,vx:0,vy:0,vz:0,drop:false,td:null,ta:next.a,tb:next.b,ts:next.swing})
+
+  job.rig=attachments(job.m)
+  job.tools.forEach(({body},i)=>{
+   const proxy=job.rig.bodies[i]
+   body.setTranslation(proxy.p,true);body.setRotation(proxy.q,true)
+  })
+ }
+ if(level.contract?.vehicles.length===0)for(const t of job.tools)t.body.setEnabled(false)
+ if(walk)job.site=new Site(job,resume?state.site:level.contract||samples[sample])
+ if(resume){
+  for(const [i,wear] of state.wear)job.units[i].wear=wear
+  job.tick=state.tick
+  job.restoring=true
+  for(const a of state.pieces){
+   const u=job.units[a[0]]
+   job.release(u)
+   if(u.kind==='stud'&&(u.detail||job.site?.cuts.get(u.i)?.some(m=>m[5]===4&&m[7]>=1&&Math.abs(m[4])!==2)))u.crosscut=true
+   u.p.fromArray(a,1);u.q.fromArray(a,4)
+   u.body.setTranslation(u.p,true);u.body.setRotation(u.q,true)
+   u.body.setLinvel({x:0,y:0,z:0},true);u.body.setAngvel({x:0,y:0,z:0},true)
+   if(a[8])job.press(u)
+  }
+  for(const [p,u,r,s,limit,wear] of state.ties||[]){
+   job.ties.add({p:job.units[p],u:job.units[u],r:v(...r),s:v(...s),limit,wear})
+  }
+  for(const [id,dir,edge,angle,speed] of state.tips||[])
+   job.tip(job.units[id],v(...dir),edge,{angle,speed})
+  job.restoring=false
+  job.resolve();job.world.step(job.events);job.debris();job.grade();job.fx=[]
+ }
+ if(mode==='fast')job.useFast()
+ send(true)
+}
+self.onmessage=async({data:d})=>{
+ switch(d.type){
+  case 'init':
+   walk=d.walk;sample=d.sample;mode=d.mode;level=d.level;bytes=(level.nodes.length+extraPieces)*36
+   pool.push(new ArrayBuffer(bytes),new ArrayBuffer(bytes))
+   await init();start(null,d.vehicle);break
+  case 'recycle':
+   if(pool.length<2&&d.raw.byteLength===bytes)pool.push(d.raw)
+   break
+  case 'reset':start(d.state,d.state?.m.vehicle||d.vehicle);break
+  case 'interact':
+   if(playing&&job.site&&job.site.p.foot===d.foot){
+    job.site.interact();resetInput();send()
+   }
+   break
+  case 'tool':
+   if(job.site&&d.id>=0&&d.id<=3){job.site.choose(d.id);send()}
+   break
+  case 'vehicle':
+   if(!fleet.includes(d.vehicle)||job.m.vehicle===d.vehicle)break
+   resetInput();job.mount(d.vehicle)
+   job.score.held=undefined
+   send(true)
+   if(d.checkpoint)save()
+   break
+  case 'play':
+   clock.reset(performance.now());playing=true;timer=setTimeout(loop,stepMs);break
+  case 'pulse':
+   // Frame callbacks can wake a worker whose timers are coalesced by the browser.
+   if(playing&&performance.now()-clock.last>stepMs)loop()
+   break
+  case 'pause':playing=false;clearTimeout(timer);resetInput();if(job&&!job.won)save();break
+  case 'down':
+   if(d.key==='left'&&!queue.has(d.key))input.clicks=Math.min(2,input.clicks+1)
+   queue.add(d.key);touch.add(d.key);break
+  case 'up':queue.delete(d.key);break
+  case 'clear':resetInput();break
+  case 'move':input.dx+=d.dx;input.dy+=d.dy;input.wheel+=d.wheel;break
+  case 'thumb':input.toggle=true;break
+ }
+}
+function loop(){
+ if(!playing)return
+ clearTimeout(timer)
+ const now=performance.now()
+ clock.advance(now)
+ const tick=job.tick
+ // Yield between batches for input. Keep every remaining step in the bank,
+ // including time spent in the solver itself, until the next worker task.
+ while(!job.won&&clock.take()){
+  input.keys=touch.size?new Set([...queue,...touch]):queue
+  const t=performance.now()
+  job.step(input);input.clicks=0;touch.clear()
+  const cost=performance.now()-t
+  peak=Math.max(peak,cost)
+  if(mode==='auto'&&!job.fast&&clock.pressure(cost))job.useFast()
+  input.dx=input.dy=input.wheel=0;input.toggle=false
+  if(job.tick-tick>=8||performance.now()-now>=10)break
+ }
+ if(job.tick!==tick)send()
+ if(level.contract&&!job.won&&Math.floor(job.tick/1800)>Math.floor(tick/1800))save(true)
+ if(job.won){playing=false;return}
+ const wait=(1-clock.due)*stepMs-(performance.now()-clock.last)
+ if(wait<=0)wake.port2.postMessage(0)
+ else timer=setTimeout(loop,Math.ceil(wait))
+}
