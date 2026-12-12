@@ -101,8 +101,7 @@ for s in [-1,1]:
  auto('lamp',2.282,s*.69,.958,.146,.411,.155,.042)
  auto('seal',0,s*.945,.573,2.29,.035,.075)
 m.save('neighbors')
-# Retain the original slab, fences and survey stakes for the game. The
-# concept render's ground blocks and proxy trees remain in the study kit.
+# Reuse the slab, fences and survey stakes from the lot.
 for line in m.Path('assets/lot.sculta').read_text().splitlines():
  if line.startswith(('pine_','wood_','slab_0002 ')) or 'group("markers")' in line:
   m.parts.append(line)

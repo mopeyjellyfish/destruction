@@ -26,9 +26,7 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Install locked dependencies
-        run: |
-          npm ci --prefix tools
-          npm ci --prefix research
+        run: npm ci --prefix tools
       - name: Test collision detection and career progression
         run: |
           node tools/game/contact-test.mjs

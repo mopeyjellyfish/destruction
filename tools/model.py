@@ -1,4 +1,4 @@
-"""Author review models as plain Sculta-Pipe programs, then invoke Sculta's strict GLB exporter."""
+"""Author game models as plain Sculta-Pipe programs, then invoke Sculta's strict GLB exporter."""
 from math import *
 from random import Random
 from pathlib import Path
@@ -139,7 +139,7 @@ if 'rig' in sys.argv:
   side('edge',y,.128,[(5.791,1.074),(5.758,.878),(5.167,.831),(5.315,.94)])
   bar('dark',y,(6.056,.96),(6.714,1.033),.111,.075)
  save('crawler')
-# House front at X=7.75, ridge X=11.95. Split the central bays for the second storyboard pose.
+# Site dimensions and survey stakes in metres.
 if 'lot' in sys.argv:
  group='lot'
  box('grass',(5,0,-.113),(280,280,.21))
@@ -183,113 +183,3 @@ if 'lot' in sys.argv:
   box('door',(x,y,.68),(.094,.094,1.36))
   box('white',(x,y,1.104),(.106,.106,.104))
  save('lot')
-if 'house' in sys.argv:
- for broken in (False,True):
-  group='rear'
-  box('siding',(16.12,-1.8,1.48),(.166,14.4,2.56))
-  for s,y in [(1,5.4),(-1,-9)]:
-   group='gable'+str(s+1)
-   side('siding',y,.15,[(7.75,.21),(16.15,.21),(16.15,2.76),(11.95,4.335),(7.75,2.76)])
-   for i in range(29):
-    w=min(8.38,(4.327-(.276+i*.139))*5.33)
-    box('siding',(11.95,y+s*.09,.276+i*.139),(w,.035,.144),0,(s*9,0,0))
-   for x in [7.77,16.12]:box('trim',(x,y+s*.08,1.48),(.19,.139,2.56))
-   box('trim',(11.95,y+s*.12,3.39),(1.11,.08,.537))
-   for i in range(6):box('dark',(11.95,y+s*.165,3.2+.072*i),(.95,.047,.032))
-   for x in [9.72,14.13]:
-    box('trim',(x,y+s*.135,1.63),(1.55,.097,1.39))
-    box('glass',(x,y+s*.18,1.63),(1.41,.048,1.24))
-    for h in [1.61,1.976]:box('trim',(x,y+s*.212,h),(1.42,.068,.044))
-    for d in [-.44,0,.44]:box('trim',(x+d,y+s*.21,1.63),(.04,.048,1.27))
-   for f in [1,-1]:bar('trim',y+s*.458,(11.95,4.385),(11.95+f*4.686,2.63),.169,.194)
-  group='inside'
-  box('board',(12.04,-1.8,1.44),(.105,14.3,2.48))
-  for y in [-5.7,-2.2,2.4]:box('board',(9.94,y,1.49),(4.18,.115,2.56))
-  for j in range(8):
-   y=-8.1+j*1.8; group=f'bay{j}'
-   damaged=broken and j in (4,5)
-   # segmented roof surface, behind it a line of open web trusses
-   for s in [-1,1]:
-    if s<0 and damaged:continue
-    w=1.8+(.45 if j in (0,7) else 0)
-    yc=y+(-.225 if j==0 else .225 if j==7 else 0)
-    bar('roof',yc,(11.95,4.317),(11.95+s*4.67,2.566),w,.127)
-    for k in range(26):
-     u=4.67*k/26
-     box('shingle' if (k+j)%4 else 'roof',(11.95+s*(u+.09),yc,4.399-.375*(u+.09)),(.207,w,.037),0,(0,21.73*s,0))
-    box('trim',(11.95+s*4.67,yc,2.589),(.112,w,.216))
-    box('alloy',(11.95+s*4.77,yc,2.596),(.12,w,.125),.018)
-   box('roof',(11.95,yc,4.413),(.28,w,.08),.026)
-   for u in [y-.88,y-.28,y+.32]:
-    bar('wood',u,(11.95,4.21),(16.07,2.676),.056,.135)
-    if damaged:
-     bar('pine',u,(11.95,4.21),(r(7.62,9.3),r(1.22,2.65)),.063,.148)
-     bar('wood',u,(11.65,2.73),(r(7.44,9.88),r(.6,2.1)),.063,.108)
-     continue
-    bar('wood',u,(11.95,4.21),(7.85,2.676),.056,.135)
-    bar('pine',u,(7.81,2.673),(16.11,2.673),.056,.094)
-    for x in [9.84,14.06]:bar('pine',u,(x,3.425),(11.95,2.67),.055,.083)
-   if damaged:continue
-   box('board',(9.91,y,2.591),(4.19,1.8,.045))
-   door=j==2
-   lo=.214 if door else .927
-   hi=2.348 if door else 2.17
-   opening=1 if door else 1.32
-   if j in (1,4,6):opening=0
-   for d in [-.848,-opening/2-.033,opening/2+.033,.85]:
-    box('wood',(7.803,y+d,1.441),(.107,.046,2.47))
-   for z in [.244,2.631,2.699,hi+.062]:box('pine',(7.803,y,z),(.114,1.8,.065))
-   for i in range(18):
-    z=.285+.14*i
-    gap=opening if lo<z<hi else 0
-    for s in [-1,1]:
-     box('siding',(7.704,y+s*(.45+gap/4),z),(.052,.9-gap/2,.149),0,(0,8,0))
-   if not opening:continue
-   box('trim',(7.653,y,(lo+hi)/2),(.119,opening+.144,hi-lo+.135))
-   box('door' if door else 'glass',(7.582,y,(lo+hi)/2),(.056,opening,hi-lo))
-   if door:
-    box('glass',(7.546,y,1.892),(.028,.79,.612))
-    for d in [-.213,.213]:box('door',(7.541,y+d,.86),(.041,.32,.924),.018)
-    cy('chrome',(7.51,y+.391,1.17),.046,.119,'x')
-    box('slab',(7.11,y,.097),(1,2.09,.241))
-    box('trim',(6.97,y,2.565),(1.73,3.14,.193),.043)
-    for d in [-1.38,1.38]:
-     box('trim',(6.29,y+d,1.29),(.126,.126,2.42))
-     box('brick',(6.29,y+d,.427),(.342,.342,.816))
-   else:
-    for d in [-.217,.217]:box('trim',(7.539,y+d,1.549),(.063,.039,1.262))
-    for z in [1.533,1.886]:box('trim',(7.537,y,z),(.066,1.326,.042))
-    box('trim',(7.565,y,lo-.052),(.22,1.54,.114),.01)
-    if j in (0,3,6,7):
-     for d in [-.799,.799]:box('dark',(7.629,y+d,1.533),(.067,.142,1.355))
-  group='details'
-  for y in [-8.919,5.32]:
-   box('trim',(7.62,y,1.452),(.147,.192,2.488))
-   path('trim',[(7.19,y,2.6),(7.19,y,2.34),(7.478,y,2.18),(7.478,y,.24),(7.25,y,.14)],.052)
-  box('brick',(10.73,-6,4.121),(.857,1.19,2.01))
-  for i in range(12):box('earth',(10.73,-6,3.991+.089*i),(.868,1.201,.016))
-  box('slab',(10.73,-6,5.141),(1.01,1.28,.134))
-  if broken:
-   group='debris'
-   for k in range(98):
-    x,y=r(4.97,9.12),r(-1.967,1.96)
-    box(rng.choice(['wood','pine','trim','siding','board','roof']),(x,y,r(.09,.41)),(r(.254,1.739),r(.04,.246),r(.038,.122)),0,(r(-24,24),r(-21,21),r(-90,90)))
-   for k in range(16):
-    y=r(-1.8,1.8)
-    bar(rng.choice(['wood','pine','trim','siding']),y,(r(6.55,7.92),.26),(r(6.1,8.97),r(.57,2.46)),.094,.109)
-   for i in range(11):
-    box('shingle',(r(7.3,9.3),r(-1.74,1.74),r(.391,1.42)),(r(.61,2.72),r(.42,1.262),.095),0,(r(-24,24),r(-48,48),r(-80,80)))
-   for i in range(50):
-    box(rng.choice(['wood','board','pine','glass']),(r(5.73,7.57),r(-1.313,1.63),r(.42,2.99)),(r(.037,.36),.043,.034),0,(22,r(-89,89),r(-90,90)))
-  save('breach' if broken else 'ranch')
-if 'clear' in sys.argv:
- group='low'
- for k in range(1130):
-  x,y=r(7.83,16.05),r(-8.9,5.33)
-  layer=k//226
-  material=rng.choice(['board','pine','wood','trim','siding','roof','brick','door'] if k%5==0 else ['pine','board','wood','steel','siding','roof','shingle'])
-  thick=r(.04,.097)
-  box(material,(x,y,.273+layer*.119+r(-.042,.04)),(r(.34,2.383),r(.085,.53),thick),0,(r(-8,8),r(-7,7),r(-90,90)))
- for i in range(130):
-  box(rng.choice(['siding','wood','roof','board']),(r(5.24,7.78),r(-9.7,5.9),r(.051,.156)),(r(.16,1.325),r(.044,.304),.071),0,(r(-9,9),r(-11,11),r(-90,90)))
- save('flat')

@@ -36,7 +36,7 @@ Career progress, purchases and best times use local browser storage. The game ch
 
 ## Free play and controls
 
-Select **Free play** on the board to play any building with all equipment. Free play has independent checkpoints and no career payout. The bungalow uses the existing Alder Lane sandbox checkpoint. The original sandbox is also available at `play.html?sandbox=1`. Direct practice links take `?free=shed`, `?free=garage`, `?free=bungalow`, `?free=house`, `?free=office` or `?free=tower`.
+Select **Free play** on the board to play any building with all equipment. Free play has independent checkpoints and no career payout. The bungalow uses the existing Alder Lane sandbox checkpoint. The original sandbox is also available at `play.html?sandbox=1`. Direct practice links take `?free=shed`, `?free=garage`, `?free=bungalow`, `?free=house`, `?free=office` `?free=tower`, `?free=pergola`, `?free=glasshouse` or `?free=stack`.
 
 In free play you start on foot beside the excavator. The three machines are parked along the edge of the property and stay where you leave them. Use WASD to walk, the mouse to look, Shift to run and Space to jump. Select the sledgehammer, reciprocating saw, chainsaw or SDS breaker with 1 / 2 / 3 / 4 or the wheel. Walk close enough for a ring to appear around the aiming dot with the hammer or a pair of short alignment marks with a saw.
 
@@ -145,7 +145,7 @@ Each contact measures travel into a surface. Glancing contact transfers less wor
 
 The site uses 13,295 Sculta part instances in 3,719 physical groups with 6,602 support links. The editable structural kit is in assets/kit.sculta. The game also uses assets/interior.glb, crawler.glb, dozer.glb, crane.glb, operator.glb, site.glb and neighbors.glb from their matching Sculta sources. The game layout places repeated sections and furniture in assets/level.json. Three.js shares rigid transforms between glazing, intact solids, damaged solids and exposed edges. The damaged pass reuses the intact vertex buffers. Each new mark uploads the 384-byte block of its piece after initialization. The crawler uses vertex material properties and instanced track shoes. The worker sends only changed poses through reusable buffers and the score tracks changes to the height and mass of active pieces. Joint motion follows a limited kinematic rig, with contact tests for damage and a force-limited grip. Loose parts use rigid body dynamics. Roof seats transfer a share of the load to adjacent caps when their local support fails.
 
-This build uses authored fracture seams, tuned strengths and simplified box colliders. The machine has simplified traction and hydraulic response. It can push through standing sections. Soft layers and small fragments have reduced collision filtering, and a second pass over loose material can rotate and settle it flat without holding up other pieces. This can produce overlapping rubble. Ground, slab, landscaping, boundary fence and machine remain intact. The design studies below include future work such as flexible materials and fully dynamic suspension.
+This build uses authored fracture seams, tuned strengths and simplified box colliders. The machine has simplified traction and hydraulic response. It can push through standing sections. Soft layers and small fragments have reduced collision filtering, and a second pass over loose material can rotate and settle it flat without holding up other pieces. This can produce overlapping rubble. Ground, slab, landscaping, boundary fence and machine remain intact.
 
 ### Alder Lane neighborhood
 
@@ -167,15 +167,16 @@ The game uses [Poly Haven CC0](https://polyhaven.com/license) sources for the [d
 
 In the GitHub repository, open **Settings → Pages → Build and deployment** and select **GitHub Actions** as the source. The [Pages workflow](.github/workflows/pages.yml) runs on pushes to `main`. You can also run it manually from the Actions tab on `main`.
 
-The workflow installs the locked dependencies with Node 24, runs the career tests and builds the game from the included assets. It runs `node tools/game/build.mjs --pages` and publishes the generated `_site` directory. The board loads first. Accepting a job loads the site runtime, GLBs and textures. Relative asset URLs work at both a repository path and a domain root. The deployment summary links to the playable site. The design studies, videos and source files stay in the repository. Browser saves are local to the site where you play.
+The workflow installs the locked dependencies with Node 24, runs the career tests and builds the game from the included assets. It runs `node tools/game/build.mjs --pages` and publishes the generated `_site` directory. The board loads first. Accepting a job loads the site runtime, GLBs and textures. Relative asset URLs work at both a repository path and a domain root. The deployment summary links to the playable site. Only the web build is deployed. Browser saves are local to the site where you play.
 
 ## Rebuild and test the game
 
-Use Node 24 with npm dependencies in tools and research. Sculta is needed to regenerate the asset kit. ImageMagick provides convert for texture generation. The HTML bundler can use the included GLBs, level data and WebP files in assets/web directly. Run these from the project root.
+Use Node 24 with the dependencies in `tools`. Sculta is needed to regenerate the asset kit. ImageMagick provides convert for texture generation. The HTML bundler can use the included GLBs, level data and WebP files in assets/web directly. Run these from the project root.
 
 ```sh
 npm ci --prefix tools
-npm ci --prefix research
+python3 tools/model.py rig lot
+python3 tools/interior.py
 python3 tools/kit.py
 python3 tools/fleet.py
 python3 tools/cockpit.py
@@ -187,9 +188,6 @@ sh tools/game/tree-textures.sh
 node tools/game/forest-bake.cjs
 node tools/game/textures.mjs
 node tools/game/layout.mjs
-node tools/game/build.mjs
-# Optional refresh of the six job-board images from the live renderer
-node tools/game/portraits.cjs
 node tools/game/build.mjs
 node tools/game/play.mjs
 node tools/game/contact-test.mjs
@@ -225,96 +223,3 @@ node tools/game/bench.cjs
 ```
 
 The layout test checks building clearance, driveways, curb openings, parked cars and tree bounds. The street check captures walking and survey views in /tmp/alder-*.jpg. The other tests cover joint limits, 60 seconds of idle stability, gripping and releasing debris, driving to completion, dropping a ball through the roof, switching to the dozer, then browser controls and checkpoint flow. The timing test checks four worker wake intervals, simulates repeated 61 ms impact steps in a test copy of the worker and verifies recovery and pause handling. The browser check uses /usr/bin/chromium and accepts a game URL as its first argument.
-
-## Design review 03
-
-Open [wall.html](wall.html) for the live Sculta wall test. See [the research report](fracture.pdf) for construction references, simulation stills and results. These files also work offline in a desktop browser with WebGL 2 and WebAssembly.
-
-1. Choose **Stud**, then **Pull here**. Watch the lap ends and note the released count.
-2. Use **Reset wall**. Switch to **Fast strike**, leave the target and intensity unchanged and strike. Compare the opening from the kitchen.
-3. Reset, then choose **Cabinet rail**. This selects the kitchen camera and a 1.20× strike preset. Try quarter speed. Drag to orbit and scroll to zoom. A click chooses a point on the wall. The action button applies a load.
-4. A cutaway hides geometry for inspection only. The pulse always starts outside. Reset clears accumulated damage. Each input runs up to six seconds of simulation, and **+1 tick** advances 1/60 s while paused.
-
-Open [LOWLINE.html](LOWLINE.html) locally in a desktop browser. No web server or package installation is needed to read it. Select **Controls → Try the 3D controls** to start the WebGL 2 study. Select **Take mouse control** to operate. Press Esc to release the mouse. While inspecting, drag to orbit and scroll to zoom. The keyboard and on-screen keys work with or without mouse capture.
-
-| Operation | PC input |
-| --- | --- |
-| Travel and steer | WASD |
-| Swing and boom | Move horizontally to swing and vertically to lift or lower |
-| Reach | Wheel forward or E to extend, wheel back or Q to retract |
-| Bucket | Hold left to curl toward the yellow thumb, right to dump away from it |
-| Thumb | Tap Space to toggle, or hold U / O to close / open incrementally |
-| Fine motion | Hold Shift |
-| Free look | Hold C or middle mouse to orbit, then scroll to zoom |
-| Keyboard alternatives | Z / X swing, K / I lift and lower, J / L curl and dump |
-
-Sensitivity and vertical inversion are adjustable before capture. Joint angles on screen are relative to the starting pose. The gap readout shows the angle between the thumb tips and bucket teeth. A shared pivot and travel limits prevent the two sets of teeth from passing through one another. Inputs clear when focus is lost. When browser capture is unavailable the mouse works within the viewport.
-
-The **House** section shows a standalone 655-part Sculta living room and kitchen. The task list includes a stocked cupboard as the first test of support loss. Large furnishings and appliances are proposed score blockers. Loose crockery and chips are excluded.
-
-- [Twelve-page PDF](LOWLINE.pdf) includes the default choices and source links.
-- [Task list](LOWLINE-tasks.csv) includes priority, dependencies and acceptance criteria. The HTML board can save and export a separate updated copy.
-- The **Review** panel prepares a short note to copy. Nothing is submitted or sent.
-- The **Finish** slider uses five example heights in centimetres. The staged renders keep the proposed 0.90 m survey plane.
-
-## Scope
-
-This is a design proposal, original model set, pose preview and research harness. The wall study uses Rapier for detached pieces. Its input is an imposed game load, separate from the crawler. The outside views of the complete house remain staged. The separate play.html game integrates the excavator and the whole house. The cab, rams, rocker, hoses and track geometry require a production rig pass. The preview approximates the linkages and permits intersections. It does not implement traction, ground limits, collision, joystick input, hydraulic response, structural damage or the game loop.
-
-## Wall study
-
-All visible modeled parts come from Sculta. The lab uses the 1,890 watertight meshes in assets/bay.glb and their authored support map in assets/bay.json. The base and ground are included in the 335 groups. The 587 links represent grouped connections or dependencies. The part names and links are generated together in tools/bay.py. Collision proxies are boxes and glass hulls. The support graph is directed and uses tuned dimensionless thresholds, with no structural calibration. Flexible layers collide with the ground and slab only. The nail heads are visual detail. The browser uses Three.js materials and the offline stills use Cycles.
-
-The response table in research/bay.mjs distinguishes withdrawal from shear or splitting by load preset. These labels are heuristic. Units are fixed until their last support goes. They receive approximate release impulses, then have rigid-body motion, damping and contact. The mugs become independent when the cupboard comes off. They do not shatter yet. The separate game adds bucket contacts and simplified gravity load sharing. A full gravity solver and flexible sheets remain future work.
-
-The four stills in the report are offline renders of the recorded poses in research/poses.json. To inspect the complete outputs, see research/bay-results.json. A replay assertion compares the default strike with a repeat. Its findings apply only to this build and these inputs.
-
-## Source layout
-
-- `assets/` contains editable Sculta-Pipe and exported GLB pairs. Use `lot` with **one** of `ranch`, `breach` or `flat`. The last two are staged alternatives. The crawler and the interior cutaway are separate. The interior is authored at its own origin and is not installed in the exterior model. The base slab top is at Z = 0.204 m in Sculta. The proposed survey plane is Z = 1.104 m. GLB axes convert to Y up.
-- `art/` contains the Cycles renders. All modeled geometry comes from Sculta. The Blender script supplies cameras, lighting, shader variation and shot placement.
-- `board/` contains the template, styles, interactions and task definitions. The template is build input. Open the root HTML for the finished experience.
-- `tools/` builds the review package, tests the interactive file and contains the pose viewer. The viewer uses the exported part names to identify hydraulic linkage groups. Update the index ranges in rig.js when changing model part order.
-- `research/` contains the locked physics dependencies, benchmark and raw run. Milliseconds refer to the CPU time around a solver step. The first 512-body run per engine is warmup. Results are hardware and workload specific. Compare contact behavior and constraint stability before committing to a solver.
-
-## Reproduce
-
-Run from the project root. The original environment used Node 24.22.3, Sculta 0.4.6, Python 3.12, Blender 5.3 and Chromium. No asset downloads are required. The HTML embeds its images, model, fonts and JavaScript.
-
-```sh
-npm ci --prefix tools
-npm ci --prefix research
-node tools/build.mjs
-node tools/check.cjs
-node tools/test-controls.cjs
-node tools/check-wall.cjs
-node tools/report.cjs
-```
-
-The check regenerates the PDF and an all-open task CSV using Chromium. Set the CHROMIUM environment variable if the browser executable is outside /usr/bin/chromium. Keep edited task exports under another name.
-
-To regenerate every model and shot, use this order to repeat the seeded variations. The render script selects OptiX when available.
-
-```sh
-python3 tools/model.py rig lot house clear
-python3 tools/interior.py
-python3 tools/bay.py
-node research/run-bay.mjs
-blender -b --factory-startup -t 8 --python-exit-code 1 -P tools/bay-render.py -- 1920 24
-blender -b --factory-startup -t 8 --python-exit-code 1 -P tools/bay-render.py -- 1344 12 peel punch spill shatter
-sh tools/shoot.sh 1920 20
-node tools/build.mjs
-node tools/check.cjs
-node tools/test-controls.cjs
-node tools/check-wall.cjs
-node tools/report.cjs
-```
-
-To repeat the CPU experiment separately and preserve the original run, use the following commands.
-
-```sh
-npm ci --prefix research
-node research/bench.mjs > research/repeat.json
-```
-
-The board displays the original results.json. If publishing a rerun, update the narrative figures and hardware identification alongside the data file. The printed and interactive board link directly to driving, construction, destruction and engine references.

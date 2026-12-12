@@ -3,8 +3,8 @@ import {Masonry} from './masonry.mjs'
 import {Contacts,shape,pose,contact} from './contacts.mjs'
 import {tie,constrain} from './fasteners.mjs'
 import {dt,hz} from './clock.mjs'
-import R from '../../research/node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs'
-import {response} from '../../research/bay.mjs'
+import R from '@dimforge/rapier3d-compat'
+import {response} from './resistance.mjs'
 import {spawn,attachments,drive,v,quat,clamp,ballMass,ballRadius} from './machine.mjs'
 export const init=()=>R.init()
 export const line=1.104

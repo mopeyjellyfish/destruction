@@ -2,7 +2,7 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import fs from 'node:fs'
 import spec from '../../assets/kit.json' with {type:'json'}
-import {response} from '../../research/bay.mjs'
+import {response} from './resistance.mjs'
 import {catalog} from './models.mjs'
 const get=async name=>(await new GLTFLoader().parseAsync(new Uint8Array(fs.readFileSync('assets/'+name+'.glb')).buffer,'')).scene
 const models=catalog(await get('kit'),await get('interior'))

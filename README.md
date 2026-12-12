@@ -20,7 +20,6 @@ Open [play.html](play.html) in a desktop browser with WebGL 2 and WebAssembly. T
 
 ```sh
 npm ci --prefix tools
-npm ci --prefix research
 node tools/game/build.mjs
 ```
 
