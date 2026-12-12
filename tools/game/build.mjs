@@ -1,3 +1,5 @@
+import {jobs} from './career.mjs'
+import {bakeOffice} from './bake-office.mjs'
 import {build} from 'esbuild'
 import {notices} from '../licenses.mjs'
 import fs from 'node:fs'
@@ -22,7 +24,9 @@ const font=(i,n)=>'data:font/woff2;base64,'+base(fonts[i]+'/files/'+n+'.woff2')
 let html=read('tools/game/game.html').replace('</style>',read('tools/game/desk.css')+'</style>').replace('FONT_TITLE',font(0,'barlow-condensed-latin-700-normal')).replace('FONT_MONO',font(1,'ibm-plex-mono-latin-400-normal')).replace('FONT_BODY',font(2,'dm-sans-latin-wght-normal'))
 // Let esbuild split the runtime at the dynamic import. Keep the same
 // module identities in both chunks (in particular the job catalogue).
-const define={WORKER_SRC:JSON.stringify(worker),SCENERY_DATA:JSON.stringify(scenery),MODEL_DATA:JSON.stringify(models)}
+const officeArt=asset('assets/office/trailer.webp')
+const photos=Object.fromEntries(jobs.map(j=>[j.id,asset('assets/office/'+j.id+'.webp')]))
+const define={OFFICE_ART:JSON.stringify(officeArt),OFFICE_PHOTOS:JSON.stringify(photos),OFFICE_MESH:JSON.stringify(await bakeOffice()),WORKER_SRC:JSON.stringify(worker),SCENERY_DATA:JSON.stringify(scenery),MODEL_DATA:JSON.stringify(models)}
 const result=await build({entryPoints:['tools/game/entry.mjs'],define,bundle:true,minify:true,legalComments:'none',
  ...(pages?{format:'esm',splitting:true,outdir:'_site',entryNames:'[name]-[hash]',metafile:true}:{write:false})})
 if(pages){
@@ -33,4 +37,8 @@ if(pages){
  const code=result.outputFiles[0].text
  html=html.replace('</body>',()=>'<script>'+code.replace(/<\/script/gi,'<\\/script')+'</script></body>')
 }
-fs.writeFileSync(pages?'_site/index.html':'play.html',html+notices(fonts))
+const extras=['alfa-slab-one','permanent-marker']
+for(const name of extras)html=html.replace('FONT_'+name,'data:font/woff2;base64,'+base('assets/office/'+name+'.woff2'))
+html=html.replace('TRAILER_IMAGE',pages?officeArt:'data:image/webp;base64,'+officeArt)
+const credit=extras.map(name=>read('assets/office/'+name+'-LICENSE.txt')).join('\n')
+fs.writeFileSync(pages?'_site/index.html':'play.html',html+notices(fonts)+'\n<!--\n'+credit+'\n-->')

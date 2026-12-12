@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 
-// Reuse the table's WebGPU device. Instance matrices come directly from
+// Reuse the office's WebGPU device. Instance matrices come directly from
 // the interpolated site poses, including both halves of a sawn post.
 export function survey(renderer,building,canvas,level){
  const overlay=renderer.domElement

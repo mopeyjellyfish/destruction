@@ -7,6 +7,7 @@ import {initialQuality} from './quality.mjs'
 import {makeScene} from './scene.mjs'
 import {describe} from './fleet.mjs'
 import {clamp,fleet} from './machine.mjs'
+import {preferences,remember} from './preferences.mjs'
 import {Sound} from './audio.mjs'
 const params=new URLSearchParams(location.search)
 export function launch({free:practice,job,state,run,gpu}){
@@ -14,6 +15,7 @@ const task=job||practice,index=jobs.indexOf(task)
 const contract=job?loadout(state,job):null
 const $=id=>document.getElementById(id),canvas=$('game')
 const audio=new Sound()
+audio.enabled=preferences().sound
 const quality=$('quality')
 quality.value=initialQuality()
 const walk=params.get('classic')!=='1'
@@ -69,7 +71,7 @@ function message(txt){tip=txt;until=performance.now()+3400}
 try{save=JSON.parse(localStorage.getItem(checkpoint))}catch{}
 if(job&&save?.run!==run)save=null
 const title=task?.name||'Alder Lane'
-const desk=()=>{const url=new URL(location);for(const key of ['free','start','vehicle','classic','sandbox'])url.searchParams.delete(key);location.replace(url.href)}
+const desk=()=>{const url=new URL(location);for(const key of ['free','start','vehicle','classic','sandbox'])url.searchParams.delete(key);url.searchParams.set('office',practice?'free':'career');location.replace(url.href)}
 if(task){
  document.title='LOWLINE · '+title
  $('message').textContent='Preparing '+title+'…'
@@ -177,7 +179,7 @@ function pause(){
 function resume(){if(fromHome)change('start');else play()}
 const soundLabels=()=>document.querySelectorAll('.sound').forEach(b=>b.textContent=audio.enabled?'Sound on':'Sound off')
 soundLabels()
-document.querySelectorAll('.sound').forEach(b=>b.onclick=()=>{audio.enabled=!audio.enabled;soundLabels()})
+document.querySelectorAll('.sound').forEach(b=>b.onclick=()=>{audio.enabled=!audio.enabled;remember('sound',audio.enabled);soundLabels()})
 document.querySelectorAll('.full').forEach(b=>b.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()?.catch(()=>{}))
 document.querySelectorAll('.help').forEach(b=>b.onclick=pause)
 quality.onchange=()=>{

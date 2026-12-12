@@ -6,11 +6,11 @@ A first-person demolition game built with Three.js, Rapier and Sculta. Start wit
 
 https://mopeyjellyfish.github.io/destruction/
 
-![LOWLINE career board with the garden shed selected on the miniature district map](art/career.jpg)
+![LOWLINE site office with a view of the yard, a corkboard, hard hat, keys and radio](art/career.jpg)
 
 ## First job
 
-Pick a building on the map or use **Q / E** to browse. Press **Space** to inspect a site and drag to orbit. Choose **Accept job** and **Enter site**. Aim at a white corner post and hold the left mouse button to swing. Reduce the mass above the 0.90 m line by 80% and keep it there for three seconds.
+Choose **Career** on the office corkboard. Use **Q / E** to browse work orders. Pick **Garden shed**, choose **Sign work order**, then **Enter site**. Aim at a white corner post and hold the left mouse button to swing. Reduce the mass above the 0.90 m line by 80% and keep it there for three seconds.
 
 Use **WASD** to move, **1–4** to switch tools, **E** to enter a machine and **R** to exit. Press **F** to survey the site or **P** to pause and save. Progress stays in your browser. Transfer completed jobs, equipment and cash under **Equipment**. **Free play** unlocks all nine sites and every tool.
 

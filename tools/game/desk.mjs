@@ -1,4 +1,6 @@
-import {table} from './table.mjs'
+import {office} from './office.mjs'
+import {preferences,remember} from './preferences.mjs'
+import {officeSound} from './office-sound.mjs'
 import {campaign,backup,restore,checkpoint,jobs,store,serial,time,load,money,accept,rank,open,buy,missing,write} from './career.mjs'
 const $=id=>document.getElementById(id)
 const icons=[
@@ -11,118 +13,202 @@ function icon(i){
  if(i>=4)return $('choices').children[i-4].querySelector('svg').outerHTML
  return '<svg viewBox="-2 0 75 55" aria-hidden="true"><path fill-rule="evenodd" d="'+icons[i]+'"/></svg>'
 }
-const lock='<svg viewBox="0 0 20 20" aria-label="Locked"><path d="M6 9V6a4 4 0 0 1 8 0v3M4 9h12v9H4z" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>'
+const image=file=>file.startsWith('./')?file:'data:image/webp;base64,'+file
+const pages=['career','equipment','free','settings']
+const back='<button class="back"><kbd>Esc</kbd> Office</button>'
+const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
+const timestamp=d=>d.toTimeString().slice(0,5)
+
 export function select(params,launch){
  const free=jobs.find(j=>j.id===params.get('free'))
- if(free||params.get('classic')==='1'||params.has('start')||params.has('vehicle')||params.has('sandbox'))return launch({free})
- $('loading').hidden=true
- document.title='LOWLINE · Demolition career'
- const board=document.createElement('main')
- board.id='board'
- document.body.append(board)
- let state=load(),index=Math.min(rank(state),campaign.length-1),tab=0
- const deskNav=['Job board','Equipment','Free play']
+ if(free||params.get('classic')==='1'||params.has('start')||params.has('vehicle')||params.has('sandbox')){
+  $('loading').classList.add('travel');$('clockStamp').textContent='Free play'
+  return launch({free})
+ }
+ const board=document.createElement('main'),prefs=preferences(),sound=officeSound(prefs)
+ const abort=new AbortController(),opts={signal:abort.signal}
+ const photos=OFFICE_PHOTOS,clock=$('loading'),start=performance.now(),date=new Date()
+ let state=load(),index=Math.min(rank(state),campaign.length-1),page='home',focus=0,prior='home'
+ let timer,entrance,leaving=false,stamped=false
+ const done=()=>Object.values(state.records).reduce((n,r)=>n+r.count,0)
+ const shift=()=>String(done()+1).padStart(2,'0')
+ const returning=params.get('office')
+ board.id='board';board.dataset.page=page
+ board.classList.toggle('quiet',!prefs.motion)
+ document.title='LOWLINE · Demolition Co.'
  board.innerHTML=`
-  <canvas id="district" aria-label="3D district. Drag to orbit, scroll to inspect."></canvas>
-  <div class="shade"></div>
-  <header><div class="brand"><i class="logo"></i>Lowline</div>
-   <div class="row"><div id="count" class="micro"></div><strong id="wallet"></strong></div>
-  </header>
-  <section id="listing">
-   <div id="jobs" aria-label="Select a job"></div>
-   <div id="brief" aria-live="polite"></div>
-   <div id="orbit" class="row">
-    <button id="prev" aria-label="Previous job">‹</button>
-    <button id="inspect">Inspect site</button>
-    <button id="next" aria-label="Next job">›</button>
+  <div id="room"><img id="plate" alt="" src="${image(OFFICE_ART)}"><canvas id="trailer" aria-hidden="true"></canvas>
+   <div id="lobby">
+    <div class="windowSign" data-at="393,113,2.24">LOWLINE<small>Demolition Co.</small></div>
+    <div class="drizzle" data-at="402,235,2.25"></div><i class="light"></i><i class="tuner"></i>
+    <nav aria-label="Site office">
+     <button data-at="845,268,2.19" id="career">Career</button>
+     <button data-at="251,446,1.45" id="equipment">Equipment</button>
+     <button data-at="478,619,1.42" id="free">Free play</button>
+     <button data-at="1138,492,1.48" id="settings">Settings</button>
+    </nav>
    </div>
+  </div>
+  <div id="hints"><span><kbd>←</kbd> <kbd>→</kbd> Look around &nbsp; &nbsp; <kbd>↵</kbd> Select</span>
+   <span id="shift"></span></div>
+  <div id="darken"></div>
+  <section id="listing" hidden>
+   <div class="officeTop">${back}<div id="count"></div><button id="shopLink"></button></div>
+   <div id="brief" aria-live="polite"></div>
+   <div id="jobs" aria-label="Work orders"></div>
+   <div class="officeBottom"><button id="prev"><kbd>Q</kbd> Previous</button>
+    <button id="accept"></button><button id="next">Next <kbd>E</kbd></button></div>
   </section>
-  <section id="shop" hidden></section>
-  <footer><nav>${deskNav.map(label=>'<button>'+label+'</button>').join('')}</nav>
-   <div class="controls"><span><kbd>Q</kbd><kbd>E</kbd> Browse</span><span><kbd>Space</kbd> Inspect</span><span>Drag to orbit</span></div>
-  </footer>
+  <section id="shop" hidden></section><section id="options" hidden></section>
   <div role="status" id="notice" hidden></div>`
- const map=table(board,pick,params.get('renderer'))
- function pick(i){
-  if(index===i)return map.inspect()
-  index=i;paint()
+ document.body.insertBefore(board,clock)
+ const nav=board.querySelector('nav'),buttons=Array.from(nav.children)
+ const status=()=>{$('shift').textContent='Shift '+shift()+'   /   '+timestamp(new Date())}
+ const interval=setInterval(status,15000)
+ status()
+ for(let j=0;j<45;j++){
+  const drop=document.createElement('i')
+  drop.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;animation-delay:-'+Math.random()*3+'s;animation-duration:'+(1.1+Math.random()*2.3)+'s'
+  board.querySelector('.drizzle').append(drop)
  }
- const cycle=d=>pick((index+d+jobs.length)%jobs.length)
- $('prev').onclick=()=>cycle(-1)
- $('next').onclick=()=>cycle(1)
- $('inspect').onclick=()=>map.inspect()
- function key(e){
-  if(e.altKey||e.metaKey||e.ctrlKey||e.repeat)return
-  if(e.key==='Escape'){
-   if(tab===1)show(0)
-   else map.inspect(false)
-   return
-  }
-  if(tab===1)return
-  switch(e.code){
-   case 'KeyQ':case 'ArrowLeft':cycle(-1);break
-   case 'KeyE':case 'ArrowRight':cycle(1);break
-   case 'Space':if(e.target.closest('button:focus-visible'))return;map.inspect();break
-   case 'Enter':
-    if(e.target.closest('button'))return
-    $('accept').click();break
-   default:return
-  }
-  e.preventDefault()
+ $('clockId').textContent='№ '+shift().padStart(4,'0')
+ $('clockDay').textContent=day[date.getDay()]
+ $('clockTime').textContent=timestamp(date)
+ $('message').textContent='Clocking in'
+ const skip=()=>{
+  clearTimeout(entrance);clock.hidden=true;stamped=true
  }
- window.addEventListener('keydown',key)
- const nav=board.querySelector('nav')
- let timer
+ const finish=()=>{
+  if(stamped||leaving)return
+  stamped=true;clock.classList.add('stamped')
+  entrance=setTimeout(skip,returning||matchMedia('(prefers-reduced-motion: reduce)').matches||!prefs.motion?0:Math.max(310,950-(performance.now()-start)))
+ }
+ const room=office(board,params.get('renderer'),prefs,finish,highlight)
+ // A blocked graphics adapter must never block the office controls.
+ const watchdog=setTimeout(finish,3500)
+ clock.onclick=skip
  function notify(t){
   $('notice').textContent=t;$('notice').hidden=false
-  clearTimeout(timer);timer=setTimeout(()=>{if(board.isConnected)$('notice').hidden=true},3600)
+  clearTimeout(timer);timer=setTimeout(()=>{$('notice').hidden=true},3300)
  }
  function persist(){
   if(write(state))return true
-  state=load()
-  notify('Career needs browser storage. Enable storage or choose Free play.')
+  state=load();notify('Enable browser storage for career saves or choose Free play.')
   return false
  }
- function show(n){
-  if(n===2&&tab!==2)index=2
-  if(n===0&&tab===2)index=Math.min(rank(state),campaign.length-1)
-  if(n!==tab)map.inspect(false)
-  tab=n;paint()
+ function highlight(n){
+  focus=(n+4)%4
+  buttons.forEach((b,j)=>{b.classList.toggle('lit',j===focus);b.tabIndex=focus===j?0:-1})
  }
- Array.from(nav.children).forEach((b,i)=>b.onclick=()=>show(i))
- const sync=()=>{state=load();paint()}
- function leave(){
-  clearTimeout(timer)
-  window.removeEventListener('storage',sync)
-  window.removeEventListener('keydown',key)
-  const gpu=map.dispose()
-  board.remove();$('loading').hidden=false
-  return gpu
- }
- function start(){
-  const job=jobs[index]
-  if(tab===2){
-   return launch({free:job,gpu:leave()})
+ buttons.forEach((b,j)=>{
+  b.onpointerenter=()=>highlight(j)
+  b.onfocus=()=>highlight(j)
+  b.onclick=()=>show(pages[j])
+ })
+ function show(name){
+  if(leaving)return
+  if(name==='equipment')prior=page
+  if(name==='career'&&page!=='equipment'){
+   const current=jobs.findIndex(j=>state.runs[j.id])
+   index=current<0?Math.min(rank(state),campaign.length-1):current
   }
-  state=load()
-  if(!open(state,index))return paint()
-  if(missing(state,job))return show(1)
-  const run=accept(state,index)
-  if(!run||!persist())return
-  launch({state,job,run,gpu:leave()})
+  if(name==='free'&&page!=='equipment')index=2
+  if(name!=='home')highlight(pages.indexOf(name))
+  else if(page!=='home')highlight(pages.indexOf(page))
+  page=name;board.dataset.page=name
+  $('lobby').inert=name!=='home'
+  $('listing').hidden=!['career','free'].includes(name)
+  $('shop').hidden=name!=='equipment'
+  $('options').hidden=name!=='settings'
+  if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
+  $('notice').hidden=true
+  room.go(name)
+  paint()
  }
  function paint(){
-  const job=jobs[index],unlimited=tab===2,cleared=rank(state)
-  Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-current',String(i===tab)))
-  $('wallet').textContent=money(state.cash)
-  $('count').textContent=unlimited?'Free play':cleared+' / 6 contracts cleared'
-  board.classList.toggle('shopping',tab===1)
-  map.update(index,tab===1)
-  $('listing').hidden=tab===1
-  $('shop').hidden=tab!==1
-  if(tab===1){
-   const required=missing(state,job)?job.need:[]
-   $('shop').innerHTML='<div class="tag">Company assets &nbsp; / &nbsp; '+state.owned.length+' of 7 owned</div><h2>Equipment</h2><p>Purchases stay with you on every contract. Machines arrive parked at the property edge.</p><div id="inventory"></div><button id="toJobs" class="primary">Back to jobs <span class="arrow">→</span></button>'
+  status()
+  if(page==='career'||page==='free')workOrder()
+  if(page==='equipment')shop()
+  if(page==='settings')settings()
+ }
+ function startJob(){
+  if(leaving)return
+  const job=jobs[index]
+  if(page==='free')return leave({free:job})
+  state=load()
+  if(!open(state,index))return workOrder()
+  if(missing(state,job))return show('equipment')
+  const run=accept(state,index)
+  if(!run||!persist())return
+  leave({state,job,run})
+ }
+ function leave(payload){
+  leaving=true
+  abort.abort()
+  clearTimeout(entrance);clearTimeout(watchdog);clearTimeout(timer);clearInterval(interval)
+  sound.play('stamp')
+  $('brief').classList.add('signed')
+  document.activeElement?.blur()
+  board.inert=true
+  setTimeout(()=>{
+   const gpu=room.dispose()
+   sound.close()
+   board.remove()
+   clock.onclick=null;clock.hidden=false
+   clock.classList.add('travel')
+   $('clockStamp').textContent=payload.free?'Free play':'Signed'
+   $('clockId').textContent='№ '+serial(index).padStart(4,'0')
+   launch({...payload,gpu})
+  },prefs.motion?370:0)
+ }
+ function pick(n){
+  index=(n+jobs.length)%jobs.length
+  sound.play('paper');workOrder()
+ }
+ function workOrder(){
+  const job=jobs[index],practice=page==='free',record=state.records[job.id]
+  const locked=!practice&&!open(state,index),need=!practice&&missing(state,job),active=state.runs[job.id]
+  const gear=job.need?.map(id=>store.find(s=>s.id===id).name).join(' or ')
+  const action=practice?'Enter free play':locked?'Locked':need?'Get equipment':active?'Continue job':record?'Sign again':'Sign work order'
+  const rule=practice?'All equipment included':locked?'Finish '+jobs[index-1].name+' to unlock':need?'Requires '+gear:active?'Job in progress':record?'Best '+time(record.best/60)+' · '+record.count+' cleared':gear||'Sledgehammer included'
+  const name=practice?'Free play':job.side?'Side job':'Work order'
+  $('count').textContent=practice?'Free play   /   All sites open':rank(state)+' of 6 contracts cleared'
+  $('shopLink').textContent='Equipment  ·  '+money(state.cash)
+  $('brief').innerHTML=`
+   <div class="snapshot"><img alt="${job.name}" src="${image(photos[job.id])}"><em>${job.address}</em></div>
+   <div class="order">
+    <div class="printHead">LOWLINE <small>${name} &nbsp; ${serial(index).padStart(3,'0')}</small></div>
+    <h1>${job.name}</h1><small>${rule}</small>
+    <div class="terms">${practice?'Clear everything below 0.90 m<br>Career progress stays unchanged':
+    (job.glazing?'Free all 48 panes':'Clear '+job.goal+'% below 0.90 m')+'<br>Bonus +'+money(Math.round(job.pay*.2))+' within '+time(job.par)}</div>
+    <div class="pencil">${practice&&job.glazing?'Bring down the whole structure.':job.brief}</div>
+    <div class="fee">${practice?'Practice':locked?'Locked  ·  '+money(job.pay):'Fee &nbsp; '+money(job.pay)}</div>
+   </div><div class="signature">${practice?'Approved':'Signed'}</div>`
+  const accept=$('accept')
+  accept.disabled=locked;accept.innerHTML=(locked?'':'<kbd>↵</kbd>')+action
+  jobs.forEach((j,k)=>{
+   const b=$('jobs').children[k]||document.createElement('button')
+   b.setAttribute('aria-pressed',String(k===index))
+   const closed=!practice&&!open(state,k)
+   b.setAttribute('aria-label',j.name+(closed?', locked':''))
+   b.title=j.name
+   b.classList.toggle('closed',closed)
+   b.innerHTML=serial(k)+(practice?'':closed?'<span aria-hidden="true"> ▪</span>':state.records[j.id]?'<span aria-hidden="true"> ✓</span>':'')
+   b.onclick=()=>pick(k)
+   if(!b.isConnected)$('jobs').append(b)
+  })
+ }
+ $('accept').onclick=startJob
+ $('prev').onclick=()=>pick(index-1)
+ $('next').onclick=()=>pick(index+1)
+ $('shopLink').onclick=()=>show('equipment')
+ function shop(){
+  const job=jobs[index]
+  const required=open(state,index)&&missing(state,job)?job.need:[]
+  $('shop').innerHTML=`<div class="officeTop">${back}<span>Equipment &nbsp; / &nbsp; ${money(state.cash)}</span><button id="toJobs">${prior==='free'?'Free play':'Work orders'} →</button></div>
+   <div class="ledger"><div class="printHead">LOWLINE <small>Inventory &nbsp; ${state.owned.length} / ${store.length}</small></div>
+   <div id="inventory"></div></div>
+   <div class="officeBottom"><button id="export">Export career</button><button id="import">Import career</button><input hidden type="file" accept=".json" id="file"></div>`
    store.forEach((s,i)=>{
     const own=state.owned.includes(s.id),short=s.price-state.cash
     const b=document.createElement('button')
@@ -137,8 +223,7 @@ export function select(params,launch){
     }
     $('inventory').append(b)
    })
-   $('toJobs').onclick=()=>show(0)
-   $('shop').insertAdjacentHTML('beforeend','<button id="export">Export career</button><button id="import">Import career</button><input hidden type="file" accept=".json" id="file">')
+   $('toJobs').onclick=()=>show(prior==='free'?'free':'career')
    $('export').onclick=()=>{
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob([backup(load())],{type:'application/json'}))
@@ -159,43 +244,70 @@ export function select(params,launch){
      if(!persist())return
      for(const j of jobs)localStorage.removeItem(checkpoint(j.id))
      index=Math.min(rank(state),campaign.length-1)
-     show(0);notify('Career imported')
+     show('career');notify('Career imported')
     }catch{notify('Could not import this file. Select a LOWLINE career export.')}
     e.target.value=''
    }
+ }
+ function settings(){
+  $('options').innerHTML=`<div class="officeTop">${back}</div>
+   <div class="receiver"><div class="dial"><b>LOWLINE</b><span>FM &nbsp; 96.5</span></div>
+   <label>Graphics<select id="graphics">${$('quality').innerHTML}</select></label>
+   <label>Sound<input type="checkbox" id="audioSwitch"></label>
+   <label>Camera motion<input type="checkbox" id="motionSwitch"></label>
+   <button id="expand">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>
+   </div>`
+  $('graphics').value=prefs.quality
+  $('graphics').onchange=e=>{
+   prefs.quality=e.target.value;remember('quality',prefs.quality);room.size()
+  }
+  $('audioSwitch').checked=prefs.sound
+  $('audioSwitch').onchange=e=>{
+   prefs.sound=e.target.checked;remember('sound',prefs.sound);sound.play('click')
+  }
+  $('motionSwitch').checked=prefs.motion
+  $('motionSwitch').onchange=e=>{
+   prefs.motion=e.target.checked;remember('motion',prefs.motion)
+   board.classList.toggle('quiet',!prefs.motion);room.go(page)
+  }
+  $('expand').hidden=!document.fullscreenEnabled
+  $('expand').onclick=async()=>{
+   try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+   catch{notify('Full screen unavailable')}
+  }
+ }
+ function key(e){
+  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||leaving)return
+  if(!clock.hidden){skip();e.preventDefault();return}
+  const k=e.key.toLowerCase()
+  if(k==='escape'){
+   if(page!=='home')show(page==='equipment'?prior:'home')
    return
   }
-  const record=state.records[job.id],locked=!unlimited&&!open(state,index)
-  const need=!unlimited&&missing(state,job),active=state.runs[job.id]
-  const required=job.need?.map(id=>store.find(s=>s.id===id).name).join(' or ')
-  const status=unlimited?'Free play':locked?'Locked':active?'In progress':record?'Completed':'Available'
-  const action=unlimited?'Enter free play':locked?'Complete '+jobs[index-1].name:need?'Shop equipment':active?'Continue job':record?'Replay job':'Accept job'
-  const kind=unlimited?'Practice':job.side?'Side job':'Contract'
-  const sub=unlimited?'Every tool and vehicle available':locked?'Finish '+jobs[index-1].name+' to unlock':need?'Requires '+required:record?'Best '+time(record.best/60)+' · '+record.count+' cleared':required||'Sledgehammer included'
-  $('brief').innerHTML=`
-   <div class="tag">${kind} ${serial(index)} &nbsp; / &nbsp; ${status}</div>
-   <h1>${job.name}</h1><div class="micro address">${job.address}</div>
-   <p>${job.brief}</p>
-   ${unlimited?'':`<div class="facts">
-    <div><small>Payout</small>${money(job.pay)}</div>
-    <div><small>${job.glazing?'Panes':'Clearance'}</small>${job.goal}%</div>
-    <div><small>+20% by</small>${time(job.par)}</div>
-   </div>`}
-   <button class="primary" id="accept" ${locked?'disabled':''}>
-    ${locked?'Site locked':action}${locked?lock:'<span class="arrow">→</span>'}
-   </button><div class="sub">${sub}</div>`
-  $('accept').onclick=start
-  jobs.forEach((j,i)=>{
-   const b=$('jobs').children[i]||document.createElement('button')
-   const done=state.records[j.id],locked=!unlimited&&!open(state,i)
-   b.setAttribute('aria-pressed',String(i===index))
-   b.setAttribute('aria-label',j.name+(locked?', locked':''))
-   b.classList.toggle('locked',locked)
-   b.innerHTML=(locked?lock:done&&!unlimited?'✓':serial(i))+'<span>'+j.name+'</span>'
-   b.onclick=()=>pick(i)
-   if(!b.isConnected)$('jobs').append(b)
-  })
+  if(e.target instanceof Element&&e.target.matches('select,input'))return
+  const dir=['arrowright','arrowdown','e','d'].includes(k)?1:['arrowleft','arrowup','q','a'].includes(k)?-1:0
+  if(dir&&page==='home'){
+   highlight(focus+dir);buttons[focus].focus({preventScroll:true});sound.play('click')
+  }else if(dir&&!$('listing').hidden){
+   pick(index+dir);document.activeElement.blur()
+  }else if(k==='enter'||k===' '){
+   if(e.target.matches('button:focus-visible')&&!e.target.closest('#jobs'))return
+   if(page==='home')buttons[focus].click()
+   else if(!$('listing').hidden)$('accept').click()
+   else return
+  }else return
+  e.preventDefault()
  }
- window.addEventListener('storage',sync)
- paint()
+ board.addEventListener('click',e=>{
+  if(e.target.closest('.back'))show('home')
+  if(!leaving&&e.target.closest('button')&&!e.target.closest('#jobs,#prev,#next'))sound.play('click')
+ },opts)
+ document.addEventListener('fullscreenchange',()=>{if(page==='settings')settings()},opts)
+ window.addEventListener('keydown',key,opts)
+ window.addEventListener('storage',()=>{state=load();paint()},opts)
+ highlight(0)
+ if(returning==='career'||returning==='free'){
+  show(returning)
+  const url=new URL(location);url.searchParams.delete('office');history.replaceState(null,'',url)
+ }
 }

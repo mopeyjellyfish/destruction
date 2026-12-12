@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LOWLINE · Alder Lane</title><link rel="icon" href="data:,">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LOWLINE · Demolition Co.</title><link rel="icon" href="data:,">
 <style>
 @font-face{font-family:Title;src:url(FONT_TITLE)}
 @font-face{font-family:Sans;src:url(FONT_BODY)}
@@ -162,5 +162,12 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 <div class="btns"><button class="primary" id="resume">Back</button><button id="restart">Restart job</button><button id="pauseDesk">Job board</button></div>
 </div></section>
 <section id="complete" class="screen" hidden><div class="sheet"><div class="tag">Contract 01 &nbsp; / &nbsp; Complete</div><h2>Site cleared</h2><p id="result"></p><div id="receipt" hidden></div><p id="after"></p><div class="btns"><button class="primary" id="again">Play again</button><button id="photo">Inspect site</button><button id="home">Change machine</button></div></div></section>
-<section id="loading" class="screen"><div class="brand"><i class="logo"></i>Lowline</div><div id="message" class="micro">Preparing Alder Lane…</div></section>
+<section id="loading" class="screen">
+<div class="timecard">
+<div class="printHead">LOWLINE <small id="clockId">№ 0001</small></div>
+<div class="clockLabel">Demolition Co. &nbsp; • &nbsp; Operator time card</div>
+<div id="clockStamp">On shift</div>
+<table><tr><th>Day</th><th>In</th><th>Out</th></tr><tr><td id="clockDay">—</td><td id="clockTime">—</td><td></td></tr><tr><td>&nbsp;</td><td></td><td></td></tr></table>
+</div><div class="clockBase"><div id="message" role="status">Clocking in</div><div class="clockTrack"></div></div>
+</section>
 </body></html>

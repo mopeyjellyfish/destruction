@@ -8,9 +8,9 @@ The [MIT License](LICENSE) covers LOWLINE’s original code and associated docum
 
 ## Career
 
-Select a plot with the mouse or **Q / E**. Drag to orbit. Press **Space** to inspect a property, then **Escape** to pull back. **Enter** takes the selected job.
+Click an object in the site office, or use the arrow keys and **Enter**. The corkboard opens **Career**, the hard hat opens **Equipment**, the keys start **Free play** and the radio opens **Settings**. Press **Escape** to go back.
 
-Open **Job board** and choose **Accept job**, then **Enter site**. The first contract puts you in front of a white corner post with the sledgehammer equipped. Hold left mouse to swing. Walk around the shed and knock out another corner. Keep the clearance percentage at or above the contract target for three seconds without new breaks or a held load. Clearance measures the reduction in estimated scored mass above the line, 0.90 m above the slab.
+Open **Career** and browse work orders with **Q / E** or click a job number. Choose **Sign work order** or press **Enter**, then choose **Enter site**. The first contract puts you in front of a white corner post with the sledgehammer equipped. Hold left mouse to swing. Walk around the shed and knock out another corner. Keep the clearance percentage at or above the contract target for three seconds without new breaks or a held load. Clearance measures the reduction in estimated scored mass above the line, 0.90 m above the slab.
 
 | Job | Equipment required | Clearance | Fee | Bonus deadline |
 | --- | --- | ---: | ---: | ---: |
@@ -36,7 +36,7 @@ Career progress, purchases and best times use local browser storage. The game ch
 
 ## Free play and controls
 
-Select **Free play** on the board to play any building with all equipment. Free play has independent checkpoints and no career payout. The bungalow uses the existing Alder Lane sandbox checkpoint. The original sandbox is also available at `play.html?sandbox=1`. Direct practice links take `?free=shed`, `?free=garage`, `?free=bungalow`, `?free=house`, `?free=office` `?free=tower`, `?free=pergola`, `?free=glasshouse` or `?free=stack`.
+Select **Free play** in the office to play any building with all equipment. Free play has independent checkpoints and no career payout. The bungalow uses the existing Alder Lane sandbox checkpoint. The original sandbox is also available at `play.html?sandbox=1`. Direct practice links take `?free=shed`, `?free=garage`, `?free=bungalow`, `?free=house`, `?free=office` `?free=tower`, `?free=pergola`, `?free=glasshouse` or `?free=stack`.
 
 In free play you start on foot beside the excavator. The three machines are parked along the edge of the property and stay where you leave them. Use WASD to walk, the mouse to look, Shift to run and Space to jump. Select the sledgehammer, reciprocating saw, chainsaw or SDS breaker with 1 / 2 / 3 / 4 or the wheel. Walk close enough for a ring to appear around the aiming dot with the hammer or a pair of short alignment marks with a saw.
 
@@ -80,7 +80,7 @@ Hand tools have separate reach limits. Holes and saw cuts in thin panels expose 
 
 ## Laptop graphics
 
-The district board uses WebGPU when available, with WebGL 2 as a fallback. It draws on camera changes and stops when the view settles. On WebGPU the **F** survey uses an instanced model of the site, with amber pieces above the line and a cyan position marker. The detailed first-person renderer uses WebGL 2. Append `?renderer=webgl` to force the WebGL board and survey.
+The site office uses WebGPU when available, with WebGL 2 as a fallback. It draws on camera changes and stops when the view settles. On WebGPU the **F** survey uses an instanced model of the site, with amber pieces above the line and a cyan position marker. The detailed first-person renderer uses WebGL 2. Append `?renderer=webgl` to force the WebGL office and survey.
 
 Auto starts with the Balanced budget of 1.24 million rendered pixels and targets 60 FPS. It can reduce resolution, remove shadows and trim effects under sustained load. High enables the depth-based lighting pass and multisampling. Performance omits real-time shadows and grass and renders at most 610,000 pixels. All modes use the same physics settings and scoring. The game interface stays at the browser's native resolution.
 
@@ -159,6 +159,8 @@ A comparative drive in Chromium on an RTX 4060 Ti used Balanced at 1381 × 897, 
 
 ### Art and lighting
 
+The office projects a Nano Banana illustration onto a Sculta model of the trailer. The build packs the geometry into one mesh. Run `python3 tools/office.py` to regenerate it. The work order photos come from the game. Run `node tools/game/site-photos.cjs` after building `play.html` to recapture them with Chromium and ImageMagick, then rebuild. The office uses Alfa Slab One and Permanent Marker. Their licenses are in `assets/office/`.
+
 Sculta sources include the cab frames, controls, glazing, hands and hand tools in assets/operator.sculta. The livery was generated with Nano Banana via agy. Other generated art includes distant vegetation, paint and instrument textures. The old street facade sheet is retained as source art. All new homes and parked cars use assets/neighbors.sculta.
 
 The game uses [Poly Haven CC0](https://polyhaven.com/license) sources for the [daylight sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), [field reflections](https://polyhaven.com/a/suburban_field_02), [grass](https://polyhaven.com/a/grass_ground), [gravel](https://polyhaven.com/a/gravel_road), [asphalt](https://polyhaven.com/a/asphalt_02), [concrete](https://polyhaven.com/a/brushed_concrete), [wood](https://polyhaven.com/a/weathered_plank_siding), [small tree](https://polyhaven.com/a/tree_small_02) and [island tree](https://polyhaven.com/a/island_tree_02).
@@ -167,7 +169,7 @@ The game uses [Poly Haven CC0](https://polyhaven.com/license) sources for the [d
 
 In the GitHub repository, open **Settings → Pages → Build and deployment** and select **GitHub Actions** as the source. The [Pages workflow](.github/workflows/pages.yml) runs on pushes to `main`. You can also run it manually from the Actions tab on `main`.
 
-The workflow installs the locked dependencies with Node 24, runs the career tests and builds the game from the included assets. It runs `node tools/game/build.mjs --pages` and publishes the generated `_site` directory. The board loads first. Accepting a job loads the site runtime, GLBs and textures. Relative asset URLs work at both a repository path and a domain root. The deployment summary links to the playable site. Only the web build is deployed. Browser saves are local to the site where you play.
+The workflow installs the locked dependencies with Node 24, runs the career tests and builds the game from the included assets. It runs `node tools/game/build.mjs --pages` and publishes the generated `_site` directory. The office loads first. Signing a work order loads the site runtime, GLBs and textures. Relative asset URLs work at both a repository path and a domain root. The deployment summary links to the playable site. Only the web build is deployed. Browser saves are local to the site where you play.
 
 ## Rebuild and test the game
 
