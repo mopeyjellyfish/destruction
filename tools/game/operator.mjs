@@ -1,12 +1,13 @@
 import {finish,tailoring,soften,closeMaterial,markings} from './workwear.mjs'
 import * as T from 'three'
 import {v,clamp} from './machine.mjs'
+import {arcade} from './arcade.mjs'
 import {handTools} from './swing.mjs'
 import {crawler} from './crawler.mjs'
 const up=v(0,1,0)
 import {person,seats} from './scale.mjs'
 export function equipment(scene,camera,renderer,files,bake,maps,grain){
- const [model,dozer,crane,kit]=files
+ const [model,dozer,crane,kit,arcadeKit]=files
  const assets={}
  kit.updateMatrixWorld(true)
  const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.23})
@@ -134,16 +135,19 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain){
  }
  const overlay=new T.Scene(),holder=new T.Group(),wrist=new T.Group()
  overlay.environment=scene.environment;overlay.environmentIntensity=.82
+ const hot=new T.Color(0xff8936)
  const light=new T.DirectionalLight(0xffebcf,2.23);light.position.set(-2,4,1)
  overlay.add(light,new T.HemisphereLight(0xe4f3ff,0x877b69,1.86),holder)
  holder.add(wrist)
  const tools=['hammer','recip','chain','breaker','recipBlade','chisel']
  for(const key of tools)wrist.add(assets[key])
+ const powers=arcade(scene,arcadeKit,bake,close)
+ wrist.add(powers.hand)
  const strike=handTools(holder,wrist,assets)
  let show=false,cutting=false
  function hand(p,t,alpha){
   show=true
-  for(let i=0;i<tools.length;i++)assets[tools[i]].visible=i===p.tool||i===4&&p.tool===1||i===5&&p.tool===3
+  for(let i=0;i<tools.length;i++)assets[tools[i]].visible=i<4&&i===p.tool||i===4&&p.tool===1||i===5&&p.tool===3
   const m=p.motor
   holder.position.copy(camera.position)
   // Let the carry pose lag behind turns, then converge on the reticle.
@@ -152,10 +156,14 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain){
   const swing=p.swing===0?1:0
   const stride=p.move*.0035
   const sway=(Math.sin(p.pace)*stride-.12*m.lean)*swing,bob=(Math.sin(2*p.pace)*stride-m.heave)*swing
-  cutting=!!p.tool
+  powers.hand.visible=p.tool>=4
+  if(p.tool>=4)powers.update(p)
+  cutting=p.tool>0&&p.tool<4
   strike(p,t,sway,bob,alpha)
  }
  return {
+  tokens:powers.world,
+  flash(value){light.intensity=2.23+value*3.7;light.color.setHex(0xffebcf).lerp(hot,Math.min(1,value))},
   fleet(m,others,inside,menu){
    poles.visible=!menu
    let dirty=false;show=false
@@ -175,7 +183,7 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain){
      const age=p.motor.age
      camera.rotation.x+=p.kick*.026*Math.sin(age*.57)*Math.exp(-age*.25)
     }
-    hand(p,t,alpha)
+    if(!view.clean)hand(p,t,alpha)
    }else{
     const a=m.turn+m.swing
     camera.position.set(...seats[m.vehicle]).applyAxisAngle(up,a).add(v(m.x,m.y,m.z))

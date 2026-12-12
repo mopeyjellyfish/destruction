@@ -12,16 +12,20 @@ https://mopeyjellyfish.github.io/destruction/
 
 Choose **Career** on the office corkboard. Use **Q / E** to browse work orders. Pick **Garden shed**, choose **Sign work order**, then **Enter site**. Aim at a white corner post and hold the left mouse button to swing. Reduce the mass above the 0.90 m line by 80% and keep it there for three seconds.
 
-Use **WASD** to move, **1–4** to switch tools, **E** to enter a machine and **R** to exit. Press **F** to survey the site or **P** to pause and save. Progress stays in your browser. Transfer completed jobs, equipment and cash under **Equipment**. **Free play** unlocks all nine sites and every tool.
+Use **WASD** to move, **1–6** to switch tools, **E** to enter a machine and **R** to exit. Press **F** to survey the site or **P** to pause and save. Progress stays in your browser. Transfer completed jobs, equipment and cash under **Equipment**. **Free play** unlocks all nine sites and every tool.
+
+Try **5** for the pulse grenade or **6** for TNT cubes in Free Play. Both are permanent purchases in Career. **H** hides the HUD and hands for a clear view of the collapse.
 
 ## Run locally
 
-Open [play.html](play.html) in a desktop browser with WebGL 2 and WebAssembly. To rebuild with Node.js 24, run the following from the project root.
+Build the standalone game from the project root with Node.js 24.
 
 ```sh
 npm ci --prefix tools
 node tools/game/build.mjs
 ```
+
+Open the generated `play.html` in a desktop browser with WebGL 2 and WebAssembly. It also works offline.
 
 See the [game and development guide](GUIDE.md) for machine controls, physics, asset sources and tests.
 

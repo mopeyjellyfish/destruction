@@ -1,6 +1,6 @@
 import source from '../../assets/level.json' with {type:'json'}
 import {assemble} from './sites.mjs'
-import {jobs,campaign,serial,loadout,load,write,money,settle,checkpoint as jobSave} from './career.mjs'
+import {store,jobs,campaign,serial,loadout,load,write,money,settle,checkpoint as jobSave} from './career.mjs'
 import {fov} from './scale.mjs'
 import {hz,stepMs} from './clock.mjs'
 import {initialQuality} from './quality.mjs'
@@ -19,7 +19,7 @@ audio.enabled=preferences().sound
 const quality=$('quality')
 quality.value=initialQuality()
 const walk=params.get('classic')!=='1'
-const names=['Sledgehammer','Reciprocating saw','Chainsaw','SDS breaker']
+const names=store.filter(s=>s.key).map(s=>s.name)
 const labels={excavator:'Excavator',dozer:'D10 dozer',crane:'Wrecking ball'}
 const solver=params.get('physics')
 let vehicle=fleet.includes(params.get('vehicle'))?params.get('vehicle'):fleet[0]
@@ -118,7 +118,7 @@ if(job){
 }
 function guide(p){
  if(!walk||!p)return
- const id=p.foot?p.tool:4+fleet.indexOf(frame.m.vehicle)
+ const id=p.foot?p.tool:names.length+fleet.indexOf(frame.m.vehicle)
  if(id===shown)return
  shown=id
  Array.from($('pickers').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(p.tool===i)))
@@ -129,10 +129,11 @@ function guide(p){
   return
  }
  const saw=p.tool===1||p.tool===2
- $('toolNote').textContent=p.tool===3?'Hold left on brick to fracture it. Aim at mortar to loosen a joint.':saw?'Hold left on a beam and drag across it. Start diagonally for an angled cut.':'Walk with WASD. Click to swing or hold to repeat.'
+ $('toolNote').textContent=p.tool===4?'Click a building piece to send a pulse.':p.tool===5?'Click to mark up to four pieces. Right click for a chain reaction.':p.tool===3?'Hold left on brick to fracture it. Aim at mortar to loosen a joint.':saw?'Hold left on a beam and drag across it. Start diagonally for an angled cut.':'Walk with WASD. Click to swing or hold to repeat.'
  $('lesson').textContent='Walk up to a machine and press E to climb in. Press R to step out. Leave room for a full swing. Drag either saw across a beam with left held. Start at one edge and pull to the other. Press 4 for the masonry breaker.'
  if(job)$('lesson').textContent=job.glazing?job.brief:job.hint+' Press F to survey. Keep '+job.goal+'% of the starting mass below the line for three seconds.'
- const shortcuts=[['WASD','Walk'],['Shift','Run'],[contract?contract.tools.map(i=>i+1).join(' / '):'1–4','Tools'],['LMB',saw?'Drag to saw':p.tool?'Break':'Swing'],...(contract?.vehicles.length===0?[]:[['E','Enter']]),saw?['RMB','Rotate saw']:['F','Survey']]
+ if(p.tool>=4)$('lesson').textContent=$('toolNote').textContent
+ const shortcuts=[['WASD','Walk'],['Shift','Run'],[contract?contract.tools.map(i=>i+1).join(' / '):'1–6','Tools'],['LMB',p.tool===4?'Pulse':p.tool===5?'Mark':saw?'Drag to saw':p.tool?'Break':'Swing'],...(contract?.vehicles.length===0?[]:[['E','Enter']]),p.tool===5?['RMB','Cascade']:saw?['RMB','Rotate saw']:['F','Survey']]
  $('bindings').innerHTML=shortcuts.map(([k,n])=>'<span><kbd>'+k+'</kbd>'+n+'</span>').join('')
  $('guide').innerHTML=[...shortcuts,['Mouse','Look around'],['Wheel','Cycle tools'],['Space','Jump'],['P / Esc','Pause and save']].map(([k,n])=>'<div><kbd>'+k+'</kbd>'+n+'</div>').join('')
 }
@@ -154,6 +155,7 @@ function capture(){
 function play(reset=false,state=null){
  pressed.clear()
  if(reset){
+  view.clean=false;$('hud').style.visibility=''
   if(state){vehicle=state.m.vehicle||fleet[0];info=describe(vehicle,false)}
   resetting=true;send('reset',{state,vehicle})
   Object.assign(view,{orbit:-.90,elev:.327,dist:13.22,mode:0,survey:false})
@@ -214,7 +216,7 @@ function release(key){if(pressed.delete(key))send('up',{key})}
 window.addEventListener('keydown',e=>{
  const key=e.key.toLowerCase()
  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
- if(walk&&['1','2','3','4'].includes(key)&&frame?.site?.p.foot&&['start','hud'].includes(mode)){
+ if(walk&&/^[1-6]$/.test(key)&&frame?.site?.p.foot&&['start','hud'].includes(mode)){
   if(contract&&!contract.tools.includes(+key-1))message(names[+key-1]+' · Available in the equipment shop')
   else send('tool',{id:+key-1})
   return
@@ -224,6 +226,11 @@ window.addEventListener('keydown',e=>{
  if(mode==='start'&&e.key==='Enter'&&document.activeElement===document.body){$('begin').click();return}
  if(mode!=='hud'||resetting)return
  if(key==='escape'||key==='p'){pause();return}
+ if(key==='h'){
+  view.clean=!view.clean
+  $('hud').style.visibility=view.clean?'hidden':''
+  return
+ }
  if(key==='g'){stats=!stats;$('perf').hidden=!stats;statTime=0;return}
  if(walk&&((frame.site.p.foot&&key==='e')||(!frame.site.p.foot&&key==='r'))){
   const foot=frame.site.p.foot
@@ -308,9 +315,10 @@ function status(){
  const p=frame.site?.p
  $('aim').hidden=!p?.foot||view.survey||s.won
  if(p?.foot){
-  text('speed',job?'KEY '+(p.tool+1):'0'+(p.tool+1)+' / 04')
+  text('speed',job?'KEY '+(p.tool+1):'0'+(p.tool+1)+' / 06')
   text('jaw',names[p.tool])
   if(performance.now()<until)hint=tip
+  else if(p.tool>=4)hint=p.tool===5&&p.placed?p.placed+' / 4 marked   ·   Right click for chain reaction':!p.target?'Aim at a building piece':p.tool===5?'Click to mark a piece':''
   else if(p.guide?.stage!=null){
    const g=p.guide
    hint=g.wait?'Release to line up the next cut':(g.stage+1)+' / 3   '+['Drag along the slope   ·   Hold right before starting to flip','Drag across the bottom of the notch','Drag from the opposite side'][g.stage]
@@ -414,7 +422,7 @@ worker.onmessage=({data})=>{
    if(!p.foot&&changed)message(labels[frame.m.vehicle]+' · Hold C to look around · B returns to the cab')
   }
   guide(p)
-  Object.assign(canvas.dataset,{view:p.foot?'walk':view.mode===3?'cab':'external',foot:p.foot,near:p.near||'',tool:p.tool,target:p.target||''})
+  Object.assign(canvas.dataset,{view:p.foot?'walk':view.mode===3?'cab':'external',foot:p.foot,near:p.near||'',tool:p.tool,placed:p.placed||0,target:p.target||''})
   if(stats)Object.assign(canvas.dataset,{swing:p.swing,hit:p.connected||false,hardware:p.hardware||'',x:p.x.toFixed(2),z:p.z.toFixed(2),mx:frame.m.x.toFixed(2)})
  }
  if(data.full){view.cut=true;dirty=true}

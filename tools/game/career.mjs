@@ -4,6 +4,8 @@ export const store=[
  {id:'recip',name:'Reciprocating saw',price:350,note:'Make short, precise crosscuts.',key:2},
  {id:'chain',name:'Chainsaw',price:650,note:'Cut thick posts and fell the maple.',key:3},
  {id:'sds',name:'SDS breaker',price:450,note:'Chip brick and split mortar joints.',key:4},
+ {id:'pulse',name:'Pulse grenade',price:800,note:'Send a burst through a section of wall.',key:5},
+ {id:'tnt',name:'TNT cubes',price:2600,note:'Mark up to four spots for a chain reaction.',key:6},
  {id:'excavator',name:'Excavator',price:4800,note:'Use the hydraulic thumb to pull down walls.'},
  {id:'dozer',name:'D10 dozer',price:10500,note:'Push through wide sections and level debris.'},
  {id:'crane',name:'Wrecking ball',price:22500,note:'Swing a suspended ball into the upper floors.'}
@@ -61,8 +63,8 @@ export function write(state){
  try{localStorage.setItem(key,JSON.stringify(state));return true}catch{return false}
 }
 export function loadout(state,job){
- const tools=store.slice(0,4).flatMap((s,i)=>state.owned.includes(s.id)?[i]:[])
- const vehicles=store.slice(4).filter(s=>state.owned.includes(s.id)).map(s=>s.id)
+ const tools=store.flatMap(s=>s.key&&state.owned.includes(s.id)?[s.key-1]:[])
+ const vehicles=store.filter(s=>!s.key&&state.owned.includes(s.id)).map(s=>s.id)
  const p=job.id==='stack'?{x:9.69,y:.225,z:6.04,yaw:0,pitch:-.67,tool:3}:
  job.id==='glasshouse'?{x:9.07,y:.225,z:1.5,yaw:0,pitch:-.19,tool:0}:
  job.id==='pergola'?{x:9.06,y:.225,z:-.6,yaw:0,pitch:-.4,tool:0}:

@@ -1,6 +1,6 @@
 # LOWLINE · Game and development guide
 
-Play LOWLINE at https://mopeyjellyfish.github.io/destruction/ or open [play.html](play.html) locally on a desktop with WebGL 2, WebAssembly, a keyboard and a mouse. The standalone page includes all models, shaders, fonts, sounds and physics code.
+Play LOWLINE at https://mopeyjellyfish.github.io/destruction/ or [build the standalone page](#rebuild-and-test-the-game) and open `play.html` locally on a desktop with WebGL 2, WebAssembly, a keyboard and a mouse. The standalone page includes all models, shaders, fonts, sounds and physics code.
 
 ## License
 
@@ -28,11 +28,24 @@ The last three are optional side jobs. They earn cash without advancing the six 
 
 To move between browsers or origins, use **Equipment → Export career** on the original site. On the new site, use **Equipment → Import career** and confirm the replacement. The file includes cash, gear, completions and best times. In-progress job checkpoints stay on the original site. Importing replaces the destination career and clears its active contract checkpoints.
 
-Finish before the deadline to earn 20% extra. Running over time keeps the full base fee. Buy equipment on the **Equipment** tab. Each purchase is permanent within this browser profile. Jobs can be repeated for the same fee and a new best time. Completing the tower finishes the campaign.
+Finish before the deadline to earn 20% extra. Running over time keeps the full base fee. Buy equipment at the hard hat in the office. Each purchase is permanent within this browser profile. Jobs can be repeated for the same fee and a new best time. Completing the tower finishes the campaign.
 
 The garage begins beside the sectional door. Aim low on the white posts. Hold left mouse and sweep along the ghost line. If you begin in the middle, drag to both ends. Later contracts start next to an owned machine. On commercial sites, each pier carries a slab and the column above. After the frame falls, use the tracks to bring down the remaining piles. The six buildings use one shared suburban lot. The commercial interiors are open structural shells. Load transfer, pricing, deadlines and payouts are gameplay approximations.
 
 Career progress, purchases and best times use local browser storage. The game checkpoints each job about every 30 seconds of simulation and on pause. Press **P**, then **Job board**, to leave a site. Select **Continue job** and **Resume job** to reload it. Restarting a job keeps your purchases. A contract can only pay out once per accepted run.
+
+## Arcade demolition
+
+Both controller modes are included in Free Play. In Career, buy them once in Equipment. They have unlimited uses and keep the same contract requirements, clearance targets and payouts.
+
+| Key | Equipment | Price | In-game controls |
+| --- | --- | ---: | --- |
+| 5 | Pulse grenade | $800 | Click a highlighted building piece for a single burst. |
+| 6 | TNT cubes | $2,600 | Left click to mark up to four pieces. Right click to start the chain reaction. |
+
+Markers follow moving pieces. A checkpoint remembers them, including a chain reaction that has already started. The worker applies a fictional damage curve over several fixed steps. Material resistance, remaining supports, mass and the contact solver determine what breaks loose. The fire, sparks, soot and smoke are visual effects. The game does not model combustion or real explosive behavior.
+
+Press **H** during play to hide or restore the HUD and first-person tools. **High** adds a quarter-resolution highlight pass, color grading and ambient shading. Disable camera motion at the office radio to turn off impact shake.
 
 ## Free play and controls
 
@@ -44,7 +57,7 @@ In free play you start on foot beside the excavator. The three machines are park
 - With either saw, aim near one edge of a beam. A dashed guide with mint endpoints shows the crosscut and follows the plane you choose. Hold **left mouse** and drag to the opposite edge. Your first deliberate movement sets the cutting plane. Drag diagonally for a slanted cut. If you start in the middle, sweep to one edge and back through the other. Hold until the blade catches up. Release to lift the saw and choose a new angle. You can re-enter a partial groove with a parallel stroke. Walking cancels the anchored stroke.
 - On sheets and door inserts, hold left to feed the blade through the surface. Hold **right mouse** for the alternate plane. On framing, holding right before the first drag constrains the stroke along the member. The aiming marks follow the blade.
 - With the **SDS breaker**, hold left over the face of a chimney brick for repeated impacts. A concentrated strike chips and splits the unit into two falling pieces. At a mortar joint, the block can come loose whole. The breaker has its own chisel motion, motor sound and impact pulses.
-- Try hitting the red door near its handle, then step inside and hit the drywall between the windows. For a comparison, strike the same surface over a stud. The wall rings and yields differently. Aim the chainsaw at the center of a lower red panel. Hold left to cut across the panel. For a lengthwise cut on the other side, hold right while cutting. To test a through-cut, aim near the side of a porch post and drag across it while holding left. Release partway and return to the same groove to continue. After the top falls, try cutting the remaining post lower down. The clip in art/crosscut.mp4 shows this first cut from the player's view and a separate side camera. The capture in art/impact.mp4 shows separate takes from saved test positions.
+- Try hitting the red door near its handle, then step inside and hit the drywall between the windows. For a comparison, strike the same surface over a stud. The wall rings and yields differently. Aim the chainsaw at the center of a lower red panel. Hold left to cut across the panel. For a lengthwise cut on the other side, hold right while cutting. To test a through-cut, aim near the side of a porch post and drag across it while holding left. Release partway and return to the same groove to continue. After the top falls, try cutting the remaining post lower down.
 
 Walk up to a machine and press **E** to take the driver's seat. Press **R** to get out. Use `?classic=1` for the previous machine-only start, number-key machine switching and the old checkpoint slot.
 
@@ -60,11 +73,9 @@ Esc or P pauses and stores a checkpoint in local browser storage. Load it from t
 
 To start facing a porch post with the chainsaw selected, use `play.html?start=beam`. For the masonry and plasterboard tests, open `play.html?start=chimney` or `play.html?start=wall` and choose **Enter site**. Each start has a separate checkpoint. The sandbox starts on the property edge. Old saves keep the original framing IDs. Previously damaged grouped chimney sections, ceiling and insulation may look different because those parts now have independent bodies.
 
-The current controls are demonstrated in `art/handtools.mp4` with a horizontal chainsaw pass, a diagonal reciprocating saw pass and an SDS fracture. The earlier video in `art/materials.mp4` shows four first-person tests. They cover a layered wall, a timber post, an individual brick and a weakened chimney. The last test begins with five bricks already missing from one course.
-
 ## Garden tree and falling objects
 
-Open `play.html?start=tree` and choose **Enter site** for a separate checkpoint facing the garden maple. The tree is optional and does not count toward the house height target. Watch `art/felling.mp4` for a complete pass.
+Open `play.html?start=tree` and choose **Enter site** for a separate checkpoint facing the garden maple. The tree is optional and does not count toward the house height target.
 
 1. Aim at the trunk with the chainsaw selected. At this start the default guide points toward the house. Hold **right mouse** before the first stroke to mirror it toward the fence.
 2. Hold **left mouse** and drag along the bright dashed line. The saw follows the guide as you move. Wait for the release prompt, then let go. Repeat for the second line. The two cuts release a wedge and leave a stump.
@@ -143,7 +154,7 @@ Each contact measures travel into a surface. Glancing contact transfers less wor
 
 ## Implementation
 
-The site uses 13,295 Sculta part instances in 3,719 physical groups with 6,602 support links. The editable structural kit is in assets/kit.sculta. The game also uses assets/interior.glb, crawler.glb, dozer.glb, crane.glb, operator.glb, site.glb and neighbors.glb from their matching Sculta sources. The game layout places repeated sections and furniture in assets/level.json. Three.js shares rigid transforms between glazing, intact solids, damaged solids and exposed edges. The damaged pass reuses the intact vertex buffers. Each new mark uploads the 384-byte block of its piece after initialization. The crawler uses vertex material properties and instanced track shoes. The worker sends only changed poses through reusable buffers and the score tracks changes to the height and mass of active pieces. Joint motion follows a limited kinematic rig, with contact tests for damage and a force-limited grip. Loose parts use rigid body dynamics. Roof seats transfer a share of the load to adjacent caps when their local support fails.
+The site uses 13,295 Sculta part instances in 3,719 physical groups with 6,602 support links. The editable structural kit is in assets/kit.sculta. The game loads the interior, vehicles, operator, arcade props, site and neighbors from GLBs exported from their matching Sculta sources. The game layout places repeated sections and furniture in assets/level.json. Three.js shares rigid transforms between glazing, intact solids, damaged solids and exposed edges. The damaged pass reuses the intact vertex buffers. Each new mark uploads the 384-byte block of its piece after initialization. The crawler uses vertex material properties and instanced track shoes. The worker sends only changed poses through reusable buffers and the score tracks changes to the height and mass of active pieces. Joint motion follows a limited kinematic rig, with contact tests for damage and a force-limited grip. Loose parts use rigid body dynamics. Roof seats transfer a share of the load to adjacent caps when their local support fails.
 
 This build uses authored fracture seams, tuned strengths and simplified box colliders. The machine has simplified traction and hydraulic response. It can push through standing sections. Soft layers and small fragments have reduced collision filtering, and a second pass over loose material can rotate and settle it flat without holding up other pieces. This can produce overlapping rubble. Ground, slab, landscaping, boundary fence and machine remain intact.
 
@@ -155,13 +166,11 @@ The ground shader samples 2048 × 2048 base colors and packed 1024 × 1024 surfa
 
 The 60 street and garden trees use a custom Three.js implementation inspired by [Andrea Gargaro’s octahedral impostor project](https://github.com/agargaro/octahedral-impostor). The baker renders three crown shapes from two glTF sources. Each atlas has a 9 × 9 grid of 256 px square orthographic views, including 32 horizon angles. A vertex shader maps the camera to the upper half of an octahedron and projects into the three neighboring frames. The fragment shader blends by coverage and direction. Each tree uses two triangles and each shape is one instanced draw. Lighting is baked into the views. Some fine branches can soften as angles change. Shrubs and the outermost tree line use simpler cutouts.
 
-A comparative drive in Chromium on an RTX 4060 Ti used Balanced at 1381 × 897, Fast physics and the classic start. Before the street changes it measured 59.1 FPS, 4.39 ms median GPU time and 61 draw calls. After the changes it measured 58.2 FPS, 4.82 ms median GPU time and 66 draw calls. Both drives released 352 pieces. These are single runs on the test computer. M4 Safari performance is unmeasured.
-
 ### Art and lighting
 
 The office projects a Nano Banana illustration onto a Sculta model of the trailer. The build packs the geometry into one mesh. Run `python3 tools/office.py` to regenerate it. The work order photos come from the game. Run `node tools/game/site-photos.cjs` after building `play.html` to recapture them with Chromium and ImageMagick, then rebuild. The office uses Alfa Slab One and Permanent Marker. Their licenses are in `assets/office/`.
 
-Sculta sources include the cab frames, controls, glazing, hands and hand tools in assets/operator.sculta. The livery was generated with Nano Banana via agy. Other generated art includes distant vegetation, paint and instrument textures. The old street facade sheet is retained as source art. All new homes and parked cars use assets/neighbors.sculta.
+Sculta sources include the cab frames, controls, glazing, hands and hand tools in assets/operator.sculta. The livery was generated with Nano Banana via agy. Other generated art includes distant vegetation, paint and instrument textures. All new homes and parked cars use assets/neighbors.sculta.
 
 The game uses [Poly Haven CC0](https://polyhaven.com/license) sources for the [daylight sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), [field reflections](https://polyhaven.com/a/suburban_field_02), [grass](https://polyhaven.com/a/grass_ground), [gravel](https://polyhaven.com/a/gravel_road), [asphalt](https://polyhaven.com/a/asphalt_02), [concrete](https://polyhaven.com/a/brushed_concrete), [wood](https://polyhaven.com/a/weathered_plank_siding), [small tree](https://polyhaven.com/a/tree_small_02) and [island tree](https://polyhaven.com/a/island_tree_02).
 
@@ -169,18 +178,30 @@ The game uses [Poly Haven CC0](https://polyhaven.com/license) sources for the [d
 
 In the GitHub repository, open **Settings → Pages → Build and deployment** and select **GitHub Actions** as the source. The [Pages workflow](.github/workflows/pages.yml) runs on pushes to `main`. You can also run it manually from the Actions tab on `main`.
 
-The workflow installs the locked dependencies with Node 24, runs the career tests and builds the game from the included assets. It runs `node tools/game/build.mjs --pages` and publishes the generated `_site` directory. The office loads first. Signing a work order loads the site runtime, GLBs and textures. Relative asset URLs work at both a repository path and a domain root. The deployment summary links to the playable site. Only the web build is deployed. Browser saves are local to the site where you play.
+The workflow installs the locked dependencies with Node 24, runs the collision, career and arcade tests and builds the game from the included assets. It runs `node tools/game/build.mjs --pages` and publishes the generated `_site` directory. The office loads first. Signing a work order loads the site runtime, GLBs and textures. Relative asset URLs work at both a repository path and a domain root. The deployment summary links to the playable site. Only the web build is deployed. Browser saves are local to the site where you play.
 
 ## Rebuild and test the game
 
-Use Node 24 with the dependencies in `tools`. Sculta is needed to regenerate the asset kit. ImageMagick provides convert for texture generation. The HTML bundler can use the included GLBs, level data and WebP files in assets/web directly. Run these from the project root.
+The standard build uses Node.js 24 and the included models and textures. Run these commands from the project root to create `play.html` and test the game.
 
 ```sh
 npm ci --prefix tools
-python3 tools/model.py rig lot
+npm run build --prefix tools
+npm test --prefix tools
+```
+
+### Optional asset regeneration
+
+The following commands require Sculta for models and ImageMagick for textures. The Poly Haven downloads go into the ignored `assets/surfaces/` directory and a temporary tree directory. The game uses the authored WebP textures directly. To replace canopy, garden, paint, panels or livery art, place a matching PNG in `assets/` before running `textures.mjs`.
+
+```sh
+python3 tools/model.py rig site
+python3 tools/office.py
 python3 tools/interior.py
 python3 tools/kit.py
 python3 tools/fleet.py
+python3 tools/arcade.py
+node tools/game/plumes.mjs
 python3 tools/cockpit.py
 python3 tools/neighbors.py
 # Optional source downloads and offline atlas regeneration
@@ -191,9 +212,15 @@ node tools/game/forest-bake.cjs
 node tools/game/textures.mjs
 node tools/game/layout.mjs
 node tools/game/build.mjs
+```
+
+### Additional checks
+
+Run these after building the standalone page. Browser checks use Chromium.
+
+```sh
 node tools/game/play.mjs
-node tools/game/contact-test.mjs
-node tools/game/career-test.mjs
+node tools/game/powers-check.cjs
 node tools/game/career-check.cjs
 FAST=1 VEHICLE=excavator CONTRACT=bungalow node tools/game/drive-test.mjs
 for site in house office tower; do

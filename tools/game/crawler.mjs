@@ -19,12 +19,18 @@ export function crawler(scene,model,dozer,crane,only,paint){
     vec2 metalUV=coat.xy+coat.z*vec2(.83,.33);
     float paintTone=texture2D(surfaceMap,metalUV*.73).r;
     float speck=texture2D(surfaceMap,metalUV*1.41).r;
-    diffuseColor.rgb*=clamp((paintTone-.4)*2.65+1.,.48,1.46);
+    float grain=texture2D(surfaceMap,metalUV*vec2(.7,5.3)).g;
+    float oxide=smoothstep(.38,.72,speck*.62+grain*.38);
+    float fleck=smoothstep(.5,.68,grain+.42*(speck-.36));
+    diffuseColor.rgb*=clamp((paintTone-.4)*3.45+1.,.4,1.54);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.087,.063,.048),oxide*.48);
+    diffuseColor.rgb+=vec3(.28,.23,.18)*fleck*(.28+properties.x);
+    diffuseColor.rgb*=.76+.24*smoothstep(.6,1.74,coat.y);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.42,.29),smoothstep(.52,.78,paintTone)*.69);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.135,.088,.052),(.045+.27*(1.-smoothstep(.08,.71,coat.y)))*speck);
    `)
-   .replace('#include <metalnessmap_fragment>','float metalnessFactor=properties.x;')
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(properties.y+.95*(speck-.34),.18,.96);')
+   .replace('#include <metalnessmap_fragment>','float metalnessFactor=clamp(properties.x*1.34+fleck*.19,0.,.85);')
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(properties.y+.83*(speck-.41)-fleck*.23,.18,.96);')
  }
  function painted(m){
   const g=m.geometry.clone().applyMatrix4(m.matrixWorld)

@@ -50,6 +50,17 @@ export function handTools(holder,wrist,assets){
  return (p,t,sway,bob,alpha)=>{
   const m=p.motor
   links.visible=p.tool===2
+  const remote=p.tool>=4
+  arms[0].hand.visible=arms[0].fore.visible=arms[0].upper.visible=!remote
+  if(remote){
+   const kick=Math.sin((p.cast||0)*Math.PI)
+   wrist.position.set(.242+sway,-.261+bob-.022*kick,-.51+.044*kick)
+   wrist.rotation.set(-.26-.13*kick,-.32,-.095+.034*kick,'YXZ')
+   arms[1].hand.position.set(0,-.017,0)
+   arms[1].hand.rotation.set(0,1.37,0)
+   sleeve(arms[1],wrist,.12)
+   return
+  }
   if(p.tool===3){
    const f=curve(m.feed,0,1),strike=m.phase===0?1:m.phase===1?-.5:-.25
    const pulse=strike*m.load,depth=mix(1.07,m.extension,f)

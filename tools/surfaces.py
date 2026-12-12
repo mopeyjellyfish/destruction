@@ -22,8 +22,9 @@ if '--trees' in sys.argv:
   jobs.append((root/'source.gltf',entry))
   jobs.extend((root/f,info) for f,info in entry['include'].items())
 else:
- sky=json.loads(fetch('https://api.polyhaven.com/files/kloofendal_48d_partly_cloudy_puresky'))
- jobs.append((Path('assets/surfaces/daylight.jpg'),sky['tonemapped']))
+ for name,asset in [('daylight','kloofendal_48d_partly_cloudy_puresky'),('suburban_field_02','suburban_field_02')]:
+  sky=json.loads(fetch('https://api.polyhaven.com/files/'+asset))
+  jobs.append((Path('assets/surfaces')/(name+'.jpg'),sky['tonemapped']))
  for n in ['grass_ground','gravel_road','asphalt_02','brushed_concrete','weathered_plank_siding']:
   entry=json.loads(fetch('https://api.polyhaven.com/files/'+n))
   for key,res in [('Diffuse','2k'),('nor_gl','1k'),('Rough','1k')]:

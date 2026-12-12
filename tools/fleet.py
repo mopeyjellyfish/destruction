@@ -92,6 +92,24 @@ for s in [-1,1]:
  box('steel',(.164,s*2.505,.163),(.444,.229,.224),.019)
  cy('steel',(-.491,s*1.738,.69),.206,.398,'y')
  cy('edge',(-.491,s*1.738,.69),.111,.41,'y')
+# Segmented edge plates, outer skid guards and bolt heads.
+bar('steel',0,(.023,1.986),(.085,1.991),5.001,.081)
+bar('edge',0,(.244,.055),(.301,.017),5.136,.035)
+for i in range(5):
+ y=(i-2)*1.013
+ bar('steel',y,(.313,.087),(.086,.316),1.007,.041)
+ for j in range(-2,3):
+  cy('edge',(.222,y+.185*j,.201),.036,.052,'x',12)
+  cy('dark',(.249,y+.185*j,.201),.022,.02,'x',6)
+for sign in [-1,1]:
+ y=sign*2.58
+ side('steel',y,.027,[(-.159,.12),(.35,.09),(.293,.737),(.107,.749)])
+ bar('edge',y,(.328,.119),(.255,1.377),.039,.059)
+ for j in range(4):
+  cy('iron',(.19,y,.264+j*.126),.053,.059,'y',12)
+  cy('edge',(.19,y,.264+j*.126),.032,.071,'y',6)
+ for i in range(7):
+  box('iron',(-.522,sign*(.26+i*.308),1.676),(.069,.063,.057),.009)
 save('dozer')
 # Lattice derrick on the excavator's tracked undercarriage.
 group('house')
@@ -132,4 +150,19 @@ cy('steel',(0,0,0),.409,.043,'z',36)
 cy('black',(0,0,.391),.135,.176,'z')
 cy('safety',(0,0,.481),.129,.07,'z')
 cy('edge',(0,0,.57),.065,.14,'z')
+# Raised casting seams, inset bosses and swivel collar.
+for sign in (-1,1):
+ cy('steel',(0,0,sign*.264),.315,.022,'z',48)
+ cy('dark',(0,0,sign*.279),.303,.011,'z',48)
+ for i in range(12):
+  a=pi*i/6
+  cy('iron',(.287*cos(a),.287*sin(a),sign*.283),.02,.019,'z',6)
+cy('black',(0,0,.366),.198,.05,'z',24)
+cy('edge',(0,0,.407),.151,.022,'z',24)
+for i in range(3):
+ cy('steel',(0,0,.548+i*.032),.076,.021,'z',16)
+for s in (-1,1):
+ box('steel',(0,s*.068,.652),(.076,.029,.163),.014)
+cy('dark',(0,0,.697),.047,.208,'y')
+cy('edge',(0,0,.697),.034,.232,'y',8)
 save('crane')

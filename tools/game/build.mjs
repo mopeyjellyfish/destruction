@@ -16,8 +16,8 @@ function asset(file){
 const read=f=>fs.readFileSync(f,'utf8'),base=f=>fs.readFileSync(f).toString('base64')
 const bundle=async file=>(await build({entryPoints:['tools/game/'+file+'.mjs'],bundle:true,write:false,minify:true,legalComments:'none'})).outputFiles[0].text
 const worker=await bundle('worker')
-const models=['site','crawler','kit','interior','dozer','crane','operator','neighbors'].map(n=>asset('assets/'+n+'.glb'))
-const textures=['suburban_field_02','grass_ground','gravel_road','asphalt_02','brushed_concrete','weathered_plank_siding','canopy','garden','paint','panels','livery','tree_small_02','island_tree_02','grove','daylight','maple_bark','maple_leaves']
+const models=['site','crawler','kit','interior','dozer','crane','operator','neighbors','arcade'].map(n=>asset('assets/'+n+'.glb'))
+const textures=['suburban_field_02','grass_ground','gravel_road','asphalt_02','brushed_concrete','weathered_plank_siding','canopy','garden','paint','panels','livery','tree_small_02','island_tree_02','grove','daylight','maple_bark','maple_leaves','plumes']
 const scenery=Object.fromEntries([...textures,...textures.slice(1,5).map(k=>k+'_detail')].map(f=>[f,asset('assets/web/'+f+'.webp')]))
 const fonts=['barlow-condensed','ibm-plex-mono','dm-sans'].map((n,i)=>'tools/node_modules/@fontsource'+(i===2?'-variable':'')+'/'+n)
 const font=(i,n)=>'data:font/woff2;base64,'+base(fonts[i]+'/files/'+n+'.woff2')

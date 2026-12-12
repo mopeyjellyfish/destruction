@@ -126,6 +126,7 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 #loadout{background:linear-gradient(120deg,#111b1aef,#0c1918e0);padding:18px;border:1px solid #fff3;border-radius:7px}
 #pickers{display:flex;flex-wrap:wrap;gap:6px;margin:13px 0 11px}
 #pickers button{flex-direction:column;align-items:start;color:#fff9e8;gap:7px;font-size:14px;background:#ffffff13;min-width:90px;padding:12px 10px}
+#pickers:has(button:nth-child(5):not([hidden])){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #pickers button:hover{background:#ffffff29}
 #pickers button[aria-pressed=true]{background:var(--amber);color:#111b1a}
 #toolNote{font-size:14px;color:#dce6e5}
@@ -156,7 +157,7 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 </section>
 <section id="menu" class="screen" hidden><div class="sheet"><div class="tag" id="saved">Operator guide</div><h2 id="pauseTitle">Controls</h2>
 <div id="switcher"></div><p id="lesson"></p><div class="guide" id="guide"></div>
-<div class="small faded" style="margin-bottom:14px">G · Toggle frame rate and physics timing</div><div class="options"><label>Sensitivity <input type="range" id="gain" min="20" max="190" value="84"></label><label><input type="checkbox" id="invert"> Invert Y</label>
+<div class="small faded" style="margin-bottom:14px">H · Hide HUD and hands &nbsp; / &nbsp; G · Frame rate and physics timing</div><div class="options"><label>Sensitivity <input type="range" id="gain" min="20" max="190" value="84"></label><label><input type="checkbox" id="invert"> Invert Y</label>
 <select id="quality" aria-label="Graphics quality"><option value="auto">Auto · 60 FPS</option><option value="performance">Performance</option><option value="balanced">Balanced</option><option value="high">High</option></select>
 <button class="icon sound"></button><button class="icon full">⛶</button></div>
 <div class="btns"><button class="primary" id="resume">Back</button><button id="restart">Restart job</button><button id="pauseDesk">Job board</button></div>

@@ -10,7 +10,9 @@ const icons=[
  'M7 20h22l7-6h25l7 6v25H56V31H43v13h-6V30l-9-5H7L0 23zm48-2v8h8v-8z'
 ]
 function icon(i){
- if(i>=4)return $('choices').children[i-4].querySelector('svg').outerHTML
+ if(i===4)return '<svg viewBox="0 0 72 56"><circle cx="34" cy="28" r="23"/><path fill="#f4dfba" d="M6 26h56v5H6zM20 7l8-3 4 20h-3zM40 32h4l5 15-7 4z"/></svg>'
+ if(i===5)return '<svg viewBox="0 0 72 56"><path d="M8 12 32 2l25 10-25 10zM8 16l22 9v29L8 43zM34 25l23-9v27L34 54z"/></svg>'
+ if(i>=6)return $('choices').children[i-6].querySelector('svg').outerHTML
  return '<svg viewBox="-2 0 75 55" aria-hidden="true"><path fill-rule="evenodd" d="'+icons[i]+'"/></svg>'
 }
 const image=file=>file.startsWith('./')?file:'data:image/webp;base64,'+file
@@ -215,7 +217,7 @@ export function select(params,launch){
     b.disabled=own||short>0;b.dataset.item=s.id
     const fit=required.includes(s.id)
     b.classList.toggle('recommended',fit)
-    b.innerHTML=icon(i)+'<div><small class="micro">'+(fit?'For '+job.name:s.key?'Hand tool  /  '+s.key:'Heavy equipment')+'</small><strong>'+s.name+'</strong><span>'+s.note+'</span></div><b>'+(own?'✓ Owned':short>0?money(s.price):'Buy · '+money(s.price))+'</b>'
+    b.innerHTML=icon(i)+'<div><small class="micro">'+(fit?'For '+job.name:s.key?(s.key>=5?'Arcade  /  ':'Hand tool  /  ')+s.key:'Heavy equipment')+'</small><strong>'+s.name+'</strong><span>'+s.note+'</span></div><b>'+(own?'✓ Owned':short>0?money(s.price):'Buy · '+money(s.price))+'</b>'
     b.onclick=()=>{
      state=load()
      if(buy(state,s.id)&&persist())notify(s.name+' purchased · Available on site')

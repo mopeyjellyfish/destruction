@@ -73,14 +73,14 @@
 #board #accept:disabled{background:#d5c8af;cursor:default}
 #board #accept:hover:enabled{background:#ffe199;color:#171108}
 #board #accept kbd{color:#281700;border-color:currentColor;background:none;font: .72em Mono}
-.ledger{font-size:.86em;position:absolute;top:50%;left:50%;width:calc(66 * var(--u));transform:translate(-50%,-50%) rotate(-1deg);padding:1.55em 2.2em 1.8em}
+.ledger{font-size:min(.82em,1.43vh);position:absolute;top:50%;left:50%;width:calc(66 * var(--u));transform:translate(-50%,-50%) rotate(-1deg);padding:1.55em 2.2em 1.8em}
 .ledger .printHead{font-size:1.6em;padding-bottom:.45em;border-bottom:.13em solid currentColor}
-#board #inventory button{display:flex;align-items:center;color:#362919;gap:1.3em;width:100%;padding:.43em 0;border-bottom:1px solid #73624163;border-radius:0;text-align:left}
+#board #inventory button{display:flex;align-items:center;color:#362919;gap:1.3em;width:100%;padding:.28em 0;border-bottom:1px solid #73624163;border-radius:0;text-align:left}
 #board #inventory button:hover:not(:disabled),#board #inventory button.recommended{background:#e8a62742;color:#27190c}
 #inventory button:disabled{cursor:default}
 #inventory svg{width:4em;height:3em;fill:#4c3d2e;flex:none}
 #inventory small{font:.68em Mono;letter-spacing:.04em}
-#inventory strong{font:1.47em Title;display:block}
+#inventory strong{font:1.35em Title;display:block}
 #inventory span{font:.91em Sans}
 #inventory b{margin-left:auto;white-space:nowrap;font:1em Mono;text-transform:uppercase}
 #inventory button:not(:disabled) b{background:#eab03e;padding:.4em}
@@ -133,7 +133,7 @@ body{--office:url(TRAILER_IMAGE)}
  #lobby #free{left:29%!important}
  #lobby #career{left:68%!important}
  #lobby .windowSign{left:23%!important;top:14%!important;font-size:5vw}
- #board .ledger{width:77vw;font-size:1.24vw}
+ #board .ledger{width:77vw;font-size:min(1.24vw,1.42vh)}
  .receiver{width:52vw;font-size:1.55vw}
  #brief{font-size:1.36vw;width:88vw;height:42vw}
  .officeTop,.officeBottom{left:3%;right:3%}
@@ -162,8 +162,8 @@ body{--office:url(TRAILER_IMAGE)}
  .order .pencil{font-size:1.15em}
  #jobs{font-size:3.12vw;gap:.25em;bottom:12%}
  #board #jobs button{padding:.62em .3em}
- #board .ledger{width:90vw;font-size:min(2.78vw,1.8vh);padding:1.65em}
- #board #inventory button{padding:.82em 0;gap:.61em}
+ #board .ledger{width:90vw;font-size:min(2.78vw,1.4vh);padding:1.65em}
+ #board #inventory button{padding:.52em 0;gap:.61em}
  #board #inventory span{display:none}
  #board #inventory b{font-size:.9em}
  #inventory svg{width:3.4em}

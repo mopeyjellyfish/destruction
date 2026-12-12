@@ -1,6 +1,11 @@
 node_modules/
 .playwright-cli/
-LOWLINE-source.zip
+/LOWLINE-source.zip
+/play.html
+/art/*.mp4
+/assets/surfaces/
+/assets/*.jpg
+/assets/*.png
 __pycache__/
 _site/
 .env

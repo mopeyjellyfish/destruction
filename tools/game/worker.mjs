@@ -116,7 +116,7 @@ self.onmessage=async({data:d})=>{
    }
    break
   case 'tool':
-   if(job.site&&d.id>=0&&d.id<=3){job.site.choose(d.id);send()}
+   if(job.site&&d.id>=0&&d.id<=5){job.site.choose(d.id);send()}
    break
   case 'vehicle':
    if(!fleet.includes(d.vehicle)||job.m.vehicle===d.vehicle)break

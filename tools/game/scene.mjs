@@ -1,8 +1,11 @@
+import {extraPieces} from './section.mjs'
 import {cutGuide} from './guide.mjs'
 import {gardenTree} from './garden.mjs'
 import {fov as perspective} from './scale.mjs'
 import {house} from './house.mjs'
 import {tiers,adaptive} from './quality.mjs'
+import {bursts} from './burst.mjs'
+import {preferences} from './preferences.mjs'
 import {lighting} from './lighting.mjs'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -45,10 +48,15 @@ function noiseMap(){
  map.needsUpdate=true
  return map
 }
-function surface(survey,grain,maps,glass=false,building=false){
+function surface(survey,grain,maps,glass=false,building=false,soot){
  const mat=glass?new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.46,roughness:.11,metalness:.32,envMapIntensity:2.1,side:T.DoubleSide,depthWrite:false}):new T.MeshLambertMaterial({vertexColors:true})
  mat.customProgramCacheKey=()=>building?'house':'lot'
  mat.onBeforeCompile=s=>{
+  if(building){
+   s.uniforms.burns={value:soot}
+   s.vertexShader='uniform highp sampler2D burns; flat varying vec4 burn;\n'+s.vertexShader
+   s.fragmentShader='flat varying vec4 burn;\n'+s.fragmentShader
+  }
   s.uniforms.mapleBark={value:maps.maple_bark}
   s.uniforms.weathered_plank_siding={value:maps.weathered_plank_siding}
   s.uniforms.survey=survey;s.uniforms.grainMap={value:grain}
@@ -60,6 +68,7 @@ function surface(survey,grain,maps,glass=false,building=false){
      wp=(instanceMatrix*vec4(wp,1.)).xyz;
     #endif
     mark=${building?'place.w':'0.'};
+    ${building?'burn=texelFetch(burns,ivec2(int(piece)%256,int(piece)/256),0);':''}
 
    `)
   s.fragmentShader=`
@@ -81,11 +90,23 @@ function surface(survey,grain,maps,glass=false,building=false){
     vec2 board=vec2(lp.x+lp.z,lp.y);
     diffuseColor.rgb*=.47+texture2D(weathered_plank_siding,board.yx*.5).r*5.9+noise(board*vec2(94.,4.))*.14;
    }
-   else if(f>4.5&&f<5.5)diffuseColor.rgb*=.68+.37*noise(local*6.)+.36*noise(local*92.);
+   else if(f>4.5&&f<5.5){
+    vec2 sh=vec2(lp.x+lp.z,lp.y*1.27+lp.z*.54);
+    float course=floor(sh.y*5.8);
+    float granules=noise(sh*217.);
+    float tab=noise(vec2(floor(sh.x*3.1+course*.47),course));
+    float edge=1.-smoothstep(.02,.09+fwidth(sh.y)*6.,fract(sh.y*5.8));
+    diffuseColor.rgb*=(.51+.52*tab+.35*granules+.21*noise(local*6.))*(1.-.32*edge);
+   }
    else if(f>5.5&&f<6.5){
     float stripe=fract(wp.y*6.);
+    vec2 siding=vec2(lp.x+lp.z,lp.y);
+    float streak=noise(siding*vec2(6.,154.));
+    float soot=noise(siding*vec2(4.,.64));
+    diffuseColor.rgb*=.81+.20*streak+.14*soot;
+    diffuseColor.rgb*=.69+.31*smoothstep(.24,.82,wp.y);
     float lip=1.-smoothstep(.015,.04+fwidth(wp.y)*6.,stripe);
-    diffuseColor.rgb*=(.94+.12*noise(local*vec2(6.,92.)))*(1.-.26*lip);
+    diffuseColor.rgb*=(.94+.12*noise(local*vec2(6.,92.)))*(1.-.35*lip);
    }
    else if(f>17.5){
     float theta=atan(lp.z,lp.x);
@@ -144,6 +165,11 @@ function surface(survey,grain,maps,glass=false,building=false){
    }
    else diffuseColor.rgb*=.958+.084*noise(local*81.);
    diffuseColor.rgb*=.76+.24*smoothstep(.02,.37,wp.y);
+   ${building?`if(burn.w>0.){
+    float mottling=.28*noise(local*4.3)+.12*noise(local*24.)+.08*noise(local*161.);
+    float ash=1.-smoothstep(.28,1.08,length(lp-burn.xyz)/burn.w+.24-mottling);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.017,.011,.008)+diffuseColor.rgb*.092,ash*.93);
+   }`:''}
   `).replace('#include <opaque_fragment>',`
     if(survey>0.5&&mark>0.5&&wp.y>1.104){
       outgoingLight=mix(outgoingLight,vec3(1.,.184,.012),.38+.54*step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/10.)));
@@ -159,16 +185,16 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  r.shadowMap.autoUpdate=false;r.shadowMap.type=T.BasicShadowMap
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.18
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.055,210)
- const [[lot,model,kit,room,dozer,crane,operator,neighbors],maps]=await Promise.all([Promise.all(files.map(load)),landscape(scene,scenery)])
+ const [[lot,model,kit,room,dozer,crane,operator,neighbors,arcade],maps]=await Promise.all([Promise.all(files.map(load)),landscape(scene,scenery)])
  const survey={value:0},grain=noiseMap(),mat=surface(survey,grain,maps)
  const drawScene=lighting(r,camera)
- scene.fog=new T.FogExp2(0xc3d3dd,.0105)
- const sun=new T.DirectionalLight(0xffebc6,3.32)
- sun.position.set(-3.7,19,-9.6);sun.target.position.set(7,0,1.5);sun.castShadow=true
+ scene.fog=new T.FogExp2(0xeadcca,.0105)
+ const sun=new T.DirectionalLight(0xffdbab,3.72)
+ sun.position.set(-4.6,13.4,-12.1);sun.target.position.set(7,0,1.5);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-18,right:18,bottom:-16,top:16,near:.5,far:56})
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.014;sun.shadow.bias=-.00023;sun.shadow.radius=2.1
- const rim=new T.DirectionalLight(0xd3edff,.47);rim.position.set(2,5,7)
- scene.add(sun,sun.target,rim,new T.HemisphereLight(0xd8ecff,0xc6ab84,1.37))
+ const rim=new T.DirectionalLight(0xc8dfff,.36);rim.position.set(2,5,7)
+ scene.add(sun,sun.target,rim,new T.HemisphereLight(0xc3daff,0xc4a286,1.21))
  lot.updateMatrixWorld(true)
  const suburb=new T.Mesh(street(scene,neighbors,maps.plan,bake,maps),mat)
  suburb.receiveShadow=true;suburb.renderOrder=1;scene.add(suburb)
@@ -176,9 +202,14 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  lotMesh.receiveShadow=lotMesh.castShadow=true;lotMesh.renderOrder=2;scene.add(lotMesh)
  const models=catalog(kit,room)
  const grass=lawnDetail(scene,rng)
- const equip=equipment(scene,camera,r,[model,dozer,crane,operator],bake,maps,grain)
- const building=house(scene,level,models,bake,(glass,part)=>surface(survey,grain,maps,glass,part))
+ const equip=equipment(scene,camera,r,[model,dozer,crane,operator,arcade],bake,maps,grain)
+ const rows=Math.ceil((level.nodes.length+extraPieces)/256)
+ const marks=new Float32Array(256*rows*4)
+ const soot=new T.DataTexture(marks,256,rows,T.RGBAFormat,T.FloatType)
+ soot.needsUpdate=true
+ const building=house(scene,level,models,bake,(glass,part)=>surface(survey,grain,maps,glass,part,soot))
  const tactical=gpu?.(building,canvas,level)
+ const blast=bursts(scene,maps.plumes,rng,preferences().motion)
  const guide=cutGuide()
  const updateTree=gardenTree(scene,level,models,bake,mat,maps,building)
  const box=new T.Box3(v(6,1.104,-5.85),v(17,1.104,9.8))
@@ -217,7 +248,15 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  splinters.frustumCulled=false;scene.add(splinters)
  const chips=Array.from({length:splinters.count},()=>({p:v(),vel:v(),t:2,color:new T.Color(),size:v()}))
  let ci=0,mi=0
- function apply({m,data,fx,full,site}){
+ function apply({m,data,fx,full,site,tick}){
+  if(full||site?.soot?.length){
+   if(full)marks.fill(0)
+   for(const [i,a] of site?.soot||[])marks.set(a.slice(0,4),i*4)
+   soot.needsUpdate=true
+  }
+  equip.tokens(site?.tokens,tick)
+  if(full)blast.clear()
+  for(const [kind,x,y,z,power] of fx)if(kind==='burst')blast.erupt(x,y,z,power,tier.shadow===0)
   building.cut(site?.changes,full,site?.splits)
   if(full){
    scan(!!survey.value)
@@ -226,6 +265,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   building.apply(data,full)
   if(full||data.length||site?.changes?.length)shadowDirty=true
   for(const [kind,x,y,z,power,mode,dx=0,dy=0,dz=0] of fx.slice(0,7)){
+   if(kind==='burst')continue
    const fiber=kind==='fiber'||kind==='batt',chalk=kind==='chalk'||kind==='gypsum'||kind==='mortar',glass=kind==='glass',stone=kind==='stone'||kind==='brick'||kind==='tile'||kind==='ceramic'
    const metal=kind==='metal'||kind==='hardware'||kind==='appliance'
    const color=chalk?0xf1e8d9:glass?0xaad5e5:metal?0x86898b:stone?kind==='brick'||kind==='stone'?0xa35a43:0xe6dfd2:fiber?0xffb4a2:0xe6b779
@@ -259,7 +299,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   r.setDrawingBufferSize(innerWidth,innerHeight,ratio)
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
   grass.count=tier.grass;grass.visible=!!tier.grass
-  scene.fog.density=name==='high'?.0075:.0086;maps.detail(name==='performance')
+  scene.fog.density=name==='high'?.0106:.0115;maps.detail(name==='performance')
   if(sun.shadow.mapSize.x!==tier.shadow){
    sun.shadow.map?.dispose()
    sun.shadow.map=null
@@ -347,7 +387,9 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   camera.lookAt(focus)
   const now=performance.now()
   if(fp)equip.first(m,p,view,now,alpha)
-  guide(fp&&p.foot?p.guide:null,camera)
+  const flash=blast.draw(camera,dt,view.survey)
+  equip.flash(flash)
+  guide(fp&&!view.clean&&p.foot?p.guide:null,camera)
   if(tier.shadow&&shadowDirty&&now-lastShadow>=(quality==='high'?0:31)){
    r.shadowMap.needsUpdate=true;lastShadow=now;shadowDirty=false
   }

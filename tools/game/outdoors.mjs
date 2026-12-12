@@ -7,7 +7,7 @@ export async function landscape(scene,files){
  const maps={},plan=blockPlan()
  await Promise.all(Object.entries(files).map(async ([id,file])=>{
   const map=maps[id]=await loader.loadAsync(file.startsWith('./')?file:'data:image/webp;base64,'+file)
-  map.colorSpace=id.endsWith('_detail')?T.NoColorSpace:T.SRGBColorSpace
+  map.colorSpace=id.endsWith('_detail')||id==='plumes'?T.NoColorSpace:T.SRGBColorSpace
   if(/^(grass_ground|gravel_road|asphalt_02|brushed_concrete|weathered_plank_siding)/.test(id)){
    map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=id.endsWith('_detail')?2:4
   }

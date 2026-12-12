@@ -20,6 +20,29 @@ export class Sound {
   air.buffer=this.noise;air.loop=true;air.start();f.type='bandpass';f.frequency.value=670
   this.air=c.createGain();this.air.gain.value=0;air.connect(f);f.connect(this.air);this.air.connect(this.bus)
  }
+ burst(e,p){
+  const c=this.ctx,t=c.currentTime
+  const distance=p?.foot?Math.hypot(p.x-e[1],p.y-e[2],p.z-e[3]):8
+  const amount=(e[4]===2?1:.72)*Math.min(1,13/Math.max(1,distance))
+  const bus=c.createGain()
+  bus.gain.value=amount;bus.connect(this.bus)
+  // A fast pressure thump, a torn noise transient and two dark yard echoes.
+  const bass=c.createOscillator(),env=c.createGain()
+  bass.frequency.setValueAtTime(123,t);bass.frequency.exponentialRampToValueAtTime(33,t+.24)
+  env.gain.setValueAtTime(.001,t);env.gain.linearRampToValueAtTime(.96,t+.009)
+  env.gain.exponentialRampToValueAtTime(.001,t+.81)
+  bass.connect(env);env.connect(bus);bass.start();bass.stop(t+.82)
+  for(const [delay,hz,duration,gain] of [[0,8100,.22,.85],[.018,1100,1.35,2],[.14,580,1.68,1.08],[.34,380,1.86,.66]]){
+   const start=t+delay,src=c.createBufferSource(),filter=c.createBiquadFilter(),amp=c.createGain()
+   src.buffer=this.noise;src.loop=true
+   filter.type='lowpass';filter.frequency.setValueAtTime(hz,start)
+   filter.frequency.exponentialRampToValueAtTime(96,start+duration*.71)
+   amp.gain.setValueAtTime(.001,start);amp.gain.linearRampToValueAtTime(gain,start+.004+delay*.21)
+   amp.gain.exponentialRampToValueAtTime(.001,start+duration)
+   src.connect(filter);filter.connect(amp);amp.connect(bus)
+   src.start(start,Math.random()*.86);src.stop(start+duration+.01)
+  }
+ }
  stop(){this.ctx?.suspend()}
  update(m,fx,p){
   if(!this.enabled||!this.ctx)return
@@ -59,7 +82,8 @@ export class Sound {
    this.wind=true
   }
   if(!foot||p.swing<10||p.motor.age>=0)this.wind=false
-  if(!fx.length||t-this.last<.043)return
+  for(const e of fx)if(e[0]==='burst')this.burst(e,p)
+  if(!fx.length||t-this.last<.043||fx[0][0]==='burst')return
   this.last=t
   const kind=fx.some(e=>e[5]==='chip')?'breaker':fx.some(e=>e[0]==='hardware')?'hardware':fx[0][0]
   const glass=kind==='glass',rock=kind==='brick'||kind==='stone'

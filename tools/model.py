@@ -1,10 +1,7 @@
 """Author game models as plain Sculta-Pipe programs, then invoke Sculta's strict GLB exporter."""
 from math import *
-from random import Random
 from pathlib import Path
 import subprocess,sys
-rng=Random(78)
-r=rng.uniform
 palette=dict(enamel='FFA609',accent='FFBF21',dark='242C32',rubber='13191D',steel='485058',edge='889193',chrome='D6E1E2',glass='213F4F',lamp='FFFADE',red='DD4221',alloy='AEB7AC',siding='87AAA5',trim='F3EDCF',door='C34320',shingle='41454A',roof='34383D',pine='D79954',wood='E8BC82',board='E1D6B6',brick='964D32',slab='A79F89',grass='889045',green='415524',leaf='6A7933',bark='483629',gravel='A48664',earth='886544',asphalt='595853',white='FFFFFF',dust='CEAA7D')
 parts=[]
 group='tracks'
@@ -138,21 +135,46 @@ if 'rig' in sys.argv:
  for y in [-.48,-.24,0,.24,.48]:
   side('edge',y,.128,[(5.791,1.074),(5.758,.878),(5.167,.831),(5.315,.94)])
   bar('dark',y,(6.056,.96),(6.714,1.033),.111,.075)
+ # Replaceable side cutters, reinforcing ribs, polished edges and heel plates.
+ for s in [-1,1]:
+  y=.608*s
+  side('dark',y,.036,[(5.601,.907),(5.951,.958),(6.026,1.438),(5.757,1.873)])
+  bar('edge',y,(5.584,.935),(5.731,2.137),.063,.044)
+  for x,z in [(5.775,1.074),(5.832,1.286),(5.851,1.482)]:
+   cy('steel',(x,s*.636,z),.054,.022)
+   cy('edge',(x,s*.652,z),.037,.022,'y',6)
+  for a,b in zip(profile[1:-1],profile[2:]):
+   bar('dark',y,a,b,.041,.076)
+  bar('edge',s*.54,(5.67,1.017),(6.645,1.13),.033,.02)
+  bar('steel',s*.552,(5.718,1.98),(6.54,1.29),.037,.072)
+  for j in range(4):
+   cy('dark',(6.178+j*.13,s*.633,1.199+j*.013),.041,.026,'y',12)
+   cy('alloy',(6.178+j*.13,s*.648,1.199+j*.013),.022,.018,'y',6)
+ for y in [-.48,-.24,0,.24,.48]:
+  bar('dark',y,(5.417,.957),(5.8,1.031),.167,.075)
+  bar('alloy',y,(5.188,.844),(5.359,.948),.133,.024)
+  cy('steel',(5.659,y,1.058),.05,.035,'z',12)
+  cy('edge',(5.659,y,1.082),.034,.02,'z',6)
+  bar('steel',y,(6.58,1.1),(6.892,1.336),.065,.079)
+  bar('steel',y,(6.892,1.336),(6.969,1.635),.065,.078)
+ group='thumb'
+ for y in [-.36,-.12,.12,.36]:
+  side('steel',y,.084,[tip,(4.334,1.986),(4.473,2.1),(4.61,1.943)])
+  bar('edge',y,tip,(4.334,1.986),.093,.025)
+  bar('accent',y,(4.463,2.085),(4.819,2.373),.092,.041)
+  bar('accent',y,(4.819,2.373),(5.151,2.544),.092,.04)
+  for x,z in [(4.571,2.035),(4.825,2.202),(5.43,2.4)]:
+   cy('steel',(x,y,z),.043,.089)
+   cy('edge',(x,y,z),.025,.099,'y',6)
+ for z,x in [(2.23,4.898),(2.425,5.513)]:
+  cy('dark',(x,0,z),.053,.756)
+  cy('steel',(x,0,z),.042,.836)
  save('crawler')
-# Site dimensions and survey stakes in metres.
-if 'lot' in sys.argv:
+# Only the slab, fences and survey stakes belong to the fixed site mesh.
+# The landscape renderer supplies the roads, lawn and vegetation.
+if 'site' in sys.argv:
  group='lot'
- box('grass',(5,0,-.113),(280,280,.21))
- box('gravel',(-.18,0,-.065),(17.2,8,.13))
  box('slab',(11.95,-1.8,.096),(8.55,14.55,.216))
- box('asphalt',(-10,0,-.048),(6,195,.1))
- for y in [-5.6,6]:
-  for i in range(7):box('slab',(7.03-i*.978,y,.021),(.974,1.177,.065),.015)
- for i in range(146):
-  x,y=r(-7,7.5),r(-4.54,4.54)
-  box('earth' if i%2 else 'slab',(x,y,.008),(r(.022,.104),r(.03,.152),r(.01,.049)),0,(r(-18,18),0,r(0,180)))
- for y in [1.13,-1.13]:
-  for i in range(26):box('earth',(-6.79+i*.19,y,.007),(.048,.711,.012))
  for i in range(57):
   y=-14+i*.485
   box('pine',(21,y,.905),(.12,.456,1.8))
@@ -160,26 +182,8 @@ if 'lot' in sys.argv:
   for i in range(57):box('pine',(-6+i*.48,y,.857),(.465,.1,1.72))
   for i in range(13):box('wood',(-6+i*2.2,y-copysign(.081,y),.89),(.143,.14,1.804))
   for h in [.31,1.37]:box('wood',(7.48,y-copysign(.07,y),h),(27.42,.087,.105))
- group='trees'
- # repeated branch clusters
- for i in range(47):
-  x,y=(r(-15,36),(-1 if i%2 else 1)*r(14,25)) if i<24 else (r(22,34),r(-14,14))
-  h=r(5,11)
-  part(f'cone({h*.025},{h*.006},{h*.73},segs=9)','bark',(x,y,h*.365))
-  for j in range(13):
-   dx,dy=r(-.23,.23)*h,r(-.23,.23)*h
-   z=h*r(.47,1.04)
-   path('bark',[(x,y,.36*h),(x+dx,y+dy,z)],.086)
-   part(f'sphere({h*r(.105,.188)},segs=9,rings=6)',rng.choice(['green','leaf']),(x+dx,y+dy,z),(20,j*29,0))
- for i in range(96):
-  x,y=r(24,46),r(-41,23)
-  if i%2:x,y=r(-4,39),r(-36,-16)
-  part(f'sphere({r(2,5)},segs=8,rings=6)',rng.choice(['green','leaf']),(x,y,r(-1,3)))
- for x,y in [(6.92,4.32),(7.1,3.37),(6.98,-8.17),(7.02,-7.18),(9,6.22),(11,6.22),(10,6.2)]:
-  for i in range(18):
-   part(f'sphere({r(.17,.43)},segs=8,rings=5)',rng.choice(['green','leaf']),(x+r(-.43,.43),y+r(-.46,.46),r(.16,.63)))
  group='markers'
  for x,y in [(6,5.85),(6,-9.8),(17,5.85),(17,-9.8)]:
   box('door',(x,y,.68),(.094,.094,1.36))
   box('white',(x,y,1.104),(.106,.106,.104))
- save('lot')
+ save('site')

@@ -1,3 +1,4 @@
+import {Powers} from './powers.mjs'
 import {Notch,beamGuide} from './notch.mjs'
 import {SawPass,framing} from './saw-pass.mjs'
 import {clipSection,sectionPlane,boxSoup,sectionBounds,extraPieces} from './section.mjs'
@@ -30,7 +31,7 @@ export class Site{
  constructor(job,saved){
   this.job=job
   this.p={foot:true,x:-2.64,y:0,z:2.65,yaw:0,pitch:-.043,vy:0,pace:0,move:0,tool:0,swing:0,running:false,near:null,...saved?.p}
-  this.tools=job.contract?.tools||[0,1,2,3]
+  this.tools=job.contract?.tools||[0,1,2,3,4,5]
   const vehicles=job.contract?.vehicles||fleet
   this.cars=Object.fromEntries(vehicles.map(id=>[id,saved?.cars?.[id]||parked(id)]))
   if(vehicles.includes(job.m.vehicle))this.cars[job.m.vehicle]=job.m
@@ -59,7 +60,8 @@ export class Site{
   this.splits=[];this.sentSplits=0
   for(const op of saved?.splits||[])this.divide(job.units[op.id],null,op)
   this.notch=new Notch(this,saved?.notch)
-  this.choose(this.p.tool);this.p.vx=this.p.vz=0
+  this.powers=new Powers(this,saved?.powers)
+  this.choose(this.tools.includes(this.p.tool)?this.p.tool:this.tools[0]);this.p.vx=this.p.vz=0
   this.rebuild()
   this.nearest()
  }
@@ -110,13 +112,14 @@ export class Site{
   this.splits.push(op)
   return true
  }
- state(){return {notch:this.notch.plan,splits:this.splits,p:this.p,cars:this.cars,cuts:[...this.cuts],doors:Object.fromEntries([...this.doors].map(([i,d])=>[i,{...d.state,speed:0}]))}}
+ state(){return {powers:this.powers.state(),notch:this.notch.plan,splits:this.splits,p:this.p,cars:this.cars,cuts:[...this.cuts],doors:Object.fromEntries([...this.doors].map(([i,d])=>[i,{...d.state,speed:0}]))}}
  choose(id){
   if(!this.tools.includes(id))return
   this.stroke=null;this.pass=null;this.notch.held=false;this.notch.locked=false
-  Object.assign(this.p,{tool:id,swing:0,kick:0,running:false,motor:motor(),connected:false,held:false,queued:false,burst:0})
+  Object.assign(this.p,{tool:id,cast:0,target:null,unsuitable:false,guide:null,swing:0,kick:0,running:false,motor:motor(),connected:false,held:false,queued:false,burst:0})
  }
  advance(){
+  this.powers.advance()
   for(const door of this.doors.values())door.step()
   for(const [u,spring] of this.springs){
    if(u.live){this.springs.delete(u);continue}
@@ -146,7 +149,7 @@ export class Site{
   this.updates.clear()
   const splits=this.splits.slice(full?0:this.sentSplits)
   this.sentSplits=this.splits.length
-  return {p:this.p,splits,others:Object.values(this.cars).filter(c=>c!==this.job.m),changes}
+  return {...this.powers.frame(full),p:this.p,splits,others:Object.values(this.cars).filter(c=>c!==this.job.m),changes}
  }
  rebuild(){
   this.boxes=[];this.blockers=[]
@@ -233,11 +236,16 @@ export class Site{
   eye.set(p.x,p.y+person.eyes,p.z)
   const {yaw,pitch}=p
   ray.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.sin(yaw)*Math.cos(pitch))
-  let best=reach[p.tool],found
+  const remote=p.tool>=4
+  let best=remote?42:reach[p.tool],found
   const cell=this.nearby.get(Math.floor(p.x/2)*1024+Math.floor(p.z/2))||[]
-  for(const batch of [cell,this.fittings,this.job.live])for(const u of batch){
+  for(const batch of remote?[this.job.units]:[cell,this.fittings,this.job.live])for(const u of batch){
    if(u.bed&&Math.abs(u.p.y-eye.y)>best+.12)continue
-   if(u.flat||u.live&&(batch!==this.job.live||p.tool||u.mass<.7)||Math.abs(u.p.x-p.x)>3.6||Math.abs(u.p.z-p.z)>3.6)continue
+   if(remote){
+    if(u.flat||u.tree||u.kind==='anchor')continue
+    const gap=delta.copy(u.p).sub(eye),d=gap.dot(ray),r=(u.s[0]+u.s[1]+u.s[2])*.5
+    if(d< -r||d>best+r||gap.lengthSq()-d*d>r*r)continue
+   }else if(u.flat||u.live&&(batch!==this.job.live||p.tool||u.mass<.7)||Math.abs(u.p.x-p.x)>3.6||Math.abs(u.p.z-p.z)>3.6)continue
    inv.copy(u.q).invert()
    dir.copy(ray).applyQuaternion(inv)
    origin.copy(eye).sub(u.p).applyQuaternion(inv)
@@ -526,6 +534,11 @@ export class Site{
   if(wheel&&j.tick>=(p.scroll||0)){this.choose(this.tools[(this.tools.length+this.tools.indexOf(p.tool)+Math.sign(wheel))%this.tools.length]);p.scroll=j.tick+12}
   carry(p,dx*.00275,dy*.00275,p.vx*sin+p.vz*cos,p.vy)
   let hit=this.aim()
+  if(p.tool>=4){
+   this.powers.play(hit,clicks??(down&&!p.held),flip&&!p.secondary)
+   p.held=down;p.secondary=flip
+   return
+  }
   if(this.pass){
    hit=this.pass.hit.u.live?null:this.pass.hit
    ray.copy(this.pass.ray)
