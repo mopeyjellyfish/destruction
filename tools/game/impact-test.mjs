@@ -387,3 +387,37 @@ for(const fast of [true,false]){
  j.free()
 }
 console.log('Guided crosscuts and short swipes passed')
+
+// Leave an actual saw pass unfinished. A blow at the groove should only
+// tear through the remaining fibres when the cut is deep and wide enough.
+for(const fast of [true,false]){
+ for(const [travel,away,snap] of [[0,false,false],[75,true,false],[75,false,true]]){
+  const job=start(fast),site=job.site
+  Object.assign(site.p,{x:5.18,z:3.60,yaw:0,pitch:-.28})
+  site.choose(2)
+  const {u}=site.aim(),mass=u.mass
+  advance(job,10,['left'])
+  drag(job,110,0,52)
+  drag(job,-travel,0,43)
+  const kerf=site.cuts.get(u.i)[0]
+  assert(!u.live&&kerf[5]===4&&kerf[7]>=1)
+  const cutY=u.p.y+kerf[1]
+  site.choose(0)
+  if(away)site.p.pitch=.28
+  advance(job,16)
+  assert.equal(site.aim()?.u.i,u.i)
+  punch(job)
+  assert.equal(u.live,snap)
+  assert.equal(site.splits.length,Number(snap))
+  if(snap){
+   const op=site.splits[0],base=job.units[op.base]
+   assert(!base.live&&base.links.length)
+   assert(Math.abs(u.mass+base.mass-mass)<.001)
+   assert(Math.abs(base.p.y+base.s[1]/2-cutY+op.plane.gap)<.003)
+   advance(job,160)
+   assert(u.p.y<1.25)
+  }
+  job.free()
+ }
+ console.log(fast?'Fast':'Rapier','shallow, off-target and deep crosscut follow-up hits passed')
+}

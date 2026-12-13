@@ -1,4 +1,6 @@
 import {v,clamp,floorHeight} from './machine.mjs'
+import {sectionPlane} from './section.mjs'
+import {axes,slotAngle} from './materials.mjs'
 import {headMass} from './tool-motion.mjs'
 
 // Project surviving connections onto the grain. A sheathing nail is not
@@ -57,4 +59,31 @@ export function knockTimber(job,hit,direction,speed){
   u.motion.spin.addScaledVector(spin,impulse)
  }else body.applyImpulseAtPoint(normal.multiplyScalar(impulse),point,true)
  return share
+}
+
+// A nearly completed transverse saw pass leaves a narrow bridge. Test
+// each groove separately so a row of scratches cannot add up to a cut.
+export function fracturedCut(hit,list,load){
+ const {u,local}=hit,grain=u.grainAxis??u.s.indexOf(Math.max(...u.s))
+ let best=null,margin=0
+ for(const m of list){
+  if(m[5]!==4||m[12]==null||m[7]<.8)continue
+  const width=m[12],face=Math.abs(m[4])-1
+  if(grain===face||width===grain||width===face)continue
+  const plane=sectionPlane(m),normal=v(...plane.n)
+  if(plane.axis!==grain||Math.abs(normal.getComponent(grain))<.7)continue
+  const gap=(normal.dot(local)-plane.d)/normal.length()
+  if(gap<-.035||gap>.38)continue
+  const [a]=axes(m[4])
+  const reach=m[3]*Math.abs(width===a?Math.cos(slotAngle(m)):Math.sin(slotAngle(m)))
+  const half=u.s[width]*.5
+  const span=Math.min(half,m[width]+reach)-Math.max(-half,m[width]-reach)
+  const cut=span*m[7]/u.s[width]
+  if(cut<.69)continue
+  const area=u.s[width]*u.s[face]
+  const remaining=(1-cut)*clamp(area/.022,.5,2)
+  const excess=load.energy*(1-.85*Math.abs(gap))-remaining*280
+  if(excess>margin){best=m;margin=excess}
+ }
+ return best
 }

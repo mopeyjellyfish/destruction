@@ -11,7 +11,7 @@ import {v,quat,spawn,fleet,attachments,clamp} from './machine.mjs'
 import {pose,shape,contact} from './contacts.mjs'
 import {capacity,axes,spansSection,cutBasis,cuttingWork,materialFor,impactWork,accumulate,perforated,restoreMark} from './materials.mjs'
 import {motor,carry,swingStep,sawStep} from './tool-motion.mjs'
-import {timberMount,knockTimber} from './timber.mjs'
+import {timberMount,knockTimber,fracturedCut} from './timber.mjs'
 import {SwingDoor} from './hinges.mjs'
 function ground(x,z){
  if(x>7.65&&x<16.24&&z>-5.48&&z<9.09)return .225
@@ -528,14 +528,20 @@ export class Site{
    // Do not accumulate enough door wear to inject energy into a vehicle hit.
    if(!u.live)u.wear=Math.min(u.wear,.96)
   }else{
-   const sever=record?.opened&&tool&&load.across>(pass?.25:.56)&&spansSection(u,list,record.mark)
+   const snap=wood&&fracturedCut(hit,list,load)
+   const sever=snap||record?.opened&&tool&&load.across>(pass?.25:.56)&&spansSection(u,list,record.mark)
    const split=record?.opened&&!tool&&!wood&&mat.sound==='wood'&&!mat.skin
    if(sever||split||u.wear>=1||mat.sound==='glass'&&load.local>=1){
     const force=Math.min(3.9,load.energy*.32/Math.max(2,u.mass))
-    if(sever&&sliceable&&!this.divide(u,record.mark))return
+    if(sever&&sliceable&&!this.divide(u,snap||record.mark))return
     if(sever&&pass){p.motor.through=16;p.motor.entry=hit.distance}
     j.release(u,direction.multiplyScalar(tool?.42:force))
-    if(sever){
+    if(wood){
+     // Release seeds generic debris motion. Replace it with the actual strike.
+     u.body.setLinvel(v(),true);u.body.setAngvel(v(),true)
+     knockTimber(j,hit,ray,p.motor.hitSpeed)
+     if(snap){p.kick=.15;u.crosscut=u.kind==='stud'&&u.grainAxis===1}
+    }else if(sever){
      const twist=delta.copy(point).sub(u.p).cross(ray).multiplyScalar(2.5).clampLength(0,1.4)
      // A standing post pivots about the foot that is still bearing its
      // weight. Feed pressure higher on the post provides more leverage.
@@ -545,6 +551,8 @@ export class Site{
       u.crosscut=true
      }
      u.body.setAngvel(twist,true)
+    }
+    if(sever||wood){
      if(u.crosscut&&u.s[1]>Math.max(u.s[0],u.s[2])*2.4&&Math.abs(u.box.axes[4])>.96)
       j.tip(u,ray,Math.min(u.s[0],u.s[2])*.43)
      j.fx.unshift([mat.sound,...point.toArray(),1.12,'break',...ray.toArray()])
@@ -556,12 +564,7 @@ export class Site{
       }
      }
     }
-    if(wood){
-     // Release seeds generic debris motion. Replace it with the actual strike.
-     u.body.setLinvel(v(),true);u.body.setAngvel(v(),true)
-     knockTimber(j,hit,ray,p.motor.hitSpeed)
-     j.fx.unshift(['wood',...point.toArray(),1.12,'break',...ray.toArray()])
-    }else if(!tool){
+    if(!wood&&!tool){
      const torque=delta.copy(point).sub(u.p).cross(ray).multiplyScalar(2.4*force).clampLength(0,4)
      u.body.setAngvel(torque,true)
     }
