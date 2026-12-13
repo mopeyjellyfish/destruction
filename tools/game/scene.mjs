@@ -394,7 +394,13 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   focus.lerp(point,s);camera.position.lerp(desired,s)
   camera.lookAt(focus)
   const now=performance.now()
-  if(fp)equip.first(m,p,view,now,alpha)
+  if(fp){
+   if(!p.foot&&view.track){
+    const rig=attachments(m)
+    projected.copy(rig.tip).lerp(rig.wrist,m.vehicle==='dozer'?.75:.21)
+   }
+   equip.first(m,p,view,now,alpha,projected,dt)
+  }
   const flash=blast.draw(camera,dt,view.survey)
   equip.flash(flash)
   if(!view.survey)drawMarkers(fp&&!view.clean?view.site:null,camera)

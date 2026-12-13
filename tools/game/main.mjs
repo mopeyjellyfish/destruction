@@ -62,7 +62,7 @@ const send=(type,extra={})=>worker.postMessage({type,...extra})
 const fail=e=>{$('loading').hidden=false;$('message').textContent='Unable to start. '+e.message+' · Please use a browser with WebGL 2 and WebAssembly.';console.error(e)}
 worker.onerror=fail
 const fmt=t=>[Math.floor(t/3600),Math.floor(t/60)%60].map(n=>('0'+n).slice(-2)).join(':')
-const view={lookX:0,lookY:0,orbit:-.90,elev:.327,dist:13.22,menu:true,mode:0,survey:false}
+const view={lookX:0,lookY:0,pan:0,tilt:0,track:false,orbit:-.90,elev:.327,dist:13.22,menu:true,mode:0,survey:false}
 const sample=walk&&['chimney','wall','beam','tree'].includes(params.get('start'))?params.get('start'):null
 const checkpoint=job?jobSave(job.id):practice&&practice.id!=='bungalow'?'lowline-practice-'+practice.id:sample?'lowline-sample-'+sample:walk?'lowline-walk-1':'lowline-alder-1'
 let scene,frame,mode='loading',free=false,hasLock=false,fromHome=false,resetting=false,tip='',until=0,save
@@ -124,6 +124,8 @@ function guide(p){
  Array.from($('pickers').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(p.tool===i)))
  if(!p.foot){
   info=describe(frame.m.vehicle,false)
+  $('bindings').querySelectorAll('span')[3].innerHTML='<kbd>T</kbd>Track'
+  $('guide').insertAdjacentHTML('beforeend','<div><kbd>T</kbd>Track attachment in cab</div><div><kbd>B</kbd>Center cab view</div>')
   $('bindings').lastElementChild.innerHTML='<kbd>R</kbd>Exit'
   $('lesson').textContent+=' Press R to get out. Hold C to look around. B returns to the driver’s seat.'
   return
@@ -237,14 +239,21 @@ window.addEventListener('keydown',e=>{
   if(foot&&!frame.site.p.near){message('Move closer to a machine to climb in');return}
   pressed.clear();send('interact',{foot});return
  }
+ if(key==='t'&&walk&&!frame.site.p.foot){
+  const track=!view.track
+  Object.assign(view,{mode:3,survey:false,lookX:0,lookY:0,track})
+  scene.scan(false)
+  message(track?'Following attachment  ·  T to release':'Fixed cab view')
+  return
+ }
  if(key==='b'&&walk&&!frame.site.p.foot){
-  Object.assign(view,{mode:3,survey:false,cut:true,lookX:0,lookY:0})
+  Object.assign(view,{mode:3,survey:false,cut:true,lookX:0,lookY:0,pan:0,tilt:0,track:false})
   scene.scan(false);message('Cab view · Hold C to look around');return
  }
  if(key==='v'){
   if(walk&&frame.site.p.foot)return
   if(walk){
-   Object.assign(view,{mode:(view.mode+1)%4,survey:false,lookX:0,lookY:0,cut:true})
+   Object.assign(view,{mode:(view.mode+1)%4,survey:false,lookX:0,lookY:0,pan:0,tilt:0,track:false,cut:true})
    scene.scan(false);message(['Chase view',info.view+' view','High view','Cab view'][view.mode]);return
   }
   view.mode=(view.mode+1)%3
@@ -253,6 +262,7 @@ window.addEventListener('keydown',e=>{
   message(['Chase view',info.view+' view','High view'][view.mode]);return
  }
  if(key==='f'){
+  release('left');release('right')
   view.survey=!view.survey;view.cut=true;scene.scan(view.survey);return
  }
  if(key===' '){e.preventDefault();send('thumb');return}
@@ -262,7 +272,7 @@ window.addEventListener('keyup',e=>release(e.key.toLowerCase()))
 canvas.oncontextmenu=e=>e.preventDefault()
 const buttons=['left','middle','right']
 canvas.onmousedown=e=>{
- if(mode!=='hud'||!buttons[e.button])return
+ if(mode!=='hud'||!buttons[e.button]||view.survey&&e.button!==1)return
  e.preventDefault();hold(buttons[e.button])
 }
 window.addEventListener('mouseup',e=>release(buttons[e.button]))
@@ -419,12 +429,12 @@ worker.onmessage=({data})=>{
  if(walk){
   const p=frame.site.p
   if(changed||frame.full){
-   Object.assign(view,{mode:p.foot?0:3,survey:false,lookX:0,lookY:0,cut:true})
+   Object.assign(view,{mode:p.foot?0:3,survey:false,lookX:0,lookY:0,pan:0,tilt:0,track:false,cut:true})
    scene?.scan(false);until=0;shown=-1
-   if(!p.foot&&changed)message(labels[frame.m.vehicle]+' · Hold C to look around · B returns to the cab')
+   if(!p.foot&&changed)message(labels[frame.m.vehicle]+' · T tracks the tool  ·  C to look  ·  Shift for fine control')
   }
   guide(p)
-  Object.assign(canvas.dataset,{view:p.foot?'walk':view.mode===3?'cab':'external',foot:p.foot,near:p.near||'',tool:p.tool,placed:p.placed||0,pattern:p.together?'together':'cascade',target:p.target||''})
+  Object.assign(canvas.dataset,{view:p.foot?'walk':view.mode===3?'cab':'external',foot:p.foot,tracking:view.track,near:p.near||'',tool:p.tool,placed:p.placed||0,pattern:p.together?'together':'cascade',target:p.target||''})
   if(stats)Object.assign(canvas.dataset,{swing:p.swing,hit:p.connected||false,hardware:p.hardware||'',x:p.x.toFixed(2),z:p.z.toFixed(2),mx:frame.m.x.toFixed(2)})
  }
  if(data.full){view.cut=true;dirty=true}

@@ -89,13 +89,13 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain){
    for(const s of [-1,1])label(body,3,1.4,.71,-1.59,2,s*1.448,s<0?Math.PI:0)
   }
   const glazing=new T.MeshPhysicalMaterial({color:0x5a8594,transparent:true,opacity:.43,roughness:.12,metalness:.4,envMapIntensity:1.85,depthWrite:false})
-  const inner=new T.MeshStandardMaterial({color:0xb0d9d8,metalness:.63,roughness:.147,envMapIntensity:1.6,transparent:true,opacity:.094,side:T.BackSide,depthWrite:false})
+  const inner=new T.MeshStandardMaterial({color:0xb0d9d8,metalness:.63,roughness:.147,envMapIntensity:1.6,transparent:true,opacity:.033,side:T.BackSide,depthWrite:false})
   inner.onBeforeCompile=s=>{
    s.uniforms.smear={value:maps.paint}
    s.vertexShader='varying vec3 pane;\n'+s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\npane=position;')
    s.fragmentShader='uniform sampler2D smear;varying vec3 pane;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    float dust=texture2D(smear,pane.zy+pane.x*vec2(.75,.1)).r;
-   diffuseColor.a+=.27*smoothstep(.49,.78,dust)+.16*pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),3.);
+   diffuseColor.a+=.065*smoothstep(.54,.82,dust)+.12*pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),3.);
    `)
   }
   const src={excavator:model,dozer,crane}[id]
@@ -106,6 +106,9 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain){
    }
   })
   return Object.assign((m,inside)=>{
+   // Leave the exterior frame on parked and chase-view machines.
+   // In the seat, look through the glass and the actual cab pillars.
+   cage.visible=!inside
    const rev=inside?Math.min(2250,820+Math.round((Math.abs(m.left)+Math.abs(m.right))*16+m.load*48)*10):0
    if(rev!==lastRPM){
     text.fillStyle='#0a0d11';text.fillRect(0,0,256,48)
@@ -175,7 +178,7 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain){
    }
    return dirty
   },
-  first(m,p,view,t,alpha){
+  first(m,p,view,t,alpha,target,dt){
    if(p.foot){
     camera.position.set(p.x,p.y+person.eyes+.004*p.move*Math.sin(2*p.pace),p.z)
     camera.rotation.set(p.pitch,p.yaw-Math.PI/2,0,'YXZ')
@@ -187,7 +190,18 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain){
    }else{
     const a=m.turn+m.swing
     camera.position.set(...seats[m.vehicle]).applyAxisAngle(up,a).add(v(m.x,m.y,m.z))
-    camera.rotation.set(-.204+view.lookY,a-Math.PI/2+view.lookX,0,'YXZ')
+    let yaw=0,pitch=0
+    if(view.track&&target){
+     const delta=target.sub(camera.position)
+     const forward=delta.x*Math.cos(a)-delta.z*Math.sin(a)
+     const side=delta.z*Math.cos(a)+delta.x*Math.sin(a)
+     yaw=clamp(-Math.atan2(side,Math.max(.35,forward)),-.76,.76)
+     pitch=clamp(Math.atan2(delta.y,Math.hypot(delta.x,delta.z))+.204,-.49,.79)
+    }
+    const k=1-Math.exp(-dt*6.8)
+    view.pan+=(yaw-view.pan)*k
+    view.tilt+=(pitch-view.tilt)*k
+    camera.rotation.set(clamp(-.204+view.lookY+view.tilt,-1.38,1.36),a-Math.PI/2+view.lookX+view.pan,0,'YXZ')
    }
   },
   finish(){
