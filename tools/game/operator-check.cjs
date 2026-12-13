@@ -14,6 +14,12 @@ try{
  await Promise.all([p.goto(base+'?office=career&ticket=4000&physics=fast&stats=1'),d.goto(base+'?crew=join')])
  await p.click('#accept')
  await p.click('#start .crewHost')
+ // The guest may replace a stale invitation without refreshing the page.
+ await p.waitForSelector('#crewOut')
+ await d.fill('#crewIn',await p.inputValue('#crewOut'))
+ await d.click('#crewApply')
+ await d.click('#crewRetry')
+ assert.equal(await d.inputValue('#crewIn'),'')
  async function pair(){
   for(const [a,z] of [[p,d],[d,p]]){
    await a.waitForSelector('#crewOut')

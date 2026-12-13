@@ -14,6 +14,7 @@ async function describe(pc,kind){
    if(pc.iceGatheringState==='complete'){clearTimeout(timeout);resolve()}
   }
  })
+ if(!pc.localDescription?.sdp.includes('a=candidate:'))throw Error('no-route')
  return btoa(pc.localDescription.sdp)
 }
 function remote(type){
@@ -40,7 +41,7 @@ function setup(guest){
    <textarea id="crewIn" rows="2" maxlength="40000" spellcheck="false"></textarea></label>
    <button class="primary" id="crewApply">${guest?'Create reply':'Connect'}</button>
   </div>
-  <div class="btns"><button id="crewCancel">${guest?'Leave crew':'Disconnect'}</button><button id="crewDone" hidden>Return to game</button></div>`
+  <div class="btns"><button id="crewCancel">${guest?'Leave crew':'Disconnect'}</button><button id="crewRetry" hidden>${guest?'Use new invite':'New invite'}</button><button id="crewDone" hidden>Return to game</button></div>`
  document.body.append(box)
  $('crewCopy').onclick=async()=>{
   $('crewOut').select()
@@ -61,6 +62,7 @@ export function hostCrew(canvas,onKeys,send,recipe){
  let pc,stream,channel,last=0,role,ready=false,behind=false
  function close(){
   if(ready)send('partner',{leave:true})
+  $('crewRetry').hidden=true;$('crewApply').disabled=false
   role=null;ready=behind=false
   onKeys([]);last=0
   const old=channel;channel=null;old?.close()
@@ -72,7 +74,9 @@ export function hostCrew(canvas,onKeys,send,recipe){
  }
  $('crewCancel').onclick=close
  window.addEventListener('pagehide',close)
- for(const button of document.querySelectorAll('.crewHost'))button.onclick=async()=>{
+ $('crewRetry').onclick=()=>{close();invitePlayer()}
+ for(const button of document.querySelectorAll('.crewHost'))button.onclick=invitePlayer
+ async function invitePlayer(){
   box.showModal()
   if(pc)return
   $('crewPair').hidden=$('crewDone').hidden=true
@@ -86,9 +90,10 @@ export function hostCrew(canvas,onKeys,send,recipe){
     if(link!==channel||typeof e.data!=='string')return
     if(e.data==='leave'){close();return}
     if(!role&&(e.data==='work'||e.data==='drive')){
+     $('crewRetry').hidden=true
      role=recipe?e.data:'drive'
      const name=role==='work'?'Operator':'Driver'
-     info(name+' connected. Return to the game to start.')
+     info(role==='work'?'Connected · Loading the second operator’s site…':name+' connected. Return to the game to start.')
      $('crewPair').hidden=true;$('crewDone').hidden=false
      for(const b of document.querySelectorAll('.crewHost'))b.textContent=name+' online'
      if(role==='work')publish(link,{setup:recipe()})
@@ -99,7 +104,11 @@ export function hostCrew(canvas,onKeys,send,recipe){
      return
     }
     if(role==='work'){
-     if(e.data==='ready'&&!ready){ready=true;send('partner',{join:true});return}
+     if(e.data==='ready'&&!ready){
+      ready=true;send('partner',{join:true})
+      info('Both operators ready. Return to the game to start.')
+      return
+     }
      if(!ready)return
      const input=controls(e.data)
      if(input){last=performance.now();send('partner',{controls:input})}
@@ -116,10 +125,24 @@ export function hostCrew(canvas,onKeys,send,recipe){
    info('Ask your teammate to open '+location.origin+location.pathname+'?crew=join')
    code(invite,'Send this invite code to your teammate')
    $('crewPair').hidden=false
-  }catch{info('Direct pairing is unavailable here. Disconnect and try a current desktop browser.')}
+  }catch(error){
+   $('crewRetry').hidden=false
+   info(error.message==='no-route'?'No local connection found. Check network access and create a new invite.':'Direct pairing is unavailable here. Try a current desktop browser.')
+  }
  }
  $('crewApply').onclick=async()=>{
-  try{await pc.setRemoteDescription(remote('answer'));info('Waiting for a direct connection…')}
+  const conn=pc
+  try{
+   await conn.setRemoteDescription(remote('answer'))
+   if(pc!==conn||role)return
+   $('crewApply').disabled=true
+   info('Waiting for a direct connection…')
+   setTimeout(()=>{
+    if(pc!==conn||role)return
+    $('crewRetry').hidden=false
+    info('Still waiting. Check that both browsers can reach each other on this network, then exchange fresh codes.')
+   },12000)
+  }
   catch{info('Check the reply code or disconnect and invite again.')}
  }
  let update=0
@@ -166,6 +189,13 @@ export function joinCrew(){
   location.replace(location.pathname)
  }
  $('crewCancel').onclick=$('leaveCrew').onclick=leave
+ $('crewRetry').onclick=()=>{
+  pc?.close();pc=null
+  $('crewIn').value=$('crewOut').value=''
+  $('crewRetry').hidden=$('crewOutput').hidden=$('crewCopy').hidden=true
+  $('crewRole').disabled=$('crewInput').hidden=$('crewApply').hidden=false
+  info('Paste a fresh invite from the host.')
+ }
  box.showModal()
  info('Ask your operator for an invite code.')
  $('crewApply').onclick=async()=>{
@@ -200,11 +230,14 @@ export function joinCrew(){
    }
    await pc.setRemoteDescription(offer)
    const answer=await describe(pc,'answer')
+   $('crewRetry').hidden=false
    $('crewRole').disabled=true
    $('crewInput').hidden=$('crewApply').hidden=true
    code(answer,'Send this reply to the operator')
    info('Keep this screen open while the operator connects.')
-  }catch{info('Check the invite code and try again.')}
+  }catch(error){
+   info(error.message==='no-route'?'No local connection found. Check network access and try again.':'Check the invite code and try again.')
+  }
  }
  function send(){
   if(!operator&&channel?.readyState==='open'&&channel.bufferedAmount<1024)channel.send(held.toString(32))
