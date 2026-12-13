@@ -129,7 +129,7 @@ function guide(p){
   return
  }
  const saw=p.tool===1||p.tool===2
- $('toolNote').textContent=p.tool===4?'Click a building piece to send a pulse.':p.tool===5?'Click up to four pieces. Q switches pattern, X removes the selected or last marker. Right click to trigger.':p.tool===3?'Hold left on brick to fracture it. Aim at mortar to loosen a joint.':saw?'Hold left on a beam and drag across it. Start diagonally for an angled cut.':'Walk with WASD. Click to swing or hold to repeat.'
+ $('toolNote').textContent=p.tool===4?'Click a building piece to send a pulse.':p.tool===5?'Click up to four pieces. Q switches pattern, X removes the selected or last marker. Right click to trigger.':p.tool===3?'Hold left on brick to fracture it. Aim at mortar to loosen a joint.':saw?'Drag across a beam to cut at any angle. Hold Shift + left for a guided crosscut.':'Walk with WASD. Click to swing or hold to repeat.'
  $('lesson').textContent='Walk up to a machine and press E to climb in. Press R to step out. Leave room for a full swing. Drag either saw across a beam with left held. Start at one edge and pull to the other. Press 4 for the masonry breaker.'
  if(job)$('lesson').textContent=job.glazing?job.brief:job.hint+' Press F to survey. Keep '+job.goal+'% of the starting mass below the line for three seconds.'
  if(p.tool>=4)$('lesson').textContent=$('toolNote').textContent
@@ -322,7 +322,8 @@ function status(){
   else if(p.guide?.stage!=null){
    const g=p.guide
    hint=g.wait?'Release to line up the next cut':(g.stage+1)+' / 3   '+['Drag along the slope   ·   Hold right before starting to flip','Drag across the bottom of the notch','Drag from the opposite side'][g.stage]
-  }else if(job&&!s.count&&tick<680)hint=p.near?'E  ·  Enter '+labels[p.near]:job.hint
+  }else if(p.guide)hint=p.guide.assisted?'Guided cut  ·  Release to stop':p.guide.cut?'Follow the dashed line back across the wood':'Drag across  ·  Shift + hold left for a guided cut'
+  else if(job&&!s.count&&tick<680)hint=p.near?'E  ·  Enter '+labels[p.near]:job.hint
   else if(job&&index<2&&s.posts&&!s.stable&&!p.swing&&!p.motor.power&&!p.near&&s.count)hint=s.posts+' posts standing · '+(index?'Cut low across the white posts':'Break another white corner post')
   else if(p.target||p.swing||p.motor.power>.03||tick<480&&s.count)hint=''
   else if(p.near)hint='E  ·  Enter '+labels[p.near]

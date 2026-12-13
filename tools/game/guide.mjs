@@ -18,12 +18,13 @@ export function cutGuide(){
  const outline=line('#192023',4,'none',.56)
  const target=line('#fff7db',2,'6 5',.96)
  const ends=line('#84ffeb',5,'none',1)
+ const kerf=line('#ffbd48',3.5,'none',1)
  const pos=new Vector3()
  return (g,camera)=>{
   if(!g){if(overlay.style.display!=='none')overlay.style.display='none';return}
   camera.updateMatrixWorld()
   const paths=[],caps=[]
-  for(const points of g.lines){
+  for(const points of g.cut?[...g.lines,g.cut]:g.lines){
    let d=''
    for(const p of points){
     pos.fromArray(p).project(camera)
@@ -36,6 +37,8 @@ export function cutGuide(){
   }
   overlay.style.display='block'
   const set=(path,d)=>{if(path.getAttribute('d')!==d)path.setAttribute('d',d)}
+  set(kerf,g.cut?paths.pop():'')
+  if(g.cut)kerf.setAttribute('stroke',g.deep?'#84ffeb':'#ffbd48')
   set(ends,caps.join(''));set(outline,paths[0]);set(target,paths[0]);set(other,paths.slice(1).join(''))
  }
 }

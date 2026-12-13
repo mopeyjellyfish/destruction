@@ -118,7 +118,7 @@ export function handTools(holder,wrist,assets){
   const back=curve(w,0,windTicks)
   const angle=mix(m.old,m.angle,m.age===0?1:alpha)
   const progress=clamp(1+angle/strokeAngle,0,1)
-  const recovery=curve(m.age-1+alpha,6,28)
+  const recovery=curve(m.age-1+alpha,6,(m.recover??29)-1)
   const stroke=back*(1-recovery),wind=stroke*(1-progress),swing=stroke*progress
   const relax=1-stroke
   const depth=Math.max(.595,p.contact??1)

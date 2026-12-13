@@ -235,11 +235,16 @@ export class Site{
   this.rebuild()
  }
  // Test the first solid layer along the camera ray in each part's local frame.
- aim(){
+ aim(horizontal=0,vertical=0){
   const p=this.p
   eye.set(p.x,p.y+person.eyes,p.z)
   const {yaw,pitch}=p
   ray.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.sin(yaw)*Math.cos(pitch))
+  if(horizontal||vertical){
+   eye.x+=horizontal*Math.sin(yaw)-vertical*Math.cos(yaw)*Math.sin(pitch)
+   eye.z+=horizontal*Math.cos(yaw)+vertical*Math.sin(yaw)*Math.sin(pitch)
+   eye.y+=vertical*Math.cos(pitch)
+  }
   const remote=p.tool>=4
   let best=remote?42:reach[p.tool],found
   const cell=remote?(this.grid??=new PickGrid(this.job.units,this.fittings)).trace(eye,ray,best):
@@ -286,6 +291,16 @@ export class Site{
    best=t;found={u,side,distance:t,local:delta.clone(),point:eye.clone().addScaledVector(ray,t)}
   }
   return found
+ }
+ // Sample the rim only at impact, so a narrow edge can catch a glancing
+ // blow. A center hit always wins and each sample respects visible holes.
+ hammerRim(){
+  let best
+  for(const [x,y] of [[.033,0],[-.033,0],[0,.033],[0,-.033]]){
+   const h=this.aim(x,y)
+   if(h&&(!best||h.distance<best.distance))best=h
+  }
+  return best
  }
  backed(hit){
   const {u,point}=hit
@@ -452,7 +467,7 @@ export class Site{
      u.body.setAngvel(twist,true)
      if(u.crosscut&&u.s[1]>Math.max(u.s[0],u.s[2])*2.4&&Math.abs(u.box.axes[4])>.96)
       j.tip(u,ray,Math.min(u.s[0],u.s[2])*.43)
-     j.fx.push([hit.joint?'mortar':mat.sound,...point.toArray(),1.12,'break',...ray.toArray()])
+     j.fx.unshift([mat.sound,...point.toArray(),1.12,'break',...ray.toArray()])
     }
     if(u.kind==='glass'&&u.model.includes('_pane')&&load.energy>48){
      for(const other of j.units){
@@ -490,12 +505,16 @@ export class Site{
  }
  step({keys,dx=0,dy=0,wheel=0,toggle,clicks}){
   const p=this.p,j=this.job
-  const saw=p.tool===1||p.tool===2,down=keys.has('left')
+  let saw=p.tool===1||p.tool===2
+  const down=keys.has('left')
+  // Carry a deliberate quick stroke through motor spin-up. Looking away,
+  // walking or changing tools cancels it immediately.
+  const coast=!down&&!dx&&!dy&&!this.pass?.assisted&&this.pass?.grace>0
   const notch=this.notch,flip=keys.has('right')
   p.guide=null
   if(!down){notch.held=false;notch.locked=false}
   if(this.pass?.hit.u.live&&!p.motor.through)this.pass=null
-  if(!saw||!down||wheel||toggle||keys.has('w')||keys.has('a')||keys.has('s')||keys.has('d')||p.vy||p.move>.05){
+  if(!saw||(!down&&!coast)||wheel||toggle||keys.has('w')||keys.has('a')||keys.has('s')||keys.has('d')||p.vy||p.move>.05){
    this.pass=null;notch.held=false
   }else if(!this.pass&&!notch.held&&!p.motor.through){
    const entry=this.aim()
@@ -506,7 +525,12 @@ export class Site{
    if(!notch.tree.live){notch.drag(dx,dy);dx=dy=0}
   }else if(this.pass){
    const pass=this.pass
-   if(!pass.hit.u.live)pass.drag(dx,dy,p,this.cuts.get(pass.hit.u.i),keys.has('right'))
+   if(!pass.hit.u.live){
+    const list=this.cuts.get(pass.hit.u.i)
+    if(down&&keys.has('shift')&&!flip)pass.assist(p,list)
+    if(!pass.assisted)pass.drag(dx,dy,p,list,flip)
+    if(pass.grace)pass.grace--
+   }
    dx=dy=0
   }else{
    p.motor.slideX*=.69;p.motor.slideY*=.69
@@ -536,7 +560,7 @@ export class Site{
   else p.y=y
   if(p.y<=floor)p.vy=0
   this.nearest()
-  if(wheel&&j.tick>=(p.scroll||0)){this.choose(this.tools[(this.tools.length+this.tools.indexOf(p.tool)+Math.sign(wheel))%this.tools.length]);p.scroll=j.tick+12}
+  if(wheel&&j.tick>=(p.scroll||0)){this.choose(this.tools[(this.tools.length+this.tools.indexOf(p.tool)+Math.sign(wheel))%this.tools.length]);p.scroll=j.tick+12;saw=p.tool===1||p.tool===2}
   carry(p,dx*.00275,dy*.00275,p.vx*sin+p.vz*cos,p.vy)
   let hit=this.pass?null:this.aim()
   if(p.tool>=4){
@@ -560,7 +584,7 @@ export class Site{
   if(press&&p.tool)p.burst=p.tool===3?12:17
   if(this.pass||onTree)p.burst=0
   if(press&&p.swing&&!p.tool)p.queued=true
-  p.running=held||press>0||p.burst>0
+  p.running=held||press>0||p.burst>0||!!(coast&&this.pass)
   if(p.burst)p.burst--
   p.unsuitable=false
   // Keep the cut stable through small tremors. Re-evaluate moving targets
@@ -571,7 +595,7 @@ export class Site{
   if(!hit||!p.running||!this.compatible(hit.u))p.motor.depth=0
   p.distance=hit?.distance??reach[p.tool]
   if(!p.tool){
-   swingStep(p,hit,h=>this.strike(h))
+   swingStep(p,hit,h=>this.strike(h),()=>this.hammerRim())
    if(press>1)p.queued=true
   }
   else if(p.tool===3){

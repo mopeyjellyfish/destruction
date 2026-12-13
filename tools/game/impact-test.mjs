@@ -365,3 +365,25 @@ for(const fast of [true,false]){
  beam.free()
  console.log(fast?'Fast':'Rapier','SDS mortar release and steep crosscut passed')
 }
+
+for(const fast of [true,false]){
+ for(const [tool,yaw,x,z] of [[1,0,5.18,3.6],[2,Math.PI/2,6.193,4.62]]){
+  const j=start(fast),s=j.site
+  Object.assign(s.p,{x,z,yaw,pitch:-.28})
+  s.choose(tool)
+  advance(j,18,['left','shift'])
+  assert(s.p.guide?.assisted&&s.p.guide.cut)
+  advance(j,115,['left','shift'])
+  assert.equal(s.splits.length,1)
+  j.free()
+ }
+ const j=start(fast),s=j.site
+ Object.assign(s.p,{x:5.18,z:3.6,pitch:-.28})
+ s.choose(2)
+ const post=s.aim().u
+ drag(j,88,0,1)
+ advance(j,20,[])
+ assert(s.cuts.get(post.i)?.[0][11]>0&&!post.live&&!s.pass)
+ j.free()
+}
+console.log('Guided crosscuts and short swipes passed')

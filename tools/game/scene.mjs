@@ -282,6 +282,12 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
     c.t=0;c.p.set(x,y,z);c.vel.set((rng()-.5)*3*speed-dx*rng()*2,rng()*2.5*speed-dy,(rng()-.5)*3*speed-dz*rng()*2)
     c.color.setHex(color).multiplyScalar(.65+rng()*.62)
     c.size.set(scale*(chalk||stone?1:1.87),scale*(glass?.1:chalk?.39:.28),scale*(glass||chalk||stone?.86:.33))
+    if(kind==='wood'){
+     // Fibres pull out in long strips on failure. The saw sheds a finer,
+     // downward stream that tracks the teeth through the groove.
+     c.size.set(scale*(mode==='break'?3.2:1.95),scale*.14,scale*.27)
+     if(mode==='cut')c.vel.y-=1.48
+    }
     c.fiber=fiber
     if(fiber){c.vel.multiplyScalar(.44);c.size.set(scale*1.84,scale*.11,scale*.19)}
     c.turn=(rng()-.5)*27;c.hit=false

@@ -22,6 +22,18 @@ export class SawPass{
   this.mark=null
   this.pending=[]
  }
+ assist(p,list){
+  if(this.tangent)return
+  const u=this.hit.u,grain=u.grainAxis??u.s.indexOf(Math.max(...u.s))
+  if(!axes(this.hit.side).includes(grain))return
+  this.assisted=true
+  this.drag(10,0,p,list,false)
+  // The same motor and cutting resistance drive both strokes.
+  this.pending.length=0
+  const left=-this.min<this.max
+  this.pending.push(left?this.min:this.max)
+  this.target=left?this.max:this.min
+ }
  drag(dx,dy,p,list,override){
   const {hit,up,right,ray,origin}=this,{u,side}=hit
   const [a,b]=axes(side)
@@ -40,7 +52,8 @@ export class SawPass{
    const grain=u.grainAxis??u.s.indexOf(Math.max(...u.s))
    const cross=grain===b?0:halfPi
    this.widthAxis=grain===b?a:grain===a?b:undefined
-   if(override)angle=cross===0?halfPi:0
+   if(this.assisted)angle=cross
+   else if(override)angle=cross===0?halfPi:0
    else if((y===0&&grain===b&&Math.abs(up.y)>.55)||Math.abs(Math.sin(angle-cross))<.12)angle=cross
    // Snap a fresh pass to a nearby, parallel groove, including across saves.
    for(const m of list||[]){
@@ -87,6 +100,7 @@ export class SawPass{
   const movement=(dx*this.rx-dy*this.ry)*.00165*this.distance/this.projection
   const target=clamp(this.target+movement,this.min,this.max)
   if(Math.abs(target-this.target)<.00001)return
+  this.grace=14
   const from=this.pending.at(-1)??this.at
   if((target-this.target)*(this.target-from)<0&&Math.abs(this.target-from)>.008&&this.pending.length<3)
    this.pending.push(this.target)

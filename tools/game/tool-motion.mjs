@@ -22,7 +22,7 @@ export function carry(p,dx,dy,strafe,vertical){
  m.lean+=(clamp(strafe*.022+m.turn*.041,-.185,.185)-m.lean)*.21
  m.heave+=(clamp(vertical*.013,-.041,.041)-m.heave)*.22
 }
-export function swingStep(p,hit,strike){
+export function swingStep(p,hit,strike,rim){
  const m=p.motor
  m.old=m.angle
  if(!p.swing){
@@ -51,8 +51,13 @@ export function swingStep(p,hit,strike){
    // Resolve the exact crossing of the contact plane, not a frame number.
    m.speed=Math.sqrt(m.speed*m.speed-2*a*m.angle)
    m.hitSpeed=clamp(m.speed*r*clamp(.52+.48*p.contact,.61,1)+m.closing,0,10.2)
+   if(!hit&&rim){
+    hit=rim()
+    if(hit){p.distance=hit.distance;m.hitSpeed*=.8}
+   }
    m.angle=0;m.age=0;p.connected=!!hit;p.contact=p.distance
    strike(hit)
+   m.recover=hit?28-Math.round(p.kick*5):29
    // Residual speed drives follow-through. Hard contact reverses it.
    m.speed*=hit?.35-p.kick*1.17:.88
    return
@@ -63,7 +68,7 @@ export function swingStep(p,hit,strike){
   const a=95*(follow-m.angle)-14.4*m.speed
   m.speed+=a*dt
   m.angle+=m.speed*dt
-  if(m.age>=29){p.swing=0;m.old=m.angle=-strokeAngle;m.age=-1;m.speed=0}
+  if(m.age>=(m.recover??29)){p.swing=0;m.old=m.angle=-strokeAngle;m.age=-1;m.speed=0}
  }
 }
 // Only switch planes on the side of an upright member. Sheets and

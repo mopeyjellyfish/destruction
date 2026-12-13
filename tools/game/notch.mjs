@@ -21,7 +21,8 @@ export function beamGuide(hit,pass,flip){
   end=Math.min(end,(half-at)/d)
  }
  const point=t=>origin.clone().addScaledVector(tangent,t).applyQuaternion(u.q).add(u.p).toArray()
- return {lines:[[point(start),point(end)]]}
+ const cut=pass?.mark?[point(Math.max(start,pass.low)),point(Math.min(end,pass.high))]:null
+ return {lines:[[point(start),point(end)]],cut,deep:pass?.mark?.[7]>=1,assisted:!!pass?.assisted}
 }
 
 // The two meeting cuts open a notch. The final cut leaves a narrow
