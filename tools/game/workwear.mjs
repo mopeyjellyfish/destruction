@@ -31,14 +31,19 @@ export function tailoring(g){
 export function soften(g){
  const {position:p,normal:n}=g.attributes,groups=new Map()
  for(let i=0;i<p.count;i++){
-  const key=[p.getX(i),p.getY(i),p.getZ(i)].map(t=>Math.round(t*100000)).join(',')
-  if(!groups.has(key))groups.set(key,[])
-  groups.get(key).push([i,new T.Vector3().fromBufferAttribute(n,i)])
+  // Pack 10 micron cells into one exact integer. The largest sleeve
+  // span is under 0.4 m, comfortably inside a 65536-cell axis.
+  const key=(Math.round(p.getX(i)*1e5)*65536+Math.round(p.getY(i)*1e5))*65536+Math.round(p.getZ(i)*1e5)
+  let list=groups.get(key)
+  if(!list)groups.set(key,list=[])
+  list.push(i)
  }
- const sum=new T.Vector3()
- for(const list of groups.values())for(const [i,normal] of list){
+ const sum=new T.Vector3(),normal=new T.Vector3(),other=new T.Vector3()
+ const original=n.clone()
+ for(const list of groups.values())for(const i of list){
+  normal.fromBufferAttribute(original,i)
   sum.copy(normal)
-  for(const [j,other] of list)if(i!==j&&normal.dot(other)>.46)sum.add(other)
+  for(const j of list)if(i!==j&&normal.dot(other.fromBufferAttribute(original,j))>.46)sum.add(other)
   sum.normalize()
   n.setXYZ(i,sum.x,sum.y,sum.z)
  }

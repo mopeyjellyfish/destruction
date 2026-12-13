@@ -46,21 +46,41 @@ for j in range(7):c('iron',(0,0,.402+.010*j),.026+.0012*j,.004,'z',32)
 for s in [-1,1]:
  b('grip',(0,s*.021,.192),(.029,.006,.183),.003)
  for j in range(9):b('iron',(0,s*.024,.121+j*.016),(.025,.003,.006),.001,(0,-24,0))
+# Machined face and the two bolts clamping the overstrike guard.
+for sign in [-1,1]:
+ for i,mat in enumerate(['trimsteel','joint','light','scuff','alloy']):
+  c(mat,(.1306*sign+.00018*i*sign,0,.526),.029-i*.002,.00032,'x',40)
+ for i in range(10):
+  a=i*2*pi/10+.16
+  b('steel' if i%3 else 'light',(sign*.1285,.041*sin(a),.526+.041*cos(a)),(.002,.004+i%3*.002,.002),0,(-degrees(a),0,0))
+ for z,r in [(.417,.028),(.459,.032)]:
+  c('rubber',(0,sign*r,z),.008,.004,'y',20)
+  c('trimsteel',(0,sign*(r+.002),z),.005,.003,'y',16)
+  c('iron',(0,sign*(r+.004),z),.0026,.001,'y',6)
+ b('iron',(0,sign*.021,.359),(.022,.004,.052),.002)
+ for j in range(3):b('safety',(0,sign*.023,.345+j*.013),(.015,.001,.006),0,(0,-23,0))
+for z in [.391,.396,.473]:c('rubber',(0,0,z),.034 if z>.4 else .026,.004,'z',32)
 # Model sleeve segments along local Y after export. Width changes follow
 # the elbow, forearm and wrist instead of stretching a straight cylinder.
 for upper in [False,True]:
  g('bicep' if upper else 'sleeve')
  rings=[(-.025,.069),(.026,.084),(.097,.09),(.18,.079),(.26,.071),(.315,.068),(.339,.048)] if upper else [(-.028,.048),(0,.067),(.044,.074),(.096,.071),(.168,.059),(.222,.055),(.236,.061),(.253,.048),(.299,.043),(.325,.039)]
+ # Subdivide the long spans so the fabric shader's diagonal folds have
+ # enough silhouette samples. Gather the excess cloth above the wrist.
  for (z,r),(t,w) in zip(rings,rings[1:]):
-  part(f'cone({r},{w},{round(t-z+.002,5)},segs=24)','canvas' if upper else 'denim',(0,0,(z+t)/2))
+  steps=ceil((t-z)/.015)
+  def radius(i):
+   u=i/steps
+   return m.n(r+(w-r)*u+.002*sin(pi*u))
+  for i in range(steps):
+   part(f'cone({radius(i)},{radius(i+1)},{m.n((t-z)/steps)},segs=40)','canvas' if upper else 'denim',(0,0,z+(t-z)*(i+.5)/steps))
  for i,(z,r) in enumerate(rings[1:-2]):
-  c('denim',(0,0,z-.004),r+.0005,.005,'z',32)
-  part(f'cone({r+.003},{r-.002},.014,segs=24)','canvas',(0,0,z+.003),(5*(-1)**i,3,0))
+  part(f'cone({m.n(r+.003)},{m.n(r-.002)},.014,segs=36)','canvas',(0,0,z+.003),(5*(-1)**i,3,0))
  for a in [-1,1]:
   line('piping',[(a*r,0,z) for z,r in rings[1:-1]],.0014)
  if not upper:
   for z,r,t,mat in [(.11,.071,.024,'tape'),(.111,.0715,.009,'lip'),(.242,.058,.018,'rib'),(.276,.049,.061,'shadow'),(.311,.046,.018,'grip')]:
-   c('alloy' if mat=='lip' else mat,(0,0,z),r,t,'z',24)
+   c('alloy' if mat=='lip' else mat,(0,0,z),r,t,'z',40)
   for i in range(12):c('rib',(0,0,.25+.0046*i),.05,.002,'z',24)
   # Piped side seam with two rows of top stitching and a woven cuff tab.
   for a in [-1.2,1.94]:
@@ -77,26 +97,40 @@ for s in [-1,1]:
  g('lead' if s<0 else 'rear')
  def palm(mat,x,z,h,w,d,t,r):
   b(mat,(x,-z*s,h),(w,d,t),r)
+ def cord(mat,points,r,n=16):
+  pts=','.join('('+m.xyz((x,-z*s,h))+')' for x,z,h in points)
+  part(f'tube([{pts}],r={m.n(r)},segs={n})',mat)
+ def pad(mat,x,z,h,r):
+  part(f'sphere({m.n(r)},segs=16,rings=8)',mat,(x,-z*s,h))
  palm('welt',-.047,.046,-.012,.112,.081,.107,.031)
  palm('hide',-.034,.046,.002,.096,.084,.111,.031)
  palm('grip',-.039,.083,.001,.074,.022,.089,.01)
- for i in range(4):
-  z=.038-.025*i;tip=.035-.004*abs(i-1)
-  # Finger pads curl around the handle with dark flexible knuckle inserts.
-  palm('leather',.008,.047,z,.074,.044,.026,.012)
-  palm('glove',tip,.023,z-.003,.035,.064,.024,.011)
-  palm('tan',tip-.014,-.018,z-.006,.044,.031,.022,.01)
-  palm('seam',tip+.002,.036,z,.03,.013,.023,.006)
-  palm('grip',.009,.069,z,.032,.012,.021,.005)
-  palm('joint',.009,.075,z,.022,.004,.011,.001)
-  palm('safety',-.046,.095,z,.026,.004,.004,.001)
-  palm('suede',tip+.015,.019,z-.003,.008,.036,.018,.004)
-  palm('welt',tip+.014,-.001,z-.005,.005,.003,.015,.001)
-  for k in range(4):palm('stitch',tip+.019,.008+k*.007,z+.002,.0015,.004,.0016,.0006)
- # A leather thumb crotch and a folded seam around the gripping pad.
- line('wax',[(-.067,-.045*s,0),(-.054,-.012*s,.033),(-.044,.011*s,.048),(-.024,.024*s,.054),(.004,.032*s,.039)],.021)
- line('suede',[(-.054,-.012*s,.036),(-.044,.011*s,.052),(-.025,.024*s,.056),(.001,.032*s,.045)],.019)
- line('seam',[(-.06,.001*s,.052),(-.046,.019*s,.068),(-.026,.03*s,.073),(.009,.038*s,.064)],.0015)
+ # Each finger wraps from the metacarpal over the grip to a padded tip.
+ for i,(h,r,reach) in enumerate([(.038,.013,.038),(.0125,.0134,.041),(-.013,.0125,.038),(-.036,.011,.034)]):
+  pts=[(-.038,.061,h),(-.017,.062,h),(.004,.057,h),(.018,.051,h),(.029,.042,h-.001),
+       (reach-.002,.03,h-.002),(reach,.015,h-.004),(reach-.001,0,h-.006),
+       (reach-.006,-.015,h-.008),(reach-.015,-.026,h-.009),(reach-.026,-.031,h-.009)]
+  cord('glove',pts,r,18)
+  pad('tan',*pts[-1],r)
+  cord('suede',pts[5:9],r+.0006)
+  cord('seam',[(x+r*.87,z+.003,y+r*.51) for x,z,y in pts[5:9]],.0011,8)
+  for j in range(4):palm('stitched',reach+r,.004+j*.006,h+.002,.0016,.003,.0016,.0006)
+  # Raised knuckle guards separated by leather flex zones.
+  cord('welt',pts[1:4],r+.001,12)
+  palm('grip',.001,.071,h,.033,.014,1.65*r,.006)
+  palm('joint',.001,.078,h,.023,.004,.011,.002)
+  for j in [-1,1]:palm('rubber',.001+j*.006,.080,h,.003,.002,.012,.0007)
+  palm('safety',-.046,.095,h,.026,.004,.004,.001)
+ # Opposed thumb with continuous webbing and a folded outer seam.
+ thumb=[(-.067,.045,0),(-.061,.024,.021),(-.053,.008,.039),(-.042,-.009,.048),
+        (-.029,-.021,.053),(-.014,-.029,.052),(.001,-.033,.046),(.013,-.034,.036)]
+ cord('wax',thumb,.019,22)
+ cord('suede',thumb[2:],.0197,22)
+ pad('suede',*thumb[-1],.0197)
+ cord('seam',[(x-.003,z-.011,h+.016) for x,z,h in thumb[2:]],.0013,8)
+ for a,bp in zip(thumb[2:],thumb[3:]):
+  cord('stitched',[(x-.002,z-.008,h+.018) for x,z,h in [a,tuple((u+v)/2 for u,v in zip(a,bp))]],.00085,8)
+ cord('wax',[(x+.001,z-.018,h+.007) for x,z,h in thumb[3:]],.0022,10)
  for i in range(4):
   palm('welt',-.017,.085,.037-.025*i,.025,.011,.019,.005)
   palm('knit',-.017,.092,.037-.025*i,.022,.006,.015,.002)
@@ -106,6 +140,12 @@ for s in [-1,1]:
  palm('tan',-.081,.047,-.015,.046,.097,.097,.021)
  palm('grip',-.095,.053,-.011,.028,.1,.104,.013)
  for j in range(8):palm('stitched',-.065+j*.007,.096,-.037,.004,.002,.002,.0008)
+ for k in [-1,1]:
+  palm('rubber',-.091,.044,k*.039,.035,.098,.012,.005)
+  palm('seam',-.087,.049,k*.045,.021,.08,.004,.002)
+ palm('leather',-.091,.103,0,.031,.009,.063,.004)
+ palm('knit',-.092,.108,0,.024,.006,.052,.003)
+ for i in range(3):palm('tape',-.092,.111,-.012+.012*i,.014,.002,.006,.0008)
 for rec in [True,False]:
  g('recip' if rec else 'chain')
  paint='safety' if rec else 'motor'
@@ -142,8 +182,8 @@ for rec in [True,False]:
    for i in range(5):b('lime',(-.185+i*.011,s*.052,-.146),(.006,.002,.009))
    c('steel',(.38,s*.029,.038),.013,.014,'y',20)
    c('alloy',(.38,s*.039,.038),.006,.007,'y',6)
-  b('grip',(.267,0,.034),(.215,.094,.104),.027)
-  for i in range(7):b('joint',(.253+i*.016,0,.034),(.007,.098,.107),.003)
+  b('grip',(.267,0,.034),(.215,.073,.077),.027)
+  for i in range(7):b('joint',(.253+i*.016,0,.034),(.007,.077,.081),.003)
   b('edge',(.398,0,.04),(.014,.083,.147),.005)
   b('steel',(.374,0,.026),(.06,.058,.069),.008)
   g('recipBlade')
@@ -321,4 +361,41 @@ b('iron',(-.145,0,-.166),(.124,.089,.007),.003)
 for i in range(6):b('grip',(-.187+i*.016,0,-.171),(.008,.063,.006),.002)
 b('red',(-.211,0,-.135),(.01,.054,.024),.003)
 for i in range(3):b('motor',(-.217,0,-.143+i*.007),(.003,.04,.003))
+# Recessed cooling ducts, selector detents and overmold on the side
+# facing the operator during a horizontal cut.
+for name,x,z,paint in [('recip',.04,.115,'safety'),('chain',.04,.115,'motor'),('breaker',.041,.079,'safety')]:
+ g(name)
+ for sign in [-1,1]:
+  y=.034*sign
+  for a in [-.012,.09] if name=='breaker' else [-.024,.112 if name!='chain' else .059]:
+   c('iron',(a,y,z+.001),.008,.004,'z',24)
+   c('trimsteel',(a,y,z+.003),.005,.002,'z',16)
+   c('rubber',(a,y,z+.004),.0027,.001,'z',6)
+  if name!='chain':
+   duct=.117 if name=='breaker' else .149
+   b('grip',(duct,sign*.024,z),(.052,.033,.005),.002)
+   for j in range(5):b('steel',(duct-.019+j*.009,sign*.024,z+.003),(.004,.029,.004),.001)
+  for i in range(3):b('rubber',(-.02+i*.011,sign*.016,z+.001),(.005,.025,.003),.001)
+ h=.137 if name!='breaker' else .102
+ c('grip',(x,0,h),.02,.002,'z',32)
+ for i in range(12):
+  a=i*pi/6
+  b('joint',(x+.021*cos(a),.021*sin(a),h-.002),(.005,.004,.005),.001,(0,0,i*30))
+ b(paint,(x+.01,0,h+.002),(.013,.004,.002),.0007)
+g('recip')
+for sign in [-1,1]:
+ for j in range(5):b('edge',(.422+j*.011,sign*.0026,.05),(.003,.001,.012),0,(0,21,0))
+ for i in range(2):c('iron',(.397,sign*.028,.015+.061*i),.006,.019,'x',16)
+g('chain')
+for sign in [-1,1]:
+ c('alloy',(.678,sign*.007,.033),.028,.002,'y',32)
+ for j in range(5):
+  a=j*2*pi/5
+  c('steel',(.678+.018*cos(a),sign*.008,.033+.018*sin(a)),.003,.002,'y',12)
+ for j in range(7):b('iron',(.101+.013*j,sign*.046,.143),(.006,.046,.006),.002)
+g('breaker')
+for i in range(12):
+ a=i*pi/6
+ b('iron',(.294,.052*cos(a),.034+.052*sin(a)),(.041,.007,.009),.003,(i*30,0,0))
+for x in [.315,.337,.364,.415]:c('alloy',(x,0,.034),.044 if x<.34 else .036,.003,'x',32)
 save('operator')
