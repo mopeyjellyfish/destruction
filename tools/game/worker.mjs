@@ -114,7 +114,12 @@ self.onmessage=async({data:d})=>{
    walk=d.walk;sample=d.sample;mode=d.mode;level=d.level;bytes=(level.nodes.length+extraPieces)*36
    pool.push(new ArrayBuffer(bytes),new ArrayBuffer(bytes))
    if(d.benchmark)trial={steps:[],start:0,gap:0,prior:0,cold:0}
-   await init();start(null,d.vehicle);break
+   try{await init();start(null,d.vehicle)}
+   catch(error){
+    if(!trial)throw error
+    postMessage({type:'failure',message:error?.message||'Could not initialize physics'})
+   }
+   break
   case 'recycle':
    if(pool.length<2&&d.raw.byteLength===bytes)pool.push(d.raw)
    break

@@ -1,3 +1,4 @@
+import {loadAsset} from './asset-load.mjs'
 import {listener} from './acoustics.mjs'
 import {cloudLayer,cloudUniforms} from './clouds.mjs'
 import {atmosphere} from './weather.mjs'
@@ -197,7 +198,7 @@ function surface(survey,grain,maps,glass=false,building=false,soot){
  }
  return mat
 }
-const load=async data=>data.startsWith('./')?(await new GLTFLoader().loadAsync(data)).scene:(await new GLTFLoader().parseAsync(Uint8Array.from(atob(data),x=>x.charCodeAt(0)).buffer,'')).scene
+const load=async data=>data.startsWith('./')?(await loadAsset(new GLTFLoader(),data)).scene:(await new GLTFLoader().parseAsync(Uint8Array.from(atob(data),x=>x.charCodeAt(0)).buffer,'')).scene
 export async function makeScene(canvas,level,files,quality,scenery,gpu){
  const r=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})
  r.shadowMap.autoUpdate=false;r.shadowMap.type=T.BasicShadowMap

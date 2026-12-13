@@ -149,7 +149,7 @@ The site office uses WebGPU when available, with WebGL 2 as a fallback. It draws
 
 Auto starts with the Balanced budget of 1.24 million rendered pixels and targets 60 FPS. It can reduce resolution, remove shadows and trim effects under sustained load. High enables the depth-based lighting pass and multisampling. Performance omits real-time shadows and grass and renders at most 610,000 pixels. All modes use the same physics settings and scoring. The game interface stays at the browser's native resolution.
 
-Open https://lowline.davidhall.tech/?benchmark=collapse for a repeatable ten-storey collapse. Keep the tab visible until the results appear. The test uses the game renderer and worker for 300 measured physics steps after a one-second lead-in. It reports rendered FPS, simulation rate, the 95th percentile and peak step cost, missed 16.7 ms budgets, the longest frame, the longest wait between worker batches and discarded clock time. Warm-up loss is shown separately. It leaves game saves untouched and sends no measurements. Use **Copy results** to share the numbers manually.
+Open https://lowline.davidhall.tech/benchmark.html for a repeatable ten-storey collapse. The test page includes the worker and JavaScript in one download. If a model or texture fails twice or WebGL is unavailable, it reports **Physics only** with the reason and omits the frame rate. Keep the tab visible until the results appear. The test uses the game renderer and worker for 300 measured physics steps after a one-second lead-in. It reports rendered FPS, simulation rate, the 95th percentile and peak step cost, missed 16.7 ms budgets, the longest frame, the longest wait between worker batches and discarded clock time. Warm-up loss is shown separately. It leaves game saves untouched and sends no measurements. Use **Copy results** to share the numbers manually.
 
 Press **G** while playing to see rendered FPS, simulation ticks per second, game speed relative to real time, the active physics solver and peak physics step time. Add `?stats=1` to open with the readout enabled. A URL can select a preset for that visit using `?quality=auto`, `?quality=balanced`, `?quality=high` or `?quality=performance`.
 
@@ -286,6 +286,12 @@ node tools/game/build.mjs
 ```
 
 ### Additional checks
+
+With a Pages build served on localhost, run the recovery checks against that server. Replace the port if needed.
+
+```sh
+node tools/game/benchmark-check.cjs http://localhost:8190/
+```
 
 Run these after building the standalone page. Browser checks use Chromium.
 

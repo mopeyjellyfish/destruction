@@ -3,7 +3,7 @@ const query=new URLSearchParams(location.search)
 if(query.get('crew')==='join')import('./crew.mjs').then(({joinCrew})=>joinCrew())
 else if(query.get('benchmark')==='collapse'){
  import('./benchmark.mjs').then(({benchmark})=>benchmark()).catch(error=>{
-  document.getElementById('message').textContent='Benchmark unavailable. Reload to try again.'
+  document.getElementById('message').textContent='Could not start the benchmark · '+error.message
   console.error(error)
  })
 }
