@@ -72,3 +72,21 @@ for(const position of [v(0,1,1),v(64/1.55,1,0),v(5,36/2.4,0),v(4,.1,-32/1.55),v(
  grid.query({name:'edge'},0,v(),()=>hits++)
  assert.equal(hits,1)
 }
+
+// Both types of moving bin retain their storage between ticks. A shrinking
+// list must never report a stale occupant or drop a machine contact.
+{
+ const units=Array.from({length:6},(_,i)=>({i,kind:i%2?'glass':'brick',light:!!(i%2),
+  p:v(4,4,1),q:quat(),s:[.2,.22,.25],mass:3}))
+ const job={units,bearings:[],active:new Set(),resolve(){},updatePose(){}}
+ const grid=new Contacts(job)
+ for(const u of units){grid.removeFixed(u);u.live=true;job.active.add(u)}
+ const box=pose(shape([.42,.45,.49]),v(4,4,1),quat())
+ for(let n=units.length;n>=0;n--){
+  grid.step()
+  const got=[]
+  grid.visit(box,u=>got.push(u.i))
+  assert.deepEqual(got.sort(),units.slice(0,n).map(u=>u.i))
+  if(n)units[n-1].p.x+=5
+ }
+}

@@ -19,7 +19,7 @@ const resetInput=()=>{input={dx:0,dy:0,wheel:0,clicks:0,keys:new Set(),toggle:fa
 // A slow display may fall behind the fixed simulation. Keep changed IDs until
 // a transfer buffer returns, and ship only the newest pose for each of them.
 const pool=[]
-let bytes=0,peak=0
+let bytes=0,peak=0,trial
 function send(full=false){
  if(!pool.length&&!full&&!job.won)return
  const raw=pool.pop()??new ArrayBuffer(bytes)
@@ -97,7 +97,10 @@ function start(state,vehicle){
   // impact off the clock. The first play tick owns the next physics step.
   job.resolve();job.grade();job.fx=[]
  }
- if(mode==='fast'||mode==='auto'&&resume&&state.fast)job.useFast()
+ // Large multi-storey structures can release hundreds of bodies on one
+ // tick. Build the fast grid during loading rather than mid-collapse.
+ const large=level.bearings?.length>=3&&level.nodes.length>=300&&!level.contract?.selective
+ if(mode==='fast'||mode==='auto'&&(large||resume&&state.fast))job.useFast()
  send(true)
 }
 self.onmessage=async({data:d})=>{
@@ -105,6 +108,7 @@ self.onmessage=async({data:d})=>{
   case 'init':
    walk=d.walk;sample=d.sample;mode=d.mode;level=d.level;bytes=(level.nodes.length+extraPieces)*36
    pool.push(new ArrayBuffer(bytes),new ArrayBuffer(bytes))
+   if(d.benchmark)trial={steps:[],start:0}
    await init();start(null,d.vehicle);break
   case 'recycle':
    if(pool.length<2&&d.raw.byteLength===bytes)pool.push(d.raw)
@@ -153,14 +157,27 @@ function loop(){
  while(!job.won&&clock.take()){
   input.keys=touch.size?new Set([...queue,...touch]):queue
   const t=performance.now()
+  if(trial&&job.tick===60){
+   for(const u of job.bearings[0])job.release(u)
+  }
   job.step(input);input.clicks=0;touch.clear()
   const cost=performance.now()-t
   peak=Math.max(peak,cost)
   if(mode==='auto'&&!job.fast&&clock.pressure(cost))job.useFast()
+  if(trial&&job.tick===60)trial.start=performance.now()
+  if(trial&&job.tick>60){
+   trial.steps.push(performance.now()-t)
+   if(job.tick===360){playing=false;break}
+  }
   input.dx=input.dy=input.wheel=0;input.toggle=false
   if(job.tick-tick>=8||performance.now()-now>=10)break
  }
  if(job.tick!==tick)send()
+ if(trial&&!playing){
+  postMessage({type:'report',ms:performance.now()-trial.start,steps:trial.steps,lost:clock.lost,
+   count:job.live.length,solver:job.fast?'Fast':'Rapier'})
+  return
+ }
  if(level.contract&&!job.won&&Math.floor(job.tick/1800)>Math.floor(tick/1800))save(true)
  if(job.won){playing=false;return}
  const wait=(1-clock.due)*stepMs-(performance.now()-clock.last)

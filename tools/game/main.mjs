@@ -503,7 +503,6 @@ function status(){
  }
  if(s.won)hint='Drag to orbit · Esc for results'
  if($('feedback').hidden!==!hint)$('feedback').hidden=!hint;text('feedback',hint)
- if(+canvas.dataset.released!==s.count)canvas.dataset.released=s.count
  if(canvas.dataset.gap!==gap.toFixed(4))canvas.dataset.gap=gap.toFixed(4)
 }
 let ready=false,prev=0,lastMode,dirty=true,lastDraw=-1
@@ -622,6 +621,7 @@ worker.onmessage=({data})=>{
   if(stats)Object.assign(canvas.dataset,{swing:p.swing,hit:p.connected||false,hardware:p.hardware||'',x:p.x.toFixed(2),z:p.z.toFixed(2),mx:frame.m.x.toFixed(2)})
  }
  if(data.full){view.cut=true;dirty=true}
+ if(+canvas.dataset.released!==frame.score.count)canvas.dataset.released=frame.score.count
  if(stats){
   canvas.dataset.tick=frame.tick;canvas.dataset.lost=Math.round(frame.lost)
   canvas.dataset.solver=frame.solver

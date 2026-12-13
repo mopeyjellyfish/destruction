@@ -83,24 +83,33 @@ export function contact(a,b,r=0){
 function bucketAt(grid,x,z,y,create){
  if((x>>>0)<64&&((z+32)>>>0)<80&&((y+4)>>>0)<40){
   const i=(x*80+z+32)*40+y+4
-  return grid.core[i]||(create?(grid.core[i]=[null,null,null]):null)
+  return grid.core[i]||(create?(grid.core[i]=[null,null,null,null]):null)
  }
  const id=(x*512+z)*4096+y
  let bucket=grid.cells.get(id)
- if(!bucket&&create)grid.cells.set(id,bucket=[null,null,null])
+ if(!bucket&&create)grid.cells.set(id,bucket=[null,null,null,null])
  return bucket
 }
 // One lookup per spatial cell. Keep fixed, moving and sleeping occupants
 // in separate lists so only the moving list needs rebuilding each tick.
 function insert(grid,u,n,active,cells){
  const {horizontal:h,vertical:v}=grid
+ // Only tool queries need the lightweight moving fragments. Keep
+ // them out of the candidate lists visited by every heavy body.
+ if(active&&u.light)n=3
  const a=u.box,p=a.p
  for(let x=Math.floor(h*(p.x-a.x));x<=h*(p.x+a.x);x++)for(let z=Math.floor(h*(p.z-a.z));z<=h*(p.z+a.z);z++)for(let y=Math.floor(v*(p.y-a.y));y<=v*(p.y+a.y);y++){
   const bucket=bucketAt(grid,x,z,y,true)
-  const cell=bucket[n]??=[]
-  if(!active)cells.push(cell)
-  else if(!cell.length)active.push(cell)
-  cell.push(u)
+  if(active){
+   // Reuse the high-water capacity of each moving bin. Clearing an
+   // array's length on every tick can discard its backing allocation.
+   const list=bucket[n]??={items:[],count:0}
+   if(!list.count)active.push(list)
+   list.items[list.count++]=u
+  }else{
+   const cell=bucket[n]??=[]
+   cells.push(cell);cell.push(u)
+  }
  }
 }
 function unlink(cells,u){
@@ -112,7 +121,7 @@ function unlink(cells,u){
 }
 class Motion{
  constructor(){
-  this.velocity=v();this.spin=v();this.sleeping=false;this.rest=0
+  this.velocity=v();this.spin=v();this.sleeping=false;this.rest=0;this.grounded=false;this.support=null
  }
  linvel(){return this.velocity}
  angvel(){return this.spin}
@@ -262,10 +271,12 @@ export class Contacts{
   for(let x=Math.floor(h*(p.x-box.x));x<=h*(p.x+box.x);x++)for(let z=Math.floor(h*(p.z-box.z));z<=h*(p.z+box.z);z++)for(let y=Math.floor(v*(p.y-box.y));y<=v*(p.y+box.y);y++){
    const bucket=bucketAt(this,x,z,y,false)
    if(!bucket)continue
-   for(let n=0;n<3;n++){
-    const cell=bucket[n]
-    if(!cell)continue
-    for(let index=0;index<cell.length;index++){
+   for(let n=0;n<(mover?3:4);n++){
+    const list=bucket[n]
+    if(!list)continue
+    const moving=n===1||n===3
+    const cell=moving?list.items:list
+    for(let index=0;index<(moving?list.count:cell.length);index++){
      const u=cell[index]
      if(seen[u.i]===id)continue
      seen[u.i]=id
@@ -273,7 +284,8 @@ export class Contacts{
      // Test each moving pair once, before doing the 15-axis box test.
      if(mover&&u.live&&!u.quiet&&u.i>mover.i)continue
      if(contact(u.box,box,r)){
-      callback(u,normal)
+      if(mover)this.collide(mover,u)
+      else callback(u,normal)
       // A release or wake swaps the last neighbour into this slot.
       if(cell[index]!==u)index--
      }
@@ -332,8 +344,54 @@ export class Contacts{
   if(hit&&incoming>1.9&&!u.light&&!u.flat)this.job.landing?.(u,incoming)
   b.grounded=hit||u.tree&&p.z-a.z< -11.3&&Math.abs(vel.y)<.01
  }
+ collide(u,other){
+  const job=this.job,b=u.motion
+  if(other===job.lift?.u)return
+  // 'normal' points from u into the neighbour.
+  const impact=b.velocity.dot(normal)-(other.live?other.motion.velocity.dot(normal):0)
+  if(!other.live&&u.mass>7&&b.velocity.y<-.68&&job.tick-u.since>9){
+   // Compute the closing speed at the contact end, including angular
+   // velocity. A rotating beam can hit harder at the tip than at its centre.
+   delta.copy(other.p).sub(u.p).applyQuaternion(dq.copy(u.q).invert())
+   for(let i=0;i<3;i++)delta.setComponent(i,clamp(delta.getComponent(i),-u.box.half[i],u.box.half[i]))
+   tangent.crossVectors(b.spin,delta.applyQuaternion(u.q)).add(b.velocity)
+   job.dropImpact(u,other,tangent.dot(normal),tangent)
+  }
+  if(impact<.001)return
+  // Decide which masses take part *before* computing equal and
+  // opposite impulses. Otherwise a newly woken brick gets no kick.
+  if(other.quiet&&impact>1.15&&impact*u.mass>3)this.wake(other)
+  if(!other.live&&job.tick-u.since>9&&impact*u.mass>14&&!(u.mass>7&&b.velocity.y<-.68))
+   job.damage(other,min(1.16,impact*u.mass/75),b.velocity)
+  const mobile=other.live&&!other.quiet
+  // For a quiet stack, transmit the small gravitational impulse to
+  // the support instead of repeatedly pushing its neighbour down.
+  const resting=mobile&&impact<.55
+  const braced=resting&&normal.y<-.92&&other.motion.grounded
+  const share=!mobile||braced?1:resting&&normal.y>.92&&b.grounded?0:other.mass/(other.mass+u.mass)
+  // Release already seeded a velocity for a freshly detached part.
+  // Resolve only the closing speed still present after that change.
+  const closing=mobile?max(0,b.velocity.dot(normal)-other.motion.velocity.dot(normal)):impact
+  const correction=min(.055,max(0,depth-.0003)*.42)
+  if(mobile){
+   other.motion.velocity.addScaledVector(normal,closing*(1-share))
+   other.p.addScaledVector(normal,correction*(1-share))
+  }
+  b.velocity.addScaledVector(normal,-closing*share)
+  u.p.addScaledVector(normal,-correction*share)
+  if(mobile&&normal.y>.68&&!other.motion.grounded){
+   other.motion.grounded=true
+   other.motion.support=u
+  }
+  if(normal.y<-.68){
+   if(!b.grounded)b.support=other
+   b.grounded=true
+   if(u.crosscut&&Math.abs(u.box.axes[4])>.12)supportedPost(u,b)
+   else{b.velocity.x*=.9;b.velocity.z*=.9;b.spin.multiplyScalar(.8)}
+  }
+ }
  clearMoving(){
-  for(const cell of this.occupied)cell.length=0
+  for(const list of this.occupied)list.count=0
   this.occupied.length=0
  }
  step(){
@@ -347,53 +405,8 @@ export class Contacts{
    if(!u.flat&&!(walking&&u.light))insert(this,u,1,this.occupied)
   }
   for(const u of job.active){
-   const b=u.motion
    if(!u.light&&!u.flat&&job.lift?.u!==u){
-    this.visit(u.box,other=>{
-     if(other===job.lift?.u)return
-     // 'normal' points from u into the neighbour.
-     const impact=b.velocity.dot(normal)-(other.live?other.motion.velocity.dot(normal):0)
-     if(!other.live&&u.mass>7&&b.velocity.y<-.68&&job.tick-u.since>9){
-      // Compute the closing speed at the contact end, including angular
-      // velocity. A rotating beam can hit harder at the tip than at its centre.
-      delta.copy(other.p).sub(u.p).applyQuaternion(dq.copy(u.q).invert())
-      for(let i=0;i<3;i++)delta.setComponent(i,clamp(delta.getComponent(i),-u.box.half[i],u.box.half[i]))
-      tangent.crossVectors(b.spin,delta.applyQuaternion(u.q)).add(b.velocity)
-      job.dropImpact(u,other,tangent.dot(normal),tangent)
-     }
-     if(impact<.001)return
-     // Decide which masses take part *before* computing equal and
-     // opposite impulses. Otherwise a newly woken brick gets no kick.
-     if(other.quiet&&impact>1.15&&impact*u.mass>3)this.wake(other)
-     if(!other.live&&job.tick-u.since>9&&impact*u.mass>14&&!(u.mass>7&&b.velocity.y<-.68))
-      job.damage(other,min(1.16,impact*u.mass/75),b.velocity)
-     const mobile=other.live&&!other.quiet
-     // For a quiet stack, transmit the small gravitational impulse to
-     // the support instead of repeatedly pushing its neighbour down.
-     const resting=mobile&&impact<.55
-     const braced=resting&&normal.y<-.92&&other.motion.grounded
-     const share=!mobile||braced?1:resting&&normal.y>.92&&b.grounded?0:other.mass/(other.mass+u.mass)
-     // Release already seeded a velocity for a freshly detached part.
-     // Resolve only the closing speed still present after that change.
-     const closing=mobile?max(0,b.velocity.dot(normal)-other.motion.velocity.dot(normal)):impact
-     const correction=min(.055,max(0,depth-.0003)*.42)
-     if(mobile){
-      other.motion.velocity.addScaledVector(normal,closing*(1-share))
-      other.p.addScaledVector(normal,correction*(1-share))
-     }
-     b.velocity.addScaledVector(normal,-closing*share)
-     u.p.addScaledVector(normal,-correction*share)
-     if(mobile&&normal.y>.68&&!other.motion.grounded){
-      other.motion.grounded=true
-      other.motion.support=u
-     }
-     if(normal.y<-.68){
-      if(!b.grounded)b.support=other
-      b.grounded=true
-      if(u.crosscut&&Math.abs(u.box.axes[4])>.12)supportedPost(u,b)
-      else{b.velocity.x*=.9;b.velocity.z*=.9;b.spin.multiplyScalar(.8)}
-     }
-    },u)
+    this.visit(u.box,null,u)
    }
   }
   // A later pair can still move the first body. Only grade and park a

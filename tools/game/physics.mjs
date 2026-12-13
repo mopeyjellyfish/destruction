@@ -67,7 +67,15 @@ export class Job {
    // Lightweight surface sheets shed speed quickly. Dense masonry and
    // large structural sections keep their downward momentum on long falls.
    const drag=n.kind==='batt'?2.9:mask===heavyMask&&n.mass>=40?.035:.39
-   const u={...n,drag,box:pose(shape(s),p,q),light:mask===softMask,body,col,p,q,i,score,mask,children:[],left:n.links.length,seed:seed(i),wear:0,since:-1,live:false,quiet:false,flat:false}
+   // Keep frequently accessed fields in the same order on every material.
+   // Reserving the optional slots also avoids changing the object layout as
+   // whole floors go to sleep, wake, or switch collision solvers together.
+   const u={i,p,q,box:pose(shape(s),p,q),motion:null,body,col,drag,light:mask===softMask,
+    live:false,quiet:false,flat:false,press:0,wear:0,since:-1,mask,score,height:0,above:0,
+    seed:seed(i),children:[],left:n.links.length,fixedCells:null,parkedCells:null,restingOnTop:null,
+    bearing:false,bed:null,post:false,tree:false,material:undefined,grainAxis:undefined,
+    fitting:undefined,storey:undefined,target:false,protect:false,...n}
+   u.p=p;u.q=q
    body.userData=u
    u.height=p.y+radius(u.s,q);u.above=this.weight(u)
    this.total+=u.above
