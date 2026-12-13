@@ -2,7 +2,7 @@ import source from '../../assets/level.json' with {type:'json'}
 import {hostCrew} from './crew.mjs'
 import {company,handoff,titles} from './company.mjs'
 import {rank} from './career.mjs'
-import {scores,ticketKit,markOrder,closeOrder,takeOrder,share} from './orders.mjs'
+import {districtNumber,scores,ticketKit,markOrder,closeOrder,takeOrder,share} from './orders.mjs'
 import {assemble} from './sites.mjs'
 import {takeShift,closeShift,shiftDay,shiftPay,cardPay,extraPay,accept,specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
 import {fov} from './scale.mjs'
@@ -17,11 +17,11 @@ import {Sound} from './audio.mjs'
 const params=new URLSearchParams(location.search)
 export function launch({free:practice,job,state,run,gpu,daily,beat,yard}){
 const task=yard?{name:'Company yard',address:'Workshop & practice lot',id:'yard'}:job||practice,ticket=job?.seed,index=ticket?jobs.findIndex(j=>j.id===job.site):jobs.indexOf(task)
-const slot=ticket?(job.weekly?'weekly':'dispatch'):daily?'daily':job?.id
+const slot=ticket?(job.district?'district':job.weekly?'weekly':'dispatch'):daily?'daily':job?.id
 const firm=company(state?.company)
 const contract=yard?{...loadout(state,{}),yard:true,company:firm,photos:campaign.filter(j=>state.records[j.id]).map(j=>j.id),title:titles[rank(state)],goal:101,p:{x:4.8,y:0,z:-1.8,yaw:0,pitch:0}}:ticket?ticketKit(job):daily?daily.contract:job?loadout(state,job):null
-if(contract&&!ticket&&!daily){
- const standard=!yard&&!job.glazing&&!job.decks
+if(contract&&(!ticket||job.district)&&!daily){
+ const standard=!yard&&!ticket&&!job.glazing&&!job.decks
  Object.assign(contract,{paint:firm.paint,head:firm.head,assets:firm.assets,crewEligible:standard,
   recycle:standard&&contract.vehicles.length>0,plant:firm.assets.includes('plant')})
 }
@@ -82,6 +82,12 @@ else if(task)level.preview=[
  [-3.4,5.54,-14.3,3.25],[-3.8,6,-12.6,4.66],[-18.5,13.68,-19.95,12.45],
  [4,3.9,-4.5,1.2],[4.4,3.05,-3.75,1.46],[3,3.5,1,2.4],
  [3.7,4.25,5.8,1.35],[.2,5.1,-6.6,1.4],[-6.3,8.9,-14,5.6]][index]
+if(job?.district){
+ const h=job.layout.floors*3.08
+ const range=Math.max(20,h*1.64+4)
+ const court=job.layout.shape==='court'
+ level.preview=[11.95-range*.89,court?h+21:h*.78+4,1.8-range*.47,h*.45]
+}
 const send=(type,extra={})=>worker.postMessage({type,...extra})
 const fail=e=>{$('loading').hidden=false;$('message').textContent='Unable to start. '+e.message+' · Please use a browser with WebGL 2 and WebAssembly.';console.error(e)}
 worker.onerror=fail
@@ -113,7 +119,7 @@ if(task){
  document.querySelector('#start p').textContent=job?.selective||job?.glazing||job?.decks?job.brief:job?task.brief+' Clear '+job.goal+'% of the mass above the 0.90 m line.':'Bring the building below the 0.90 m line and let the rubble settle.'
  document.querySelector('#mission strong').textContent=title
  document.querySelector('#complete .tag').textContent=job?'Contract '+serial(index)+'   /   Complete':'Free play   /   Complete'
- if(job)document.querySelector('#mission .bright').textContent=job.selective?'Remove':job.decks?'Decks':job.glazing?'Glazing':job.goal+'% goal'
+ if(job)document.querySelector('#mission .bright').textContent=job.selective?(job.goal<100?job.goal+'% goal':'Remove'):job.decks?'Decks':job.glazing?'Glazing':job.goal+'% goal'
 }
 for(const id of ['backDesk','pauseDesk'])$(id).onclick=desk
 
@@ -471,7 +477,7 @@ function status(){
  else if(job?.decks&&s.left)hint=view.survey?'Highlighted slabs remain attached · F to return':tip&&performance.now()<until?tip:job.hint
  else if(job?.glazing&&s.left)hint='Break the remaining glass · '+s.left+' panes'
  if(!s.left)hint=s.held?'Release your grip':'Waiting for debris to settle'
- if(job?.selective&&s.left)hint=view.survey?'Highlighted parts must come off · F to return':s.lost?'Preservation lost · Base fee still available':job.brief
+ if(job?.selective&&s.left&&(!p?.guide||view.survey))hint=view.survey?'Highlighted parts must come off · F to return':s.lost?'Preservation lost · Base fee still available':job.brief
  if(job&&!job.selective&&!job.decks&&!job.glazing&&s.progress<job.goal&&s.count&&s.posts===0&&!p?.foot&&!s.held&&!view.survey&&s.progress<85&&tick>840)hint='Frame down · Push the debris below the line'
  if(yard){
   text('percent',money(state.cash));text('freed','Practice')
@@ -537,7 +543,7 @@ function render(t){
   if($('label').hidden!==!projected)$('label').hidden=!projected
   if(projected){
    const l=$('label')
-   l.textContent=frame.score.kind+' · +'+Math.ceil((frame.score.height-1.104)*100)+' cm'
+   l.textContent=job?.selective?'Remove · '+frame.score.kind:frame.score.kind+' · +'+Math.ceil((frame.score.height-1.104)*100)+' cm'
    l.style.left=projected[0]+'px';l.style.top=projected[1]+'px'
   }
  }
@@ -556,7 +562,7 @@ function boot(){
 }
 function punchCard(){
  const current=load()
- const bill=closeShift(current,daily,run,frame.tick,frame.score)
+ const bill=closeShift(current,daily,run,frame.tick,frame.score,frame.site?.p.used)
  $('earned').hidden=$('receipt').hidden=$('retry').hidden=true
  $('after').textContent=''
  if(!bill||!write(current)){
@@ -637,9 +643,13 @@ worker.onmessage=({data})=>{
    $('after').textContent=bill.milestone?'Weekly project complete':job.weekly?'Stage paid in full':'Share this ticket and your finish time.'
    $('again').hidden=false
    $('again').textContent=job.weekly?'Weekly project':'Next ticket'
-   $('again').onclick=()=>desk(current.nextTicket)
+   if(job.district){
+    $('after').textContent=bill.milestone?'District complete · Next district commissioned':'District phase complete'
+    $('again').textContent='Next phase'
+   }
+   $('again').onclick=()=>desk(job.district?districtNumber(current):current.nextTicket)
    $('retry').hidden=false
-   if(!job.weekly){
+   if(!job.weekly&&!job.district){
     const best=current.times[ticket]
     const table=scores(ticket,best)
     const place=table.entries.findIndex(([tag])=>tag===table.tag)
@@ -674,7 +684,12 @@ worker.onmessage=({data})=>{
     $('again').onclick=()=>desk(next.id)
     $('home').classList.remove('primary')
    }
-   if(index===campaign.length-1)document.querySelector('#complete h2').textContent='Career complete'
+   if(index===campaign.length-1){
+    document.querySelector('#complete h2').textContent='Districts unlocked'
+    $('after').textContent='New district commissioned · Six phases · $50,000 completion bonus'
+    $('again').hidden=false;$('again').textContent='Enter district'
+    $('again').onclick=()=>location.replace(location.pathname+'?office=career&ticket='+districtNumber(current))
+   }
   }
   try{localStorage.removeItem(checkpoint)}catch{}
  }

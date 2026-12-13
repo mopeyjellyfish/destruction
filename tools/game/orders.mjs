@@ -17,15 +17,52 @@ const catalogue=[
  ['pergola','Garden clearance','clear',1,940,85,'Clear the timber frame.'],
  ['tower','Skyline renewal','clear','crane',59000,660,'Clear the high rise. Your loan kit includes a dozer.']
 ]
+// Coordinates are walkable starting marks inside the furnished ranch.
+// Each scope tracks actual fixtures, never the many decorative handles.
+const refits=[
+ ['Kitchen refit','kitchen',0,2180,170,'Remove the four base cabinets and four wall cabinets. Keep the range and fridge attached.',[11.86,-3.67,Math.PI/2,-.73]],
+ ['Appliance pickup','appliances',0,1160,100,'Free the range and refrigerator. Leave the timber cabinets in place.',[13.62,-3.68,Math.PI/2,-.62]],
+ ['New front door','leaf',0,840,80,'Take the front door off its hinges. Avoid pulling out the surrounding studs.',[6.69,5.19,0,-.45]],
+ ['Bathroom refit','vanity',0,780,75,'Remove the vanity. Keep the surrounding wall studs attached.',[14.38,4.61,0,-.71]],
+ ['Bedroom swap','bedroom',0,1430,135,'Free the bed and the dresser. Keep the wall framing intact.',[11.13,7.65,0,-.71]],
+ ['Maple removal','tree',2,3150,210,'Fell the garden maple. Protect the house frame as it falls.',[12.02,-8.46,0,-.495]],
+ ['Flue removal','flue',3,5300,300,'Remove at least 85% of the brick chimney. Preserve the wall studs.',[9.45,6.04,0,-.228]],
+ ['Lounge refit','screen',0,730,65,'Remove the television while preserving the framing behind it.',[14.58,-.13,0,-.61]]
+]
+// Each phase has a distinct footprint. A new district changes heights,
+// addresses and deadlines while retaining a predictable difficulty curve.
+const phases=[
+ ['Covered market','market',2,16000,'Open stalls surround a central aisle. Clear the entire canopy.'],
+ ['Station arcade','arcade',3,27000,'Clear the shops and the shorter station wings.'],
+ ['Courtyard hotel','court',4,41000,'Work around the open courtyard and its inner curtain walls.'],
+ ['East terraces','steps',6,58000,'The stepped east wing rises above the lower street frontage.'],
+ ['Twin towers','twins',7,74000,'Two separate towers rise from one shared podium. Clear both wings.'],
+ ['Summit plaza','spire',9,98000,'Finish the district by clearing the stepped high rise.']
+]
+export const districtSeed=80000000
+export const districtNumber=s=>districtSeed+(s.district||0)%1000000
+export const districtOpen=(s,j)=>!!s.records.tower&&j.seed<=districtNumber(s)
+export const refitSeed=1000
 export const weekOf=day=>Math.floor((day+3)/7)
 export const maxSeed=99999999
 export const validSeed=n=>Number.isSafeInteger(n)&&n>0&&n<=maxSeed
 export const weekSeed=(day,stage)=>9999996+weekOf(day)*120+[1,6,11][stage]
 export function order(seed,weekly=false){
  if(!validSeed(seed))throw Error('Invalid ticket')
- const [site,name,scope,gear,fee,seconds,brief]=catalogue[seed%catalogue.length]
+ const refit=!weekly&&seed>=refitSeed&&seed<10000?refits[(seed-refitSeed)%refits.length]:null
+ const [site,name,scope,gear,fee,seconds,brief,start]=refit?['bungalow',...refit]:catalogue[seed%catalogue.length]
  let random=seed
  const pick=n=>{random=(Math.imul(random,1664525)+1013904223)>>>0;return Math.floor(random/4294967296*n)}
+ if(!weekly&&seed>=districtSeed&&seed<districtSeed+1000000){
+  const stage=(seed-districtSeed)%phases.length
+  const [name,shape,base,pay,description]=phases[stage]
+  random=Math.imul(seed,0x9e3779b1)>>>0
+  const floors=base+pick(2)
+  return {id:'ticket'+seed,seed,stage,side:true,district:true,site:floors>=6?'tower':'office',
+   scope:'clear',name,gear:'crane',address:(20+pick(180))+' '+streets[pick(streets.length)],
+   goal:86+stage,par:260+floors*48,pay:pay+(floors-base)*2200,layout:{shape,floors,width:2},
+   brief:description,hint:'E · Enter the crane. Your machines are parked along the road.'}
+ }
  const floors=site==='office'?2+pick(4):site==='tower'?6+pick(4):3+pick(3)
  const bays=3+pick(4),length=3+2*pick(3),width=1+pick(2)
  const size=site==='screens'?bays/4:site==='garage'&&scope==='clear'?length/5:scope==='lobby'?width/2:
@@ -34,8 +71,8 @@ export function order(seed,weekly=false){
  const deadline=5*Math.ceil(seconds*Math.max(.75,size)*(.9+pick(5)*.06)/5)
  const pay=50*Math.ceil(fee*size*(.94+pick(6)*.03)/50)
  return {id:'ticket'+seed,side:true,seed,weekly,site,scope,selective,gear,name,pay,par:deadline,brief,
-  address:(1+pick(199))+' '+streets[pick(streets.length)],layout:{floors,bays,length,width},
-  goal:selective?100:88+pick(7),salvage:selective?Math.round(pay*.4):0,
+  address:(1+pick(199))+' '+streets[pick(streets.length)],start,layout:{floors,bays,length,width},
+  goal:scope==='flue'?85:selective?100:88+pick(7),salvage:selective?Math.round(pay*.4):0,
   hint:selective?'F shows the targets in amber. Keep protected parts standing.':'Press F to find remaining high sections.'}
 }
 export function markOrder(level,job){
@@ -43,6 +80,15 @@ export function markOrder(level,job){
  const twins=job.site==='twins'
  const front=Math.min(...level.nodes.filter(n=>n.kind==='glass').map(n=>n.p[0]))
  for(const n of level.nodes){
+  if(job.start){
+   const cupboard=/^room(516|523|530|537|549|553|557|561)$/.test(n.id)
+   const appliance=n.id==='room565'||n.id==='room583'
+   n.target=scope==='kitchen'?cupboard:scope==='appliances'?appliance:
+    scope==='leaf'?n.fitting?.type==='swing':scope==='bedroom'?['bed','dresser'].includes(n.id):
+    scope==='tree'?!!n.tree:scope==='flue'?n.material==='masonry':n.model===scope
+   n.protect=scope==='kitchen'?appliance:scope==='appliances'?cupboard:n.kind==='stud'
+   continue
+  }
   if(n.tree)continue
   const [x,y,z]=n.p
   n.target=scope==='gates'?n.model.startsWith('gate'):scope==='glass'?n.kind==='glass':
@@ -55,8 +101,13 @@ export function markOrder(level,job){
 export function ticketKit(job){
  const {site,layout,gear}=job
  const heavy=typeof gear==='string'
- const vehicles=heavy?[...new Set([gear,'dozer'])]:[]
+ const vehicles=job.district?['crane','dozer','excavator']:heavy?[...new Set([gear,'dozer'])]:[]
  const tool=heavy?0:gear
+ if(job.start){
+  const [x,z,yaw,pitch]=job.start
+  return {vehicles,tools:tool?[0,tool]:[0],goal:job.goal,selective:true,treeJob:job.scope==='tree',
+   p:{x,y:x<7.66||z< -5.48?0:.225,z,yaw,pitch,tool}}
+ }
  const [x,z]=heavy?[-1.25,gear==='crane'?9.95:2.32]:
   site==='garage'?[10.95-layout.length*.6,1.8]:site==='twins'?[9.06,-3.1]:
   site==='screens'?[9.55,layout.bays%2?.3:.9]:site==='office'?[7.34,2.4]:
@@ -65,7 +116,8 @@ export function ticketKit(job){
   p:{x,y:heavy?0:.225,z,yaw:site==='shed'&&job.scope==='glass'?-Math.PI/2:0,pitch:heavy?0:job.scope==='gates'?-.52:-.29,tool}}
 }
 export function takeOrder(state,job){
- const slot=job.weekly?'weekly':'dispatch'
+ if(job.district&&!districtOpen(state,job))return
+ const slot=job.district?'district':job.weekly?'weekly':'dispatch'
  if(state[slot+'Seed']!==job.seed){
   delete state.runs[slot]
   state[slot+'Seed']=job.seed
@@ -79,7 +131,7 @@ export function weeklyOrder(state,day){
  return order(weekSeed(day,Math.min(2,weeklyStage(state,day))),true)
 }
 export function closeOrder(state,job,run,ticks,score,day,used=[]){
- const slot=job.weekly?'weekly':'dispatch'
+ const slot=job.district?'district':job.weekly?'weekly':'dispatch'
  if(!run||state.runs[slot]!==run||state[slot+'Seed']!==job.seed)return
  delete state.runs[slot]
  const records=state.times??={}
@@ -97,10 +149,14 @@ export function closeOrder(state,job,run,ticks,score,day,used=[]){
    if(stage===2)milestone=20000
   }
  }
+ if(job.district&&districtOpen(state,job)&&job.seed===districtNumber(state)){
+  state.district=(state.district||0)+1
+  if(job.stage===5)milestone=50000
+ }
  const pay=job.pay+bonus+salvage+milestone
  state.cash+=pay
  record(state,score,pay,used)
- if(!job.weekly)state.nextTicket=job.seed%maxSeed+1
+ if(!job.weekly&&!job.district)state.nextTicket=job.seed===23?refitSeed:job.seed===refitSeed+refits.length-1?24:job.seed%maxSeed+1
  return {previous,salvage,bonus,milestone,pay}
 }
 export function challengeLink(job,ticks){

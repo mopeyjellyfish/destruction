@@ -14,6 +14,8 @@ Choose **Career** on the office corkboard. Use **Q / E** to browse work orders. 
 
 Use **WASD** to move, **1–6** to switch tools, **E** to enter a machine and **R** to exit. Press **F** to survey the site or **P** to pause and save. Progress stays in your browser. Transfer completed jobs, equipment and cash under **Equipment**. **Free play** unlocks all 12 sites and every tool. In Career, collect 36 stamps for clearances, fast finishes and specialist work.
 
+Try **Career → Dispatch → Renovations** for a smaller job. Remove the kitchen cabinets without disturbing the appliances, then share your time with a friend. Spend your earnings in **Equipment → Workshop**. Clearing the tower unlocks six-stage districts.
+
 For a guided crosscut, hold **Shift + left mouse** on a beam. In the cab, **T** follows the attachment and **B** centers your view.
 
 Try **5** for the pulse grenade or **6** for TNT cubes in Free Play. Both are permanent purchases in Career. **H** hides the HUD and hands for a clear view of the collapse.

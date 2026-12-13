@@ -574,7 +574,7 @@ export class Job {
    }
   }
   const cleared=left?clamp(Math.floor(100*(1-above/this.total)),0,99):100
-  const pending=this.contract?cleared<this.contract.goal:left||moving
+  const pending=this.contract?cleared<this.contract.goal||this.contract.treeJob&&(this.tips.size||this.crowns.size):left||moving
   this.stable=pending||this.lift||this.lastBreak===this.tick?0:this.stable+1
   if(this.stable>=settleTicks)this.won=true
   let posts

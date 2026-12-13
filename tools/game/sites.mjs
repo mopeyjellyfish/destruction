@@ -182,10 +182,24 @@ export function assemble(source,id,layout={}){
   const tower=id==='tower',parking=id==='parking',floors=layout.floors??(tower?8:parking?4:3),skin=tower?'high':'low'
   const decks=new Map(),groups=[]
   for(let f=0;f<floors;f++){
-   const y=base+3.08*f,n=tower&&f>=5?1:parking?2:layout.width??2,group=[]
+   const y=base+3.08*f,n=layout.shape?2:tower&&f>=5?1:parking?2:layout.width??2,group=[]
+   // A setback can only remove cells from the level below. Exposed
+   // interior faces around courtyards use the same glazing as the street.
+   function occupied(x,z){
+    if(Math.abs(x)>1||Math.abs(z)>n)return false
+    switch(layout.shape){
+     case 'market':return !f||x===0
+     case 'arcade':return !f||x===1||Math.abs(z)===2
+     case 'court':return x!==0||Math.abs(z)===2
+     case 'steps':return f<Math.ceil((z+3)*floors/5)
+     case 'twins':return f<2||z!==0
+     case 'spire':return f<floors-4||Math.abs(z)<=1&&(f<floors-2||x===0)
+     default:return true
+    }
+   }
    groups.push(group)
    for(let x=-1;x<=1;x++)for(let z=-n;z<=n;z++){
-    if(parking&&f>1&&z<0)continue
+    if(!occupied(x,z)||parking&&f>1&&z<0)continue
     const a=cx+2.4*x,b=cz+2.4*z,key=x+':'+z
     const pier=place('pier',a,y,b,0,f?[decks.get(key)]:[],{mass:620,post:true})
     group.push(pier)
@@ -206,8 +220,11 @@ export function assemble(source,id,layout={}){
      if(lobby)place('canopy',X,y+2.46,Z,yaw,[frame])
      else place(skin+'Band',X,y+2.32,Z,yaw,[deck])
     }
-    if(x)face(x,0,x*half)
-    if(Math.abs(z)===n)face(0,Math.sign(z),z>0?0:Math.PI)
+    if(layout.shape==='market'&&!f)continue
+    for(const side of [-1,1]){
+     if(!occupied(x+side,z))face(side,0,side*half)
+     if(!occupied(x,z+side))face(0,side,side>0?0:Math.PI)
+    }
    }
   }
   support.push(...groups)

@@ -16,7 +16,7 @@ export const campaign=[
  {id:'bungalow',name:'Bungalow',address:'27 Alder Lane',pay:12000,goal:90,par:360,need:['excavator'],brief:'Take the excavator through a furnished ranch. Pull the walls loose, flatten the roof and bring the brick chimney down.',hint:'Press E by the excavator. W drives forward and V changes the view.'},
  {id:'house',name:'Two-story house',address:'83 Juniper Way',pay:24000,goal:92,par:480,need:['dozer'],brief:'Two floors of framing and a tall chimney. Open a route with the dozer and use the bucket to clear stubborn sections.',hint:'Start with the dozer. Press E to enter and Space to level the blade.'},
  {id:'office',name:'Office block',address:'6 Station Square',pay:42000,goal:93,par:540,need:['crane'],brief:'Three floors of concrete piers and ribbon glazing. Swing the ball into the frame, then use the dozer to clear the slab.',hint:'Press E by the crane. Hoist with left mouse and swing with Z or X.'},
- {id:'tower',name:'The tower',address:'100 Summit Plaza',pay:90000,goal:95,par:660,brief:'Eight floors above a narrow footprint. Bring down the structural bays and push the fallen slabs below the line.',hint:'Use the ball on the lower bays. Switch to the dozer to grade the rubble.'}
+ {id:'tower',name:'The tower',need:['crane'],address:'100 Summit Plaza',pay:90000,goal:95,par:660,brief:'Eight floors above a narrow footprint. Bring down the structural bays and push the fallen slabs below the line.',hint:'Use the ball on the lower bays. Switch to the dozer to grade the rubble.'}
 ]
 export const jobs=[...campaign,
  {id:'pergola',name:'Pergola',address:'5 Magnolia Park',pay:850,goal:86,par:70,side:true,brief:'Take down the open cedar frame. The beams are still tied to the corner posts.',hint:'Hold left mouse on the white posts to loosen the frame.'},
@@ -120,8 +120,8 @@ export function loadout(state,job){
 
 // Transfer durable progress only. World snapshots belong to a particular
 // build and can be large, so leave them on their original device.
-export function backup({cash,owned,records,card,times,project,nextTicket,company}){
- return JSON.stringify({format:'lowline-1',cash,owned,records,card,times,project,nextTicket,company})
+export function backup({cash,owned,records,card,times,project,nextTicket,company,district}){
+ return JSON.stringify({format:'lowline-1',cash,owned,records,card,times,project,nextTicket,company,district})
 }
 export function restore(text){
  const s=JSON.parse(text),state=fresh()
@@ -133,6 +133,7 @@ export function restore(text){
   if(![day,punches,best,peak].every(natural)||!punches||typeof bonus!=='boolean')throw Error('Invalid time card')
   state.card={day,punches,best,peak,bonus}
  }
+ if(natural(s.district))state.district=s.district
  if(s.company)state.company=company(s.company)
  if(s.project&&natural(s.project.week)&&natural(s.project.stage)&&s.project.stage<=3)state.project={week:s.project.week,stage:s.project.stage}
  if(s.times)state.times=Object.fromEntries(Object.entries(s.times).filter(([key,value])=>/^[1-9]\d{0,7}$/.test(key)&&natural(value)).slice(-200))
@@ -167,7 +168,12 @@ const rotation=[
 export const shiftDay=()=>Math.floor(Date.now()/86400000)
 export const shiftPay=750,extraPay=250,cardPay=1500
 export function dispatch(day=shiftDay()){
- const [id,kit,target]=rotation[day%rotation.length]
+ const [id,standard,base]=rotation[day%rotation.length]
+ // Keep the site calendar, vary kit and objectives on each return visit.
+ const cycle=Math.floor(day/rotation.length)
+ const alternative={shed:'recip',pergola:'chain',garage:'chain',twins:'chain',parking:'dozer excavator',office:'excavator crane'}
+ const kit=cycle%2&&alternative[id]||standard
+ const target=typeof base==='number'?Math.round(base*(1-.05*(cycle%5))):base
  const job=jobs.find(j=>j.id===id),equipment=kit.split(' ').map(k=>store.find(item=>item.id===k))
  const owned=['hammer',...equipment.map(item=>item.id)]
  const gear=equipment.map(item=>item.name).join(' + ')
@@ -178,6 +184,7 @@ export function dispatch(day=shiftDay()){
  if(contract.vehicles.length){
   contract.vehicles=equipment.filter(item=>!item.key).map(item=>item.id)
   contract.p={x:-1.25,z:{excavator:2.32,dozer:-4.15,crane:9.95}[first.id],yaw:0}
+  if(first.id==='excavator')hint='Press E by the excavator. W drives forward and V changes the view.'
   if(id==='bungalow')hint='Press E to enter the dozer. Drive with W and hold Space to level the blade.'
  }else{
   contract.p.tool=first.key-1
@@ -192,7 +199,7 @@ export function takeShift(state,shift){
  }
  return state.runs.daily??=state.next++
 }
-export function closeShift(state,shift,run,ticks,score){
+export function closeShift(state,shift,run,ticks,score,used=[]){
  if(!run||state.runs.daily!==run||state.shiftDay!==shift.day)return
  delete state.runs.daily
  const card=state.card??={punches:0}
@@ -205,6 +212,7 @@ export function closeShift(state,shift,run,ticks,score){
  const full=first&&card.punches%5===0
  const pay=(first?shiftPay:0)+(earned?extraPay:0)+(full?cardPay:0)
  state.cash+=pay
+ if(first)record(state,score,pay,used)
  Object.assign(card,{day:shift.day,best:Math.min(previous??ticks,ticks),
   peak:Math.max(first?0:card.peak,score.chain.best),bonus:earned||(!first&&card.bonus)})
  return {previous,pay,first,earned,full}

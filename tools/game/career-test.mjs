@@ -282,3 +282,39 @@ for(const job of jobs.filter(j=>j.glazing)){
  assert.deepEqual(restore(backup(s)).company,s.company)
  console.log('Sorting rake, material credit, crew invoice and workshop backup passed')
 }
+
+{
+ const {order,markOrder,ticketKit,districtNumber,districtOpen,closeOrder,takeOrder,ranking}=await import('./orders.mjs')
+ const profile=fresh()
+ assert(!districtOpen(profile,order(districtNumber(profile))))
+ profile.records.tower={best:1200,count:1}
+ const heights=new Set()
+ for(let k=0;k<18;k++){
+  const t=order(districtNumber(profile))
+  const level=assemble(source,t.site,t.layout)
+  assert(level.nodes.every((n,i)=>n.links.every(j=>level.nodes[j]&&j!==i)))
+  assert(level.nodes.every(n=>n.model!=='pier'||n.p[1]<3.28||n.links.length===1))
+  if(!t.stage)heights.add(t.layout.floors)
+  const bill=closeOrder(profile,t,takeOrder(profile,t),1000,{},20000)
+  assert.equal(bill.milestone,k%6===5?50000:0)
+ }
+ assert.equal(heights.size,2)
+ assert.equal(restore(backup(profile)).district,18)
+ for(let i=1000;i<1008;i++){
+  const t=order(i),level=structuredClone(source)
+  markOrder(level,t)
+  level.contract=ticketKit(t)
+  const job=new Job(level)
+  job.site=new Site(job,level.contract)
+  const {x,y,z}=job.site.p
+  assert(!job.site.blocked(x,y,z)&&job.site.aim()?.u.target,t.name)
+  assert(job.score.preserved&&job.score.left>0)
+  if(t.scope==='vanity'){
+   for(let t=0;t<550&&!job.won;t++)job.step({keys:new Set(['left'])})
+   assert(job.score.preserved&&job.won)
+  }
+  job.free()
+ }
+ assert.deepEqual(ranking('B2345:160,ABC12:402,INVALID:0,ABC12:101'),[['ABC12',101],['B2345',160]])
+ console.log('Eight renovation starts, shared times and three full district cycles passed')
+}

@@ -53,7 +53,7 @@ export function survey(renderer,building,canvas,level){
   marker.rotation.set(0,p.yaw??m.turn,-Math.PI/2,'YXZ')
   let n=0
   for(const u of nodes){
-   if(!u||u.tree||!u.scored&&!u.protect&&u.kind!=='glass')continue
+   if(!u||u.tree&&!u.target||!u.scored&&!u.protect&&u.kind!=='glass')continue
    const o=u.i*8
    part.position.fromArray(buffer,o)
    part.quaternion.fromArray(buffer,o+4)

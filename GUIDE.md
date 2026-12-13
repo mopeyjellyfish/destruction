@@ -1,6 +1,6 @@
 # LOWLINE · Game and development guide
 
-Play LOWLINE at https://mopeyjellyfish.github.io/destruction/ or [build the standalone page](#rebuild-and-test-the-game) and open `play.html` locally on a desktop with WebGL 2, WebAssembly, a keyboard and a mouse. The standalone page includes all models, shaders, fonts, sounds and physics code.
+Play LOWLINE at https://lowline.davidhall.tech/ or [build the standalone page](#rebuild-and-test-the-game) and open `play.html` locally on a desktop with WebGL 2, WebAssembly, a keyboard and a mouse. The standalone page includes all models, shaders, fonts, sounds and physics code.
 
 ## License
 
@@ -19,7 +19,7 @@ Open **Career** and browse work orders with **Q / E** or click a job number. Cho
 | Bungalow | Excavator | 90% | $12,000 | 6 min |
 | Two-story house | D10 dozer | 92% | $24,000 | 8 min |
 | Office block | Wrecking ball | 93% | $42,000 | 9 min |
-| The tower | Complete the office | 95% | $90,000 | 11 min |
+| The tower | Wrecking ball | 95% | $90,000 | 11 min |
 | Pergola | Starter sledgehammer | 86% | $850 | 1 min 10 s |
 | Glasshouse | Starter sledgehammer | Free 48 panes | $980 | 1 min 35 s |
 | Brick stack | SDS breaker | 88% | $3,100 | 2 min 30 s |
@@ -37,7 +37,27 @@ Each career work order has three stamps. Clear the job, finish within the time t
 
 To move between browsers or origins, use **Equipment → Export career** on the original site. On the new site, use **Equipment → Import career** and confirm the replacement. The file includes cash, gear, completions and best times. In-progress job checkpoints stay on the original site. Importing replaces the destination career and clears its active contract checkpoints.
 
-Finish before the deadline to earn 20% extra. Running over time keeps the full base fee. Buy equipment at the hard hat in the office. Each purchase is permanent within this browser profile. Jobs can be repeated for the same fee and a new best time. Completing the tower finishes the campaign.
+Finish before the deadline to earn 20% extra. Running over time keeps the full base fee. Buy equipment at the hard hat in the office. Each purchase is permanent within this browser profile. Jobs can be repeated for the same fee and a new best time. If a required machine or tool is missing, you can hire it for a share of the job fee.
+
+### Dispatch and long-term projects
+
+**Career → Dispatch** offers numbered work orders with equipment on loan. Use **Q / E** to browse and **F** on site to find the parts to remove. On selective jobs, protect the parts named on the order for a 40% bonus. Under **Renovations**, try removing the kitchen cabinets while keeping the appliances, then take the reverse job.
+
+**Weekly** offers a three-stage project with a $20,000 completion bonus. Clearing the campaign tower unlocks **Dispatch → Districts**. Clear six sites from the covered market to Summit Plaza to earn $50,000 extra and open the next district. The weekly project, district and daily shift have separate saves. Regular dispatch tickets share one checkpoint.
+
+Choose **Copy challenge** to share a ticket and up to eight anonymous best times. Pass the updated link back after playing to compare runs. Times come from players' browsers and are unverified.
+
+### Running your company
+
+Visit **Equipment → Yard** to walk around your fleet and practice. Press **E** inside the workshop or choose **Equipment → Workshop** to name the company, buy upgrades and fit the excavator with a grapple or sorting rake. Finish 3, 6 and 9 jobs using the same tool or machine to unlock paint finishes.
+
+On standard clearance jobs with machines, move loose material onto the green recovery pad and let it settle. Recovery pays up to 35% of the fee. Near the target, press **P** to hire a cleanup crew for a cut of the fee. Handing off earns clearance but skips the time and specialist stamps. On the results slip, **Watch collapse** replays the biggest fall from another angle. The replay uses recorded positions with the final surface damage and lasts for the current session.
+
+### Two-player co-op
+
+Choose **Co-op** at the site start or pause screen. A friend on the same network opens https://lowline.davidhall.tech/?crew=join in a second browser. Exchange the two pairing codes privately. The driver sees the host's video and controls movement with **WASD** and **Shift**. The host controls the view and tools and keeps the career progress. Both players share one operator. The connection uses WebRTC directly and requires a network that allows the two browsers to connect.
+
+### Site tips and saves
 
 The garage begins beside the sectional door. Aim low on the white posts. Hold left mouse and sweep along the ghost line. If you begin in the middle, drag to both ends. Later contracts start next to an owned machine. On commercial sites, each pier carries a slab and the column above. After the frame falls, use the tracks to bring down the remaining piles. The six buildings use one shared suburban lot. The commercial interiors are open structural shells. Load transfer, pricing, deadlines and payouts are gameplay approximations.
 
@@ -222,6 +242,7 @@ python3 tools/fleet.py
 python3 tools/arcade.py
 node tools/game/plumes.mjs
 python3 tools/cockpit.py
+python3 tools/depot.py
 python3 tools/neighbors.py
 # Optional source downloads and offline atlas regeneration
 python3 tools/surfaces.py
@@ -241,6 +262,8 @@ Run these after building the standalone page. Browser checks use Chromium.
 node tools/game/play.mjs
 node tools/game/powers-check.cjs
 node tools/game/career-check.cjs
+node tools/game/dispatch-check.cjs
+node tools/game/crew-check.cjs
 FAST=1 VEHICLE=excavator CONTRACT=bungalow node tools/game/drive-test.mjs
 for site in house office tower; do
   FAST=1 VEHICLE=dozer CONTRACT=$site node tools/game/drive-test.mjs
