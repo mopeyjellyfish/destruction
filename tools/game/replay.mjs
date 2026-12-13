@@ -33,7 +33,7 @@ function events(s){
 }
 
 export function collapseReplay(){
- let stateTick=-1
+ let stateTick=-1,history
  let frames=[],base,previous,next,bytes=0,stride=interval
  let released=0,peak=0,moment=0,time=0,cursor=-1,mark=0,end=0
  let waiting=changes(),dirty=false,focus
@@ -59,18 +59,48 @@ export function collapseReplay(){
   changed.clear()
   frames.length=write;stride*=2
  }
+ // Frames and packed data are immutable once pushed. A save can encode
+ // them in batches while gameplay continues, even during compaction.
+ function snapshot(){
+  if(!base||!frames.length)return
+  return {base,frames:frames.slice(),stride,peak,moment,stateTick}
+ }
+ function resume(saved){history=saved}
  function push(frame,poses){
   const {tick,score,full,site,data,fx}=frame
+  let edits=site
   if(full&&!frame.remount||!base){
+   const prior=history
+   history=null
    focus=null;stateTick=-1
    base=poses.slice();previous=base.slice();next=base.slice()
    bytes=peak=0;stride=interval;frames=[];cursor=-1;changed.clear()
    released=score.count;moment=tick;dirty=false;waiting=changes()
+   if(prior&&prior.base.length===poses.length&&prior.frames.at(-1)?.tick<=tick){
+    base=prior.base;frames=prior.frames.slice()
+    stride=prior.stride;peak=prior.peak;moment=prior.moment;stateTick=prior.stateTick
+    focus=frames.at(-1).focus
+    next.set(base)
+    let splitCount=0
+    for(const row of frames){
+     bytes+=row.delta.byteLength
+     splitCount+=row.events?.splits.length||0
+     decode(row.delta,next)
+    }
+    // The checkpoint can fall between samples. Commit the exact resumed
+    // pose and only new splits. Recutting an existing split corrupts IDs.
+    for(let i=0;i<poses.length;i+=8){
+     for(let k=i;k<i+8;k++)if(k!==i+3&&Math.abs(poses[k]-next[k])>.00001){
+      changed.add(i/8);break
+     }
+    }
+    if(site)edits={...site,splits:site.splits?.slice(splitCount)}
+   }
   }else for(let i=0;i<data.length;i+=9)changed.add(data[i])
   if(score.count>released&&score.chain.count>=peak){peak=score.chain.count;moment=tick}
   released=score.count
-  if(!frame.remount&&(site?.changes?.length||site?.soot?.length||site?.splits?.length||fx?.length)){
-   dirty=true;append(waiting,site,fx)
+  if(!frame.remount&&(edits?.changes?.length||edits?.soot?.length||edits?.splits?.length||fx?.length)){
+   dirty=true;append(waiting,edits,fx)
    const hit=fx?.find(e=>e[0]==='burst')||fx?.find(e=>e[0]!=='land')
    if(hit&&(tick-stateTick>45||!focus)){focus=hit.slice(1,4);stateTick=tick}
   }
@@ -80,8 +110,9 @@ export function collapseReplay(){
   bytes+=delta.byteLength
   const p=site?.p
   const player=p&&{x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:p.pitch,foot:p.foot,tool:p.tool,move:p.move,pace:p.pace,
-   vx:p.vx,vz:p.vz,vy:p.vy,draw:p.draw,swing:p.swing,kick:p.kick,contact:p.contact,motor:p.motor}
-  frames.push({tick,focus,player,partner:site?.partner,partnerVehicle:site?.partnerVehicle,m:frame.m,others:site?.others,delta,events:dirty?events(waiting):null})
+   vx:p.vx,vz:p.vz,vy:p.vy,draw:p.draw,swing:p.swing,kick:p.kick,contact:p.contact,motor:p.motor,
+   running:p.running,held:p.held,connected:p.connected}
+  frames.push({tick,focus,player,weather:frame.weather,tokens:site?.tokens,partner:site?.partner,partnerVehicle:site?.partnerVehicle,m:frame.m,others:site?.others,delta,events:dirty?events(waiting):null})
   if(dirty){waiting=changes();dirty=false}
   if(bytes>limit||frames.length>30000)reduce()
  }
@@ -123,10 +154,11 @@ export function collapseReplay(){
   }
   const a=frames[cursor],b=frames[cursor+1]||a
   const t=(time-a.tick)/Math.max(1,b.tick-a.tick)
-  return {a:{tick:a.tick,m:a.m,player:a.player,others:a.others,sample:previous},b:{tick:b.tick,m:b.m,sample:next,player:b.player},
+  return {a:{tick:a.tick,m:a.m,player:a.player,partner:a.partner,partnerVehicle:a.partnerVehicle,others:a.others,sample:previous,
+   tokens:a.tokens,weather:a.weather},b:{tick:b.tick,m:b.m,sample:next,player:b.player,partner:b.partner,others:b.others},
    t,edits,reset,done:time>=end,progress:(time-mark)/Math.max(1,end-mark),
    focus:a.focus,split:b.events?.splits,elapsed:time-mark,duration:end-mark}
  }
- return {push,start,seek,advance,final:()=>state(frames.length-1),
+ return {push,start,seek,advance,snapshot,resume,final:()=>state(frames.length-1),
   get ready(){return frames.length>1&&frames.at(-1).tick>frames[0].tick}}
 }

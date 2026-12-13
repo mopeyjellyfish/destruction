@@ -1,3 +1,4 @@
+import {localFootage} from './recording.mjs'
 import {cinema} from './cinema.mjs'
 import source from '../../assets/level.json' with {type:'json'}
 import {achievements,seasonalCard} from './honours.mjs'
@@ -54,7 +55,7 @@ let vehicle=fleet.includes(params.get('vehicle'))?params.get('vehicle'):fleet[0]
 if(contract)vehicle=contract.vehicles[0]||fleet[0]
 let info=describe(vehicle,false)
 let stats=params.get('stats')==='1'
-const samplePose=poseSampler()
+const samplePose=poseSampler(),samplePartner=poseSampler()
 let lastPacket=0,lastPulse=0,previous=null,previousPlayer=null,phase=0
 
 $('perf').hidden=!stats
@@ -109,6 +110,8 @@ const fmt=t=>[Math.floor(t/3600),Math.floor(t/60)%60].map(n=>('0'+n).slice(-2)).
 const view={lookX:0,lookY:0,pan:0,tilt:0,track:false,orbit:-.90,elev:.327,dist:13.22,menu:true,mode:0,survey:false}
 const sample=walk&&['chimney','wall','beam','tree'].includes(params.get('start'))?params.get('start'):null
 const checkpoint=yard?'lowline-yard':job?jobSave(slot):practice&&practice.id!=='bungalow'?'lowline-practice-'+practice.id:sample?'lowline-sample-'+sample:walk?'lowline-walk-1':'lowline-alder-1'
+const footage=localFootage(checkpoint)
+let restoredFilm,savingFilm
 let scene,frame,mode='loading',free=false,hasLock=false,fromHome=false,resetting=false,tip='',until=0,save
 const pressed=new Set(),driver=new Set()
 const crewTick=hostCrew(canvas,keys=>{
@@ -240,6 +243,8 @@ function play(reset=false,state=null){
  if(reset){lastTier=0;lastCue=0;chainBar.hidden=true}
  pressed.clear();driver.clear()
  if(reset){
+  scene.replay.resume(state&&restoredFilm)
+  restoredFilm=null
   view.clean=false;$('hud').style.visibility=''
   if(state){vehicle=state.m.vehicle||fleet[0];info=describe(vehicle,false)}
   resetting=true;send('reset',{state,vehicle})
@@ -318,7 +323,7 @@ $('retry').onclick=()=>{
  $('retry').hidden=true
  play(true)
 }
-const viewer=cinema(canvas,view,change,()=>scene,fmt,audio)
+const viewer=cinema(canvas,view,change,()=>scene,fmt,audio,()=>frame)
 $('photo').onclick=()=>{change('hud');view.survey=false;scene.scan(false);view.mode=2;view.cut=true;message('Drag to orbit · Esc for results')}
 document.addEventListener('pointerlockchange',()=>{
  const locked=document.pointerLockElement===canvas
@@ -522,6 +527,14 @@ function mixMachine(a,b,t){
  m.tracks=b.tracks.map((n,i)=>a.tracks[i]+(n-a.tracks[i])*t)
  return m
 }
+function filmPose(sample,a,b,t){
+ if(!a?.foot||!b?.foot||a.tool!==b.tool)return a
+ const pose=sample(a,b,t)
+ if(pose===b)return a
+ pose.yaw=a.yaw+(b.yaw-a.yaw)*t
+ pose.pitch=a.pitch+(b.pitch-a.pitch)*t
+ return pose
+}
 function render(t){
  // A 120 Hz display should not submit every 60 Hz simulation pose twice.
  if(mode==='hud'&&t-prev<11&&prev){requestAnimationFrame(render);return}
@@ -543,19 +556,17 @@ function render(t){
  if(mode==='cinema'){
   const clip=view.clip=viewer.advance(dt)
   machine=mixMachine(clip.a.m,clip.b.m,clip.t)
-  if(clip.a.player?.foot&&clip.b.player?.foot){
-   const a=clip.a.player,b=clip.b.player
-   clip.pose=samplePose(a,b,clip.t)
-   if(clip.pose!==b){
-    clip.pose.yaw=a.yaw+(b.yaw-a.yaw)*clip.t
-    clip.pose.pitch=a.pitch+(b.pitch-a.pitch)*clip.t
-   }
-  }
-  view.site=frame.site?{...frame.site,partner:clip.a.partner,partnerVehicle:clip.a.partnerVehicle,others:clip.a.others}:null
+  clip.pose=filmPose(samplePose,clip.a.player,clip.b.player,clip.t)
+  const partner=filmPose(samplePartner,clip.a.partner,clip.b.partner,clip.t)
+  const others=clip.a.others?.map(car=>{
+   const next=clip.b.others?.find(b=>b.vehicle===car.vehicle)
+   return next?mixMachine(car,next,clip.t):car
+  })
+  view.site=frame.site?{...frame.site,partner,partnerVehicle:clip.a.partnerVehicle,others}:null
   if(clip.step&&!clip.done)audio.update(machine,clip.edits.flatMap(e=>e.fx),clip.a.player)
  }
  view.seconds=(view.clip?view.clip.a.tick+(view.clip.b.tick-view.clip.a.tick)*view.clip.t:frame.tick)/hz
- view.weather=weather.value
+ view.weather=view.clip?.a.weather||weather.value
  const projected=scene.draw(running?dt:view.clip?.step||0,machine,view,frame.score,alpha)
  if(running||view.clip)audio.environment=scene.listen(view.seconds,!!frame.site&&!frame.site.p.foot&&view.mode===3&&!view.clip)
  if(mode==='hud'){
@@ -613,8 +624,24 @@ worker.onmessage=({data})=>{
    if(load().runs[slot]!==run)return
    data.state.run=run
   }
-  try{localStorage.setItem(checkpoint,JSON.stringify(data.state));if(!data.auto)$('saved').textContent='Paused · Checkpoint saved on this device'}
-  catch{$('saved').textContent='Paused · Browser storage unavailable'}
+  const tape=scene?.replay.snapshot()
+  const id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)
+  if(tape)data.state.film=id
+  // The playable checkpoint always commits first, even if video history
+  // cannot be stored. An interrupted write cannot attach an older take.
+  try{localStorage.setItem(checkpoint,JSON.stringify(data.state))}
+  catch{$('saved').textContent='Paused · Browser storage unavailable';return}
+  if(!tape)return
+  savingFilm=id
+  if(!data.auto){
+   $('saved').textContent='Paused · Checkpoint saved · Saving footage…'
+   $('pauseDesk').disabled=true
+  }
+  footage.write(tape,id).then(ok=>{
+   if(savingFilm!==id||data.auto||mode!=='menu')return
+   $('pauseDesk').disabled=false
+   $('saved').textContent=ok?'Paused · Checkpoint and footage saved':'Paused · Checkpoint saved · Footage available this session'
+  })
   return
  }
  if(resetting&&!data.full){recycle(data);return}
@@ -623,6 +650,7 @@ worker.onmessage=({data})=>{
  previousPlayer=previous&&frame.site?.p
  phase=data.pending||0
  const changed=frame?.site?.p.foot!==data.site?.p.foot
+ data.weather=weather.value
  crewTick.broadcast(data,weather.value)
  frame=data;resetting=false;canvas.dataset.vehicle=frame.m.vehicle
  if(walk){
@@ -740,9 +768,11 @@ worker.onmessage=({data})=>{
    }
   }
   try{localStorage.removeItem(checkpoint)}catch{}
+  footage.clear()
  }
 }
 send('init',{level,walk,vehicle,sample,mode:['fast','rapier'].includes(solver)?solver:'auto'})
-makeScene(canvas,level,MODEL_DATA,quality.value,SCENERY_DATA,gpu).then(result=>{scene=result;boot()}).catch(fail)
+Promise.all([makeScene(canvas,level,MODEL_DATA,quality.value,SCENERY_DATA,gpu),footage.load(save)])
+ .then(([result,film])=>{scene=result;restoredFilm=film;boot()}).catch(fail)
 
 }

@@ -513,6 +513,9 @@ export function select(params,launch){
      daily=null
      for(const j of jobs)localStorage.removeItem(checkpoint(j.id))
      index=Math.min(rank(state),campaign.length-1)
+     import('./recording.mjs').then(({localFootage})=>{
+      for(const id of ['daily','weekly','district','dispatch','client',...jobs.map(j=>j.id)])localFootage(checkpoint(id)).clear()
+     })
      show('career');notify('Career imported')
     }catch{notify('Could not import this file. Select a LOWLINE career export.')}
     e.target.value=''

@@ -67,9 +67,11 @@ Visit **Equipment → Yard** to walk around your fleet and practice. Press **E**
 
 **Equipment → Awards** tracks twelve career stamps and the current seasonal challenge. Finish all three seasonal goals to unlock a permanent fleet paint in the workshop. Challenges change on the first of March, June, September and December at midnight UTC. Progress and paint travel with your local career backup.
 
-On standard clearance jobs with machines, move loose material onto the green recovery pad and let it settle. Recovery pays up to 35% of the fee. Near the target, press **P** to hire a cleanup crew for a cut of the fee. Handing off earns clearance but skips the time and specialist stamps. On the results slip, **Watch collapse** opens the biggest fall. Choose **Full session** for everything recorded since starting or resuming the job. Drag the timeline, press **Space** to pause, use **← / →** to skip two seconds and **C** to cycle cameras. Playback rebuilds fractures and surface marks as they occurred. Long recordings reduce their sampling rate to save memory.
+On standard clearance jobs with machines, move loose material onto the green recovery pad and let it settle. Recovery pays up to 35% of the fee. Near the target, press **P** to hire a cleanup crew for a cut of the fee. Handing off earns clearance but skips the time and specialist stamps. On the results slip, **Watch collapse** opens the biggest fall. Choose **Full session** for the entire recorded job, including both operators in co-op. Drag the timeline, press **Space** to pause, use **← / →** to skip two seconds and **C** to cycle cameras. Playback rebuilds fractures and surface marks as they occurred. Long recordings reduce their sampling rate to save memory.
 
-**Export video** records the selected footage at the selected speed with the current camera. Keep the tab visible, then choose **Save video**. Browsers with canvas recording support produce a WebM or MP4 file. Sound is included when enabled and supported. The video stays on your device. Changing sites or refreshing clears the recording.
+**Export video** records the selected footage at the selected speed with the current camera. Keep the tab visible, then choose **Save video**. Browsers with canvas recording support produce a WebM or MP4 file. Sound is included when enabled and supported. Save the exported video before leaving the results screen.
+
+The game stores replay data alongside each unfinished job using the browser’s local cache. On pause, wait for **Checkpoint and footage saved** before closing the tab. Resume on the same device and browser to include earlier footage. If local caching is unavailable or cleared, playback starts from the latest resume. The game removes cached footage after completion. Career exports exclude footage and checkpoints.
 
 ### Two-player co-op
 
@@ -291,6 +293,7 @@ With a Pages build served on localhost, run the recovery checks against that ser
 
 ```sh
 node tools/game/benchmark-check.cjs http://localhost:8190/
+node tools/game/film-check.cjs http://localhost:8190/
 ```
 
 Run these after building the standalone page. Browser checks use Chromium.

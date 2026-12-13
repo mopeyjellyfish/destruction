@@ -1,5 +1,5 @@
 // Controls live outside the canvas. Only the rendered site enters the film.
-export function cinema(canvas,view,change,getScene,fmt,audio){
+export function cinema(canvas,view,change,getScene,fmt,audio,getFrame){
  const $=id=>document.getElementById(id)
  const controls=$('cinema'),timeline=$('scrub'),save=$('saveFilm'),record=$('recordFilm')
  const supported=!!canvas.captureStream&&!!window.MediaRecorder
@@ -41,7 +41,7 @@ export function cinema(canvas,view,change,getScene,fmt,audio){
  }
  function close(){
   stop(true);revoke();audio.stop()
-  view.clip=null;view.cut=true;getScene().restore()
+  view.clip=null;view.cut=true;getScene().restore(getFrame())
   controls.hidden=true;change('complete')
  }
  function toggle(){

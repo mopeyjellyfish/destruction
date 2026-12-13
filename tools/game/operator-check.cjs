@@ -20,6 +20,10 @@ try{
  await d.click('#crewApply')
  await d.click('#crewRetry')
  assert.equal(await d.inputValue('#crewIn'),'')
+ // Generate a new offer too. Reusing a discarded offer can leave the
+ // peer negotiating with the old answer on the same ICE credentials.
+ await p.click('#crewCancel')
+ await p.click('#start .crewHost')
  async function pair(){
   for(const [a,z] of [[p,d],[d,p]]){
    await a.waitForSelector('#crewOut')
@@ -62,6 +66,14 @@ try{
  assert.match(await p.innerText('#receipt'),/Crew bonus/i)
  console.log(await p.innerText('#receipt'))
  assert.equal(await d.evaluate(()=>localStorage.getItem('lowline-career-1')),null)
+ await p.click('#reel')
+ await p.selectOption('#spanFilm','all')
+ await p.click('#playFilm')
+ await p.selectOption('#angle','detail')
+ await p.evaluate(()=>{scrub.value=6000;scrub.dispatchEvent(new Event('input'))})
+ await p.waitForTimeout(400)
+ await p.click('#endReel')
+ await p.waitForSelector('#complete')
  assert.deepEqual(errors,[])
 }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

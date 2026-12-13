@@ -378,6 +378,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    const {edits,reset}=view.clip
    for(let i=0;i<edits.length;i++)effects(edits[i],edits[i].fx,reset&&i===0)
    building.replay(view.clip)
+   equip.tokens(view.clip.a.tokens,view.seconds*60)
    shadowDirty=true
   }else building.blend(alpha)
   if(view.survey)drawMarkers(null,camera)
@@ -512,5 +513,5 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    return [clamp((projected.x+1)*innerWidth/2,85,innerWidth-85),clamp((1-projected.y)*innerHeight/2,118,innerHeight-95)]
   }
  }
- return {draw,apply,scan,resize,r,auto,replay,listen:(time,cab)=>listen(camera.position,cab,time,maps.wet.value**2),restore(){effects(replay.final(),[],true);building.replay(null);shadowDirty=true}}
+ return {draw,apply,scan,resize,r,auto,replay,listen:(time,cab)=>listen(camera.position,cab,time,maps.wet.value**2),restore(frame){equip.tokens(frame.site?.tokens,frame.tick);effects(replay.final(),[],true);building.replay(null);shadowDirty=true}}
 }
