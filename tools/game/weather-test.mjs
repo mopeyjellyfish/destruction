@@ -3,6 +3,7 @@ import {forecast,presets,roofMap} from './weather.mjs'
 import source from '../../assets/level.json' with {type:'json'}
 import {assemble} from './sites.mjs'
 
+assert.deepEqual(forecast(),forecast('shift',1,0))
 for(const style of presets){
  const f=forecast(style,42,370)
  assert.deepEqual(f,forecast(style,42,370))

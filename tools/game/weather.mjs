@@ -3,7 +3,7 @@ import * as T from 'three'
 // A site always gets the same shift. Chosen presets can be changed while
 // paused. Drive weather from simulation time so a save resumes in place.
 export const presets=['shift','clear','morning','shower','evening']
-export function forecast(style,seed,seconds){
+export function forecast(style='shift',seed=1,seconds=0){
  const index=style==='shift'?Math.abs(seed)%5:presets.indexOf(style)
  const start=[12,14,7,10,16.9][index]??12
  const t=seconds/60
@@ -142,7 +142,7 @@ export function atmosphere(scene,building,camera,sun,rim,hemi,maps,level){
  sky.renderOrder=8;sky.frustumCulled=false
  scene.add(sky)
  let lastAngle=-10
- return (time,style,low,survey,cab)=>{
+ return (time=0,style='shift',low,survey,cab)=>{
   const {hour,daylight,warmth,rain,overcast,wet:film}=forecast(style,level.shiftSeed,time)
   const angle=(hour-12)*.23-.43
   const moved=Math.abs(lastAngle-angle)>.003
