@@ -257,7 +257,11 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   }
   equip.tokens(site?.tokens,tick)
   if(full)blast.clear()
-  for(const [kind,x,y,z,power] of fx)if(kind==='burst')blast.erupt(x,y,z,power,tier.shadow===0)
+  if(fx.length){
+   let count=0
+   for(const e of fx)if(e[0]==='burst')count++
+   if(count)for(const [kind,x,y,z,power] of fx)if(kind==='burst')blast.erupt(x,y,z,power,tier.shadow===0,count)
+  }
   building.cut(site?.changes,full,site?.splits)
   if(full){
    scan(!!survey.value)

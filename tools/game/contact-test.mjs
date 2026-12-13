@@ -42,3 +42,17 @@ assert.equal(job.active.size,2)
 const expected=4*2/5/(1+.39/60)
 for(const u of units)assert(Math.abs(u.motion.velocity.x-expected)<1e-7)
 console.log('5,000 box pairs, wake impulse and query rollover passed')
+
+// A rotated box crossing the dense slab boundary must be visited just
+// once even if its cells are split between both stores.
+for(const position of [v(0,1,1),v(21.33,1,0),v(5,7.2,0),v(4,.1,-10.65),v(-5,12,4)]){
+ const u={i:0,kind:'stud',p:position,q:rotation(),s:[.3,.92,.5]}
+ const grid=new Contacts({units:[u],bearings:[]})
+ const probe=pose(shape([.2,.2,.2]),u.p.clone(),quat())
+ let hits=0
+ grid.visit(probe,()=>hits++)
+ assert.equal(hits,1)
+ grid.removeFixed(u)
+ grid.visit(probe,()=>hits++)
+ assert.equal(hits,1)
+}

@@ -78,16 +78,25 @@ export function contact(a,b,r=0){
  if(d>.00001){depth=r-d;normal.copy(off).multiplyScalar(-1/d)}
  return normal
 }
-const key=(x,z,y)=>(x*512+z)*4096+y
+// The main slab has a dense core. Address its cells directly, with a
+// sparse spill area for tall sites, the road and outlying debris.
+function bucketAt(grid,x,z,y,create){
+ if((x>>>0)<64&&((z+32)>>>0)<80&&((y+4)>>>0)<40){
+  const i=(x*80+z+32)*40+y+4
+  return grid.core[i]||(create?(grid.core[i]=[null,null,null]):null)
+ }
+ const id=(x*512+z)*4096+y
+ let bucket=grid.cells.get(id)
+ if(!bucket&&create)grid.cells.set(id,bucket=[null,null,null])
+ return bucket
+}
 // One lookup per spatial cell. Keep fixed, moving and sleeping occupants
 // in separate lists so only the moving list needs rebuilding each tick.
 function insert(grid,u,n,active,cells){
  const {horizontal:h,vertical:v}=grid
  const a=u.box,p=a.p
  for(let x=Math.floor(h*(p.x-a.x));x<=h*(p.x+a.x);x++)for(let z=Math.floor(h*(p.z-a.z));z<=h*(p.z+a.z);z++)for(let y=Math.floor(v*(p.y-a.y));y<=v*(p.y+a.y);y++){
-  const id=key(x,z,y)
-  let bucket=grid.cells.get(id)
-  if(!bucket)grid.cells.set(id,bucket=[null,null,null])
+  const bucket=bucketAt(grid,x,z,y,true)
   const cell=bucket[n]??=[]
   if(!active)cells.push(cell)
   else if(!cell.length)active.push(cell)
@@ -153,7 +162,7 @@ function supportedPost(u,b){
 }
 export class Contacts{
  constructor(job){
-  this.job=job;this.cells=new Map();this.occupied=[]
+  this.job=job;this.core=new Array(64*80*40);this.cells=new Map();this.occupied=[]
   // Floor plates span metres. A brick-sized grid would repeatedly
   // enumerate the same neighbours in hundreds of cells per contact.
   const large=job.bearings.some(g=>g.length>=12)
@@ -218,7 +227,7 @@ export class Contacts{
   if(this.serial===0xffffffff){this.seen.fill(0);this.serial=0}
   const {horizontal:h,vertical:v}=this,p=box.p,seen=this.seen,id=++this.serial
   for(let x=Math.floor(h*(p.x-box.x));x<=h*(p.x+box.x);x++)for(let z=Math.floor(h*(p.z-box.z));z<=h*(p.z+box.z);z++)for(let y=Math.floor(v*(p.y-box.y));y<=v*(p.y+box.y);y++){
-   const bucket=this.cells.get(key(x,z,y))
+   const bucket=bucketAt(this,x,z,y,false)
    if(!bucket)continue
    for(let n=0;n<3;n++){
     const cell=bucket[n]

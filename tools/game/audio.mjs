@@ -82,7 +82,18 @@ export class Sound {
    this.wind=true
   }
   if(!foot||p.swing<10||p.motor.age>=0)this.wind=false
-  for(const e of fx)if(e[0]==='burst')this.burst(e,p)
+  // Coincident events share one low end and one set of yard echoes.
+  // Starting identical oscillators in phase would clip the mix.
+  let group=0,center
+  for(const e of fx)if(e[0]==='burst'){
+   if(!group)center=e.slice()
+   else{
+    for(let i=1;i<=3;i++)center[i]+=(e[i]-center[i])/(group+1)
+    center[4]=Math.max(center[4],e[4])
+   }
+   group++
+  }
+  if(group)this.burst(center,p)
   if(!fx.length||t-this.last<.043||fx[0][0]==='burst')return
   this.last=t
   const kind=fx.some(e=>e[5]==='chip')?'breaker':fx.some(e=>e[0]==='hardware')?'hardware':fx[0][0]

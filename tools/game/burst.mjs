@@ -51,22 +51,26 @@ export function bursts(scene,atlas,rng,motion){
  smoke.renderOrder=4;streaks.renderOrder=5
  const lamp=new T.PointLight(0xff8426,0,12,1.6)
  scene.add(lamp)
- function erupt(x,y,z,strength,cheap){
+ function erupt(x,y,z,strength,cheap,group=1){
   const large=strength===2,k=large?1.46:1,origin=v(x,y,z)
   events.push({pos:origin,age:0,k})
-  const count=cheap?21:38
+  // Split the particle pool evenly so the last marker can't evict
+  // the first. Leave headroom for overlapping cascades on small GPUs.
+  const count=Math.min(cheap?21:38,Math.floor((cheap?60:capacity)/group))
+  const trails=Math.min(cheap?46:108,Math.floor((cheap?144:limit)/group))
+  const phase=events.length*1.73
   for(let i=0;i<count;i++){
-   const a=i*2.4,base=i%4===3,jet=i%4===2
+   const a=phase+i*2.4,base=i%4===3,jet=i%4===2
    const speed=k*(i===0?0:base?3.5+rng():jet?2+1.9*rng():.36+1.56*rng())
    const dir=v(Math.sin(a)*speed,base?.18:jet?1+rng()*1.7:rng()*1.64,Math.cos(a)*speed)
    const start=origin.clone()
-   if(base)start.y=Math.max(.2,y-.9)
+   if(base)start.y=Math.max(.18,y-1.24)
    const size=k*(base?1.8:jet?1.25:2.8)*(1+rng()*.67)
    particles.push({start,pos:v(),dir,base,jet,size,age:-rng()*.095,life:base?2.1:2.9+rng()*1.55,
-    turn:rng()-.5,roll:rng()*6,tile:i%8,hot:base?0:jet?.55:1+rng()*.52,depth:0})
+    opacity:group===1?1:.79,turn:rng()-.5,roll:rng()*6,tile:i%8,hot:base?0:jet?.55:1+rng()*.52,depth:0})
   }
   if(particles.length>capacity)particles.splice(0,particles.length-capacity)
-  for(let i=0;i<(cheap?46:108);i++){
+  for(let i=0;i<trails;i++){
    const speed=k*(3+rng()*15),a=rng()*Math.PI*2
    sparks.push({pos:origin.clone(),vel:v(Math.cos(a)*speed,(rng()-.24)*15,Math.sin(a)*speed),life:.32+rng()*1.06,age:0,size:.009+rng()*.02})
   }
@@ -75,7 +79,7 @@ export function bursts(scene,atlas,rng,motion){
  const m=new T.Matrix4(),up=v(0,1,0),q=new T.Quaternion(),size=v(),color=new T.Color(),dir=v(),sorted=[]
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  function draw(camera,dt,survey){
-  let power=0,shake=0,time=0
+  let power=0,shake=0,time=0,clustered=0
   for(let i=events.length-1;i>=0;i--){
    const e=events[i],t=e.age
    e.age+=dt
@@ -83,11 +87,15 @@ export function bursts(scene,atlas,rng,motion){
    const strength=e.k*Math.exp(-5*t)
    if(strength>power){
     power=strength;time=t
-    lamp.position.copy(e.pos).lerp(camera.position,.055)
-    lamp.position.y+=.36
+    lamp.position.copy(e.pos)
     shake=strength*clamp(7/camera.position.distanceTo(e.pos),.21,1)
+    clustered=1
+   }else if(strength===power){
+    lamp.position.lerp(e.pos,1/++clustered)
+    shake=Math.max(shake,strength*clamp(7/camera.position.distanceTo(e.pos),.21,1))
    }
   }
+  if(power){lamp.position.lerp(camera.position,.055);lamp.position.y+=.36}
   lamp.intensity=survey?0:power*64*(.9+.18*Math.cos(time*51))
   if(!survey&&motion&&!reduced.matches&&shake){
    camera.rotateX(shake*.014*Math.sin(89*time))
@@ -100,7 +108,7 @@ export function bursts(scene,atlas,rng,motion){
    if(t>o.life){particles.splice(i,1);continue}
    if(t<0)continue
    o.pos.copy(o.start).addScaledVector(o.dir,1-Math.exp(-t*5))
-   o.pos.y+=t*(o.base?.12:.64);o.pos.z+=t*t*.14
+   o.pos.y+=t*(o.base?.08:.48+.22*t);o.pos.z+=t*t*.14
    o.depth=o.pos.dot(dir)
    sorted.push(o)
   }
@@ -112,7 +120,7 @@ export function bursts(scene,atlas,rng,motion){
    m.elements[0]=o.size*(.19+.62*(1-Math.exp(-6*t))+.31*t)
    m.elements[1]=o.roll+o.turn*t
    smoke.setMatrixAt(n,m)
-   row.setXYZW(n++,o.tile,(o.base?.43:.94)*(1-t/o.life)**1.67,Math.min(1.44,o.hot*Math.exp(-t*2.54)),o.base?1:Math.min(.43,t*.23))
+   row.setXYZW(n++,o.tile,o.opacity*(o.base?.43:.94)*(1-t/o.life)**1.67,Math.min(1.44,o.hot*Math.exp(-t*2.54)),o.base?1:Math.min(.43,t*.23))
   }
   smoke.count=survey?0:n
   if(n){row.needsUpdate=true;smoke.instanceMatrix.needsUpdate=true}
