@@ -11,6 +11,7 @@ export class Floors{
  constructor(job){
   this.job=job
   this.pending=new Map()
+  this.joints=new Map()
   this.shifted=new Set()
   this.edges=new Map()
   const panels=new Map()
@@ -35,13 +36,18 @@ export class Floors{
   return true
  }
  state(){
-  if(!this.pending.size&&!this.shifted.size)return
+  if(!this.pending.size&&!this.shifted.size&&!this.joints.size)return
   const fixed=[]
   for(const u of this.shifted)if(!u.live)fixed.push([u.i,u.p.y,u.q.toArray()])
-  return {fixed,loads:Array.from(this.pending,([u,s])=>[u.i,s.drop,s.speed])}
+  const joints=Array.from(this.joints,([u,tick])=>[u.i,Math.max(0,tick-this.job.tick)])
+  return {fixed,joints,loads:Array.from(this.pending,([u,s])=>[u.i,s.drop,s.speed])}
  }
  restore(state){
   if(!state)return
+  for(const [id,wait] of state.joints||[]){
+   const pier=this.job.units[id]
+   if(this.joints.has(pier))this.joints.set(pier,this.job.tick+wait)
+  }
   // A storey may already have settled with one below before its own
   // panel starts to give. Retain the accumulated pose, not just this sag.
   for(const [i,y,q] of state.fixed){
@@ -80,6 +86,14 @@ export class Floors{
  }
  step(){
   const job=this.job
+  // After a deck lets go, the joint above yields over one fixed
+  // step. Release the whole row before testing its shared edge supports.
+  // Direct impacts always bypass this propagation delay.
+  for(const [pier,tick] of this.joints){
+   if(tick>job.tick)continue
+   this.joints.delete(pier)
+   job.release(pier)
+  }
   for(const [u,s] of this.pending){
    if(u.live){this.pending.delete(u);continue}
    let strength=0,x=0,z=0,mass=0

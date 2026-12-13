@@ -270,6 +270,7 @@ export class Job {
  }
  release(u,velocity){
   if(u.live)return
+  if(u.model==='pier')this.floors.joints.delete(u)
   if(this.floors.shifted.size)this.floors.shifted.delete(u)
   if(u.bed)this.masonry.remove(u)
   if(this.fast)this.fast.removeFixed(u)
@@ -310,8 +311,10 @@ export class Job {
    child.left--
    if(child.bed)continue
    if(!child.left){
-    // Upper stud lengths can hang briefly from a still-nailed sheet or cap.
-    if(child.kind==='stud'&&child.children.some(n=>!n.live&&(n.kind==='osb'||n.kind==='plate'))){
+    if(child.model==='pier'&&u.model==='slabTile'){
+     this.floors.joints.set(child,this.tick+1)
+    }else if(child.kind==='stud'&&child.children.some(n=>!n.live&&(n.kind==='osb'||n.kind==='plate'))){
+     // Studs can hang briefly from a still-nailed sheet or cap.
      this.hanging.add(child)
     }else this.queue.push(child)
    }
@@ -327,7 +330,7 @@ export class Job {
  }
  gravity(){
   this.masonry.step()
-  if(this.floors.pending.size)this.floors.step()
+  if(this.floors.pending.size||this.floors.joints.size)this.floors.step()
   // Transfer load progressively after a floor loses its bearing area.
   // Use a short yielding interval so failure can travel between floors.
   for(const group of this.bearings){
@@ -591,7 +594,7 @@ export class Job {
    }
   }
   const cleared=left?clamp(Math.floor(100*(1-above/this.total)),0,99):100
-  const pending=this.floors.pending.size||(this.contract?cleared<this.contract.goal||this.contract.treeJob&&(this.tips.size||this.crowns.size):left||moving)
+  const pending=this.floors.pending.size||this.floors.joints.size||(this.contract?cleared<this.contract.goal||this.contract.treeJob&&(this.tips.size||this.crowns.size):left||moving)
   this.stable=pending||this.lift||this.site?.team?.lift||this.lastBreak===this.tick?0:this.stable+1
   if(this.stable>=settleTicks)this.won=true
   let posts
