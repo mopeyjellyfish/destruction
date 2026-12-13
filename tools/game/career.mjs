@@ -26,12 +26,13 @@ export const jobs=[...campaign,
  {id:'stack',name:'Brick stack',address:'2 Kiln Yard',pay:3100,goal:88,par:150,side:true,need:['sds'],brief:'A freestanding chimney with 640 bricks. Break through the mortar and bring it below the line.',hint:'Hold left mouse on the lower courses to loosen the brickwork.'},
  {id:'screens',name:'Windbreaks',address:'8 Lakeside Café',pay:1150,goal:100,par:135,side:true,glazing:true,panes:32,salvage:600,brief:'Strip two runs of café glazing for reuse. Leave all ten posts standing for an extra $600.',hint:'Clear the panes on both screens. Spare the posts for the salvage fee.'},
  {id:'twins',name:'Twin sheds',address:'24 Allotment Row',pay:2700,goal:94,par:160,side:true,brief:'Clear two separate storage sheds. The owners pay for the whole lot once both frames are down.',hint:'Check both buildings with F. Each roof has its own supports.'},
- {id:'parking',name:'Parking decks',address:'16 Station Approach',pay:19500,goal:100,decks:true,par:430,side:true,need:['excavator','dozer','crane'],brief:'Dismantle all 48 deck sections on the four-level car park. Leave the broken concrete for the recycling crew.',hint:'Drive in from the open side. Check the upper terrace with F.'}
+ {id:'parking',name:'Parking decks',address:'16 Station Approach',pay:19500,goal:100,decks:true,par:430,side:true,need:['excavator','dozer','crane'],brief:'Dismantle all 48 deck sections on the four-level car park. Leave the broken concrete for the recycling crew.',hint:'Drive in from the open side. Check the upper terrace with F.'},
+ {id:'lockup',side:true,name:'Brick garage',address:'31 Hazel Drive',pay:2350,goal:78,par:240,loan:'sds',brief:'Take down the single garage beside the house. The owner has left a breaker for the brickwork.',hint:'Hold left mouse with the breaker. Follow a mortar line along the wall.'}
 ]
 // Earn these independently, across as many runs as the player wants.
 // Only working tools and machines entered count. Browsing gear is free.
 export const specialty={
- shed:['Hammer only','hammer'],garage:['Saws only','recip','chain'],
+ lockup:['Breaker only','sds'],shed:['Hammer only','hammer'],garage:['Saws only','recip','chain'],
  bungalow:['Excavator only','excavator'],house:['Dozer only','dozer'],
  office:['Wrecking ball only','crane'],tower:['Machines only','excavator','dozer','crane','loader'],
  pergola:['Recip saw only','recip'],glasshouse:['Keep all posts'],stack:['Breaker only','sds'],
@@ -48,8 +49,20 @@ export const key='lowline-career-1'
 export const checkpoint=id=>'lowline-job-'+id
 export function fresh(){return {cash:0,owned:['hammer'],records:{},runs:{},next:1}}
 export const missing=(state,job)=>job.need&&!job.need.some(id=>state.owned.includes(id))
-export const open=(state,i)=>!!jobs[i]?.side||!i||!!state.records[jobs[i-1].id]
-export const rank=state=>campaign.filter(j=>state.records[j.id]).length
+// Experience belongs to paid work, including smaller jobs. A tower still
+// needs a real clearance to unlock the city districts and endless rounds.
+const credits={shed:1,lockup:2,garage:3,bungalow:6,house:10,office:16,tower:20,
+ pergola:1,glasshouse:1,stack:2,screens:2,twins:2,parking:6}
+export const points=job=>credits[job.id]
+export const experience=state=>jobs.reduce((sum,j)=>sum+points(j)*(state.records[j.id]?.count||0),0)
+export const thresholds=[0,1,4,10,20,36]
+export function rank(state){
+ const xp=experience(state)
+ return state.records.tower?6:thresholds.findLastIndex(n=>n<=xp)
+}
+export const required=i=>jobs[i].side?(jobs[i].id==='parking'?2:['stack','twins','screens'].includes(jobs[i].id)?1:0):i
+export const open=(state,i)=>!!jobs[i]&&(!!state.runs[jobs[i].id]||!!state.records[jobs[i].id]||rank(state)>=required(i))
+export const drawNumber=state=>1+jobs.reduce((sum,j)=>sum+(state.records[j.id]?.count||0),0)
 export function buy(state,id){
  const item=store.find(s=>s.id===id)
  if(!item||state.owned.includes(id)||state.cash<item.price)return false
@@ -65,29 +78,51 @@ export function hire(state,i){
  ;(state.hire??={})[j.id]=j.need[0]
  return accept(state,i)
 }
-export const careerJob=(state,i)=>lot(state,jobs[i],i)
+export function careerJob(state,i){
+ const job=jobs[i],draw=state.runs[job.id]?state.draws?.[job.id]:drawNumber(state)
+ const quote=lot(state,job,i,draw)
+ if(quote.extraPay)quote.request=quote.chainGoal?'Chain '+quote.chainGoal+' pieces':specialty[job.id][0]
+ return quote
+}
+// The active jobs stay pinned. Fill spare slots with a step up, a different
+// kind of construction, and a job the player already has the kit for.
+export function leads(state){
+ const active=jobs.flatMap((j,i)=>state.runs[j.id]?[i]:[])
+ const offered=new Set(active),draw=drawNumber(state),key=mix(state.world^draw)
+ const add=i=>{if(offered.size<3)offered.add(i)}
+ add(nextSite(state))
+ if(draw===1)add(jobs.findIndex(j=>j.id==='lockup'))
+ const pool=jobs.map((_,i)=>i).filter(i=>open(state,i)&&!offered.has(i))
+ pool.sort((a,b)=>mix(key+a)-mix(key+b))
+ const local=pool.filter(i=>!missing(state,jobs[i]))
+ const tier=rank(state),trade=pool.filter(i=>required(i)>=tier-1)
+ for(const i of [...trade.slice(0,1),...local,...pool])add(i)
+ return [...offered]
+}
 // After the tower is cleared, recommend a different mix each round.
 // Derive the cursor from paid jobs so visiting the desk never skips work.
 export function nextSite(state){
- const first=campaign.findIndex(j=>!state.records[j.id])
- if(first>=0)return first
+ const tier=rank(state)
+ if(tier<campaign.length)return tier
  const count=state.route??0
  const round=mix(state.world^Math.floor(count/jobs.length))
  return jobs.map((_,i)=>i).sort((a,b)=>mix(round+a)-mix(round+b))[count%jobs.length]
 }
-export function accept(state,i,number){
+export function accept(state,i,number,draw){
  const job=jobs[i]
  if(!job||!open(state,i)||missing(state,job)&&!state.hire?.[job.id])return
  if(state.runs[job.id])return state.runs[job.id]
  ;(state.lots??={})[job.id]=number??careerJob(state,i).number
+ const signed=number===undefined?drawNumber(state):draw
+ if(signed)(state.draws??={})[job.id]=signed
  return state.runs[job.id]=state.next++
 }
 export function settle(state,job,run,ticks,score,used=[]){
  if(!run||state.runs[job.id]!==run)return
  delete state.runs[job.id]
- if(state.lots){
-  delete state.lots[job.id]
-  if(!Object.keys(state.lots).length)delete state.lots
+ for(const field of ['lots','draws'])if(state[field]){
+  delete state[field][job.id]
+  if(!Object.keys(state[field]).length)delete state[field]
  }
  const rental=state.hire?.[job.id]?hireCost(job,state):0
  const assets=state.company?.assets
@@ -96,7 +131,11 @@ export function settle(state,job,run,ticks,score,used=[]){
  if(rental)delete state.hire[job.id]
  const bonus=!fee&&ticks<=job.par*60?Math.round(job.pay*.2):0
  const salvage=job.salvage&&score?.preserved?job.salvage:0
- const pay=job.pay+bonus+salvage+scrap-rental-fee
+ const allowed=specialty[job.id].slice(1)
+ const specialist=job.glazing?score?.preserved:used.length>0&&used.every(id=>allowed.includes(id))
+ const met=job.chainGoal?score?.chain?.best>=job.chainGoal:specialist
+ const extra=!fee&&met?job.extraPay||0:0
+ const pay=job.pay+bonus+salvage+scrap+extra-rental-fee
  state.cash+=pay
  if(score)record(state,score,pay,used)
  if(state.records.tower)state.route=(state.route??0)+1
@@ -104,11 +143,9 @@ export function settle(state,job,run,ticks,score,used=[]){
  state.records[job.id]={count:(prev?.count||0)+1,best:fee?prev?.best??Number.MAX_SAFE_INTEGER:Math.min(prev?.best??ticks,ticks)}
  const peak=Math.max(prev?.peak||0,score?.chain?.best||0)
  if(peak)state.records[job.id].peak=peak
- const allowed=specialty[job.id].slice(1)
- const specialist=job.glazing?score?.preserved:used.length>0&&used.every(id=>allowed.includes(id))
  if(specialist&&!fee||prev?.specialist)state.records[job.id].specialist=true
  const old=stamps(job,prev),earned=stamps(job,state.records[job.id]).map((v,i)=>v&&!old[i])
- return {earned,bonus,salvage,rental,fee,scrap,first:!prev,previous:prev?.best===Number.MAX_SAFE_INTEGER?undefined:prev?.best,pay}
+ return {earned,bonus,salvage,rental,fee,scrap,extra,first:!prev,previous:prev?.best===Number.MAX_SAFE_INTEGER?undefined:prev?.best,pay}
 }
 export function load(){
  try{
@@ -123,9 +160,11 @@ export function write(state){
 export function loadout(state,job){
  const hire=state.hire?.[job.id]
  if(hire)state={...state,owned:[...state.owned,hire]}
+ if(job.loan&&!state.owned.includes(job.loan))state={...state,owned:[...state.owned,job.loan]}
  const tools=store.flatMap(s=>s.key&&state.owned.includes(s.id)?[s.key-1]:[])
  const vehicles=store.filter(s=>!s.key&&state.owned.includes(s.id)).map(s=>s.id)
- const p=job.id==='stack'?{x:9.69,y:.225,z:6.04,yaw:0,pitch:-.67,tool:3}:
+ const p=job.id==='lockup'?{x:11.95-.6096*(job.layout?.length??4)-.84,y:.225,z:.276,yaw:0,pitch:-.72,tool:3}:
+ job.id==='stack'?{x:9.69,y:.225,z:6.04,yaw:0,pitch:-.67,tool:3}:
  job.id==='parking'?{x:-1.25,z:vehicles.includes('excavator')?2.32:vehicles.includes('dozer')?-4.15:9.95,yaw:0}:
  job.id==='screens'?{x:9.55,y:.225,z:-.58,yaw:0,pitch:-.19,tool:0}:
  job.id==='twins'?{x:9.06,y:.225,z:-3.1,yaw:0,pitch:-.42,tool:0}:

@@ -148,7 +148,7 @@ function shadeMap(plan){
  for(const [x,z,h] of plan.plants)soft(x+.16,z+.23,h*.94,h*.71,.74)
  for(const [x,z] of [[6.63,-4.1],[6.7,7.4],[10,-6.25],[18,9]])soft(x,z,1.3,1.95,.55)
  for(const z of [-1.12,1.12])soft(1.8,z,8,.61,.16)
- for(const z of [-11.45,13.3])soft(7,z,20,.59,.45)
+ for(const z of plan.residential?[-11.45]:[-11.45,13.3])soft(7,z,20,.59,.45)
  soft(21,0,.61,21,.47)
  for(const r of roads)for(const s of [-1,1])soft(r+s*3.43,0,.52,128,.47)
  const t=new T.CanvasTexture(c)
@@ -231,6 +231,11 @@ export function street(scene,kit,plan,bake,maps){
  }
  if(plan.kind==='estate'){
   for(let row=-2;row<=2;row++)path(-4.11,19.6,1.03+row*4.55,4.536,3.4,.83)
+ }else if(plan.residential){
+  // Link the work apron to the front walk of the family home.
+  const home=plan.homes.find(h=>h.owner)
+  const run=home.path-4.65
+  for(let k=0;k<11;k++)concrete(3.55,4+run*(k+.5)/11,1.26,run/11-.012,.027)
  }else path(-4.11,7.67,4.8,1.36,1.36,1.06)
  for(const {r,s,front,garage,path:z,model,z:center,width} of plan.homes){
   const x=r+s*6.39

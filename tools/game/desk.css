@@ -267,3 +267,30 @@ body{--office:url(TRAILER_IMAGE)}
 #awards .earned{background:#dfc98c52;border-style:solid}
 #awards .earned em{font:1.12em Mono;text-transform:uppercase;display:inline-block;transform:rotate(-6deg);padding:.13em .4em;color:#266659;border:3px double currentColor}
 @media(max-aspect-ratio:1/1){#board #awards{width:92vw;font-size:1.89vw}#awards .stamps{grid-template-columns:repeat(3,1fr)}}
+/* Named tabs for the directory. Local quotes sit on paper stubs below the file. */
+#board #listMode,#board #special{color:#ffdf9e}
+#board #jobs{flex-wrap:wrap;gap:.34em;width:90%;margin:auto;bottom:11.5%}
+#board #jobs button{font:1.08em Title;letter-spacing:.03em;padding:.34em .85em;background:#20170dee}
+#board #jobs button[aria-pressed=true]{background:#ffcf69;color:#261808;text-shadow:none}
+#board #jobs.slips{gap:.84em;bottom:11.8%}
+#board #jobs.slips button{background:#e6d3ae;color:#402a1b;box-shadow:0 .17em .4em #180d0799;text-shadow:none;text-align:left;gap:.58em;min-width:12em;padding:.32em .7em .32em .32em;justify-content:start;transform:rotate(1deg);transition:transform .16s,background .16s}
+#board #jobs.slips button:nth-child(odd){rotate:-2deg}
+#board #jobs.slips button:hover{background:#ffedc2;transform:translateY(-.16em)}
+#board #jobs.slips button[aria-pressed=true]{background:#ffcd64;transform:translateY(-.25em);box-shadow:0 .25em .5em #160904a6,inset 0 -.17em #b95721}
+#jobs.slips img{width:3.7em;height:2.4em;object-fit:cover;filter:sepia(.23)}
+#jobs.slips small{display:block;font:.73em Mono;letter-spacing:0;border-top:1px dashed #53341266;margin-top:.14em;padding-top:.16em}
+#board #jobs.slips.compact{flex-wrap:nowrap;overflow:auto;justify-content:safe center;padding:1em 0;bottom:10%}
+.order .xp{position:absolute;right:2.35em;bottom:2.4em;font:1.21em Mono;font-weight:bold;color:#1e5550}
+#listing[data-mode=local] #brief,#listing[data-mode=directory] #brief{top:43%}
+@media(max-aspect-ratio:1/1){
+ #board #jobs.slips{gap:.42em}
+ #board #jobs.slips img{display:none}
+ #board #jobs.slips button{min-width:9em;padding:.5em .65em}
+ #board #jobs.slips button span{display:block}
+ #board #jobs:not(.slips){max-height:10vh;overflow:auto}
+ #board #jobs:not(.slips) button{padding:.5em}
+ #board #listing #count{max-width:90vw;font-size:2.1vw}
+}
+.order.extra h1{margin-top:.6em}
+.order.extra .terms{margin:.75em 0 .55em;line-height:1.4}
+.order.extra .pencil{font-size:1.16em}

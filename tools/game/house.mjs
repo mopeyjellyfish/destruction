@@ -192,7 +192,11 @@ export function house(scene,level,models,bake,surface){
  level.nodes.forEach((u,i)=>{
   u.i=i
   u.scored=level.contract?.selective?!!u.target:level.contract?.decks?u.model==='slabTile':level.contract?.glazing?u.kind==='glass':!u.tree&&!['loose','glass','wrap','batt'].includes(u.kind)
-  templates[u.model]??=bake(models[u.model],u.tilt,u.local)
+  if(!templates[u.model]){
+   const g=bake(models[u.sourceModel||u.model],u.tilt,u.local)
+   if(u.sourceModel)g.scale(.5,1,1)
+   templates[u.model]=g
+  }
   if(u.kind==='glass')glass.push(u)
   else solid.push(u)
  })

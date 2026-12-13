@@ -1,5 +1,6 @@
 import {Vector3,Quaternion,Euler} from 'three'
 import {heightAt,maple,sitePoint} from './lots.mjs'
+import {brickGarage} from './lockup.mjs'
 import {remodel} from './ranch.mjs'
 import extra from '../../assets/modules.json' with {type:'json'}
 const half=Math.PI/2,base=.204,cx=11.95,cz=1.8
@@ -53,7 +54,9 @@ export function assemble(source,id,layout={}){
   fit('desktopLCD',5.8,.139*side,1.05,heading,[desk],.751)
   if(f||z)fit('taskChair',13,-.744*side,1.05,heading+Math.PI)
  }
- if(id==='twins'){
+ if(id==='lockup'){
+  brickGarage(source,nodes,picking,place,layout,cx,base,cz)
+ }else if(id==='twins'){
   // Each shed has its own load path. Keep a single garden and tree.
   for(const shift of [-3.1,3.1]){
    const shed=assemble(source,'shed',generated?{length:shift<0?layout.length:layout.second,window:0}:{})
@@ -204,7 +207,8 @@ export function assemble(source,id,layout={}){
      // Ridge to eave, the two halves bear on opposite long walls.
      place(type+'Roof',cx+along,base+2.544+.33*r,cz,front?Math.PI:0,[rail],{mass:garage?54:35})
      for(let j=0;j<3;j++){
-      if(j===1&&(layout.window===undefined?along===0:i===(front?layout.window:length-1-layout.window))){
+      const window=layout.window===undefined?along===0:i===(front?layout.window:length-1-layout.window)
+      if(j===1&&(layout.windowsBoth?window||i===(front?length-1-layout.window:layout.window):window)&&!layout.solid){
        for(const y of [.8,1.2]){flank('sideFrame',y);flank('sideGlass',y)}
       }else flank(type+'Panel',j*.8)
      }
@@ -220,6 +224,10 @@ export function assemble(source,id,layout={}){
     }else for(let j=0;j<3;j++)wall(type+'Panel',j*.8)
    }
    place(type+'Peak',cx+sign*depth,base+2.544,cz,yaw,roof,{mass:garage?47:24})
+  }
+  if(layout.crates){
+   // Storage remains at the back, leaving the door and both jambs clear.
+   for(const side of [-1,1])place('shippingCrate',cx+depth-.96,base,cz+side*(garage?1.66:.79),half,[],{mass:58})
   }
  }else if(id==='house'){
   // Keep the original lower walls and rooms. Lift the roof as an assembly,
@@ -341,5 +349,5 @@ export function assemble(source,id,layout={}){
  }
  const shellSize=nodes.length
  for(const bay of rooms)furnish(bay)
- return {nodes,picking,rests,shellSize,offset:layout.offset??0,bearings:home?[]:typeof support[0]==='number'?[support]:support}
+ return {nodes,picking,rests,shellSize,residential:!!layout.residential||id==='lockup',offset:layout.offset??0,bearings:home?[]:typeof support[0]==='number'?[support]:support}
 }

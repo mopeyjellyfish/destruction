@@ -3,9 +3,9 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {blockPlan} from './block.mjs'
 import {forest} from './trees.mjs'
-export async function landscape(scene,files,environment,mapSeed){
+export async function landscape(scene,files,environment,mapSeed,residential){
  const loader=new T.TextureLoader()
- const maps={},plan=blockPlan(environment,mapSeed)
+ const maps={},plan=blockPlan(environment,mapSeed,residential)
  await Promise.all(Object.entries(files).map(async ([id,file])=>{
   const map=maps[id]=await loadAsset(loader,file.startsWith('./')?file:'data:image/webp;base64,'+file)
   map.colorSpace=id.endsWith('_detail')||id==='plumes'?T.NoColorSpace:T.SRGBColorSpace

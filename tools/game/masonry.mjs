@@ -8,7 +8,7 @@ export class Masonry{
   this.damaged=new Set()
   for(const u of job.units){
    if(u.material!=='masonry')continue
-   const key=Math.round(u.p.y*1000)
+   const key=Math.round(u.p.y*1000)+(u.panel??0)*10000
    let row=this.rows.get(key)
    if(!row)this.rows.set(key,row={units:[],lost:0,y:u.p.y})
    row.units.push(u);u.bed=row;this.top=Math.max(this.top,u.p.y)
@@ -29,7 +29,9 @@ export class Masonry{
    let bearing=0
    for(const u of row.units)if(!u.live)bearing+=u.links.length?u.left/u.links.length:1
    const overburden=Math.min(1,Math.max(0,(this.top-row.y)/3))
-   const overloaded=bearing<row.units.length*(.24+.19*overburden)
+   // Thin walls have less reserve than the four interlocked faces of a stack.
+   const reserve=row.units[0].panel===undefined?.24+.19*overburden:.42+.32*overburden
+   const overloaded=bearing<row.units.length*reserve
    let pending=false
    for(const u of row.units){
     if(u.live)continue

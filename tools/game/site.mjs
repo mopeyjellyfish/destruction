@@ -13,10 +13,10 @@ import {capacity,axes,spansSection,cutBasis,cuttingWork,materialFor,impactWork,a
 import {motor,carry,swingStep,sawStep,contactResponse} from './tool-motion.mjs'
 import {timberMount,knockTimber,fracturedCut} from './timber.mjs'
 import {SwingDoor} from './hinges.mjs'
-function ground(x,z){
+function ground(x,z,residential){
  if(x>7.65&&x<16.24&&z>-5.48&&z<9.09)return .225
  if(x>=-5.59&&x<=-4.11)return .028
- if(x> -4.11&&x<7.67&&Math.abs(z-4.8)<.68)return .027
+ if(residential?Math.abs(x-3.55)<.63&&z>4:x> -4.11&&x<7.67&&Math.abs(z-4.8)<.68)return .027
  if(x>=-7.008&&x<=-6.842&&Math.abs(z)>4)return .113
  if(x>=-7.01&&x< -5.59&&Math.abs(z)<=4)return .01+.018*(x+7.01)/1.42
  return 0
@@ -223,13 +223,13 @@ export class Site{
   }
  }
  footing(x,z){
-  let y=ground(x,z)
+  let y=ground(x,z,this.job.residential)
   // Step onto low, settled rubble rather than snagging on its tall edge.
   for(const u of this.job.live){
    if(u.light||Math.abs(x-u.p.x)>1.6||Math.abs(z-u.p.z)>1.6)continue
    if(!this.job.fast)pose(u.box,u.p,u.q)
    const top=u.p.y+u.box.y
-   if(top>y&&top<=ground(u.p.x,u.p.z)+person.step&&Math.abs(u.p.x-x)<u.box.x&&Math.abs(u.p.z-z)<u.box.z)y=top
+   if(top>y&&top<=ground(u.p.x,u.p.z,this.job.residential)+person.step&&Math.abs(u.p.x-x)<u.box.x&&Math.abs(u.p.z-z)<u.box.z)y=top
   }
   return y
  }
@@ -245,7 +245,7 @@ export class Site{
    if(u.live&&batch!==this.job.live)continue
    if(u.flat||u.live&&(u.light||u.mass<6)||Math.abs(u.p.x-x)>2.65||Math.abs(u.p.z-z)>2.65)continue
    if(u.live)pose(u.box,u.p,u.q)
-   if(u.p.y+u.box.y<=Math.max(y,u.live?ground(u.p.x,u.p.z):0)+person.step)continue
+   if(u.p.y+u.box.y<=Math.max(y,u.live?ground(u.p.x,u.p.z,this.job.residential):0)+person.step)continue
    const face=contact(player,u.box)
    if(!face)continue
    const door=this.doors.get(u.i)
@@ -276,7 +276,7 @@ export class Site{
   // friction before waking a resting object. Apply horizontal force at
   // the mass centre, avoiding artificial lift and a repeated spin kick.
   const load=u.mass*9.81
-  const resting=u.quiet||u.p.y-u.box.y<=ground(u.p.x,u.p.z)+.035
+  const resting=u.quiet||u.p.y-u.box.y<=ground(u.p.x,u.p.z,this.job.residential)+.035
   const effort=Math.min(235,approach*205)
   if(resting&&effort<=.53*load)return
   const impulse=normal.multiplyScalar(Math.min(effort*dt,relative/(1/78+1/u.mass)))
@@ -305,7 +305,7 @@ export class Site{
    let pos
    for(const d of [2.28,2.85,3.5,4.4,5.6,7,9])for(let k=0;k<16&&!pos;k++){
     const theta=m.turn+Math.PI*.5+k*Math.PI/8
-    const x=m.x+d*Math.cos(theta),z=m.z-d*Math.sin(theta),y=ground(x,z)
+    const x=m.x+d*Math.cos(theta),z=m.z-d*Math.sin(theta),y=ground(x,z,this.job.residential)
     if(!this.blocked(x,y,z))pos={x,y,z}
    }
    if(!pos){p.trapped=true;return}

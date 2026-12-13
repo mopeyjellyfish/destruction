@@ -101,9 +101,9 @@ function start(state,vehicle){
   // impact off the clock. The first play tick owns the next physics step.
   job.resolve();job.floors.restore(state.floors);job.grade();job.fx=[]
  }
- // Large multi-storey structures can release hundreds of bodies on one
+ // Brick garages and multi-storey sites can release hundreds of bodies on one
  // tick. Build the fast grid during loading rather than mid-collapse.
- const large=level.bearings?.length>=3&&level.nodes.length>=300&&!level.contract?.selective
+ const large=level.nodes.length>=300&&!level.contract?.selective&&(level.bearings?.length>=3||level.nodes[0].panel!==undefined)
  if(mode==='fast'||mode==='auto'&&(large||resume&&state.fast))job.useFast()
  if(connected&&job.site)job.site.team=new Partner(job.site)
  send(true)

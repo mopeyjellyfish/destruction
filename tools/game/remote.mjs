@@ -21,6 +21,7 @@ export async function remoteSite(plan,screen,link){
   if(!Number.isInteger(seed)||seed<0||seed>0xffffffff||![-1,0,1].includes(turn)||!Number.isFinite(offset)||Math.abs(offset)>2||
    ['house','bungalow'].includes(plan.id)&&![trim,opening,windows].every(n=>Number.isInteger(n)&&n>=0&&n<=2))throw Error('Unknown lot')
  }
+ if(plan.id==='lockup'&&plan.layout&&(![3,4,5].includes(plan.layout.length)||![1,2,3].includes(plan.layout.window)||plan.layout.window>=plan.layout.length-1))throw Error('Unknown garage')
  const level=assemble(source,plan.id,plan.layout)
  if(plan.length!==level.nodes.length&&plan.length!==level.shellSize)throw Error('Different site versions')
  level.nodes.length=plan.length

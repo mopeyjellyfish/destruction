@@ -19,7 +19,7 @@ export function sketch({id,layout:l,spec}){
  else if(id==='twins')plan=rect(-3.1,0,3.6,1.2*l.length)+rect(3.1,0,3.6,1.2*l.second)
  else if(id==='screens')plan=rect(-1.5,1.35,1.2*l.bays,.3)+rect(1.5,-1.35,1.2*l.bays,.3)
  else{
-  const w=id==='garage'?6:id==='pergola'?l.bays*1.2:3.6,h=(l.length??3)*1.2
+  const w=id==='garage'?6:id==='pergola'?l.bays*1.2:id==='lockup'?3.6576:3.6,h=(l.length??3)*(id==='lockup'?1.2192:1.2)
   plan=rect(0,0,w,h)+`<path d="M0 ${-h/2}v${h}"/>`
   for(const s of [-1,1])for(const t of [-1,1])plan+=rect(s*w/2,t*h/2,.4,.4,1)
  }

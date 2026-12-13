@@ -12,13 +12,13 @@ https://lowline.davidhall.tech/
 
 Choose **Career** on the office corkboard. Use **Q / E** to browse work orders. Pick **Garden shed**, choose **Sign work order**, then **Enter site**. Aim at a white corner post and hold the left mouse button to swing. Reduce the mass above the 0.90 m line by 80% and keep it there for three seconds.
 
-Use **WASD** to move, **1–6** to switch tools, **E** to enter a machine and **R** to exit. Press **F** to survey the site or **P** to pause and save. Progress stays in your browser. Transfer completed jobs, equipment and cash under **Equipment**. **Free play** unlocks all 12 sites and every tool. In Career, collect 36 stamps for clearances, fast finishes and specialist work.
+Use **WASD** to move, **1–6** to switch tools, **E** to enter a machine and **R** to exit. Press **F** to survey the site or **P** to pause and save. Progress stays in your browser. Transfer completed jobs, equipment and cash under **Equipment**. **Free play** unlocks all 13 sites and every tool. In Career, collect 39 stamps for clearances, fast finishes and specialist work.
 
-Career generates a new property for each work order. Check the blue site plan before signing. **Replay** keeps the same layout. **Sign new site** takes you to a fresh one. After the tower, the job board keeps dealing shuffled rounds of all 12 job types.
+You can also start with a **Brick garage** using the owner’s loaned breaker. Pick from three local quotes or open **All jobs**. Each completed job earns XP toward bigger contracts and refreshes unsigned quotes. Check the blue plan, rate and bonus before signing. After the tower, the board keeps dealing shuffled rounds of all 13 job types.
 
-Try **Career → Dispatch → Renovations** for a smaller job. Remove the kitchen cabinets without disturbing the appliances, then share your time with a friend. Spend your earnings in **Equipment → Workshop**. Clearing the tower unlocks six-stage districts.
+Try **Career → More work → Dispatch → Renovations** for a smaller job. Remove the kitchen cabinets without disturbing the appliances, then share your time with a friend. Spend your earnings in **Equipment → Workshop**. Clearing the tower unlocks six-stage districts.
 
-For two players, choose **Career → Dispatch → Co-op**. Use **Co-op** at the site to invite a second operator on the same network. Both players can walk, use tools and drive separate machines. The host keeps the payout.
+For two players, choose **Career → More work → Dispatch → Co-op**. Use **Co-op** at the site to invite a second operator on the same network. Both players can walk, use tools and drive separate machines. The host keeps the payout.
 
 Join a crew at https://lowline.davidhall.tech/?crew=join
 

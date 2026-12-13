@@ -52,6 +52,7 @@ export class Job {
    wall(5,.89,z,36,1.78,.146,0x00200002)
   }
   for(const x of [-11.35,20.96])wall(x,3,1, .12,6,25)
+  this.residential=level.residential
   this.contract=level.contract
   this.picking=level.picking||{}
   this.units=level.nodes.map((n,i)=>{
@@ -309,7 +310,7 @@ export class Job {
   for(const child of u.children){
    if(child.live)continue
    child.left--
-   if(child.bed)continue
+   if(child.bed){this.masonry.damaged.add(child.bed);continue}
    if(!child.left){
     if(child.model==='pier'&&u.model==='slabTile'){
      this.floors.joints.set(child,this.tick+1)

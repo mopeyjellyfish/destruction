@@ -9,7 +9,7 @@ import {rank} from './career.mjs'
 import {districtNumber,scores,ticketKit,markOrder,closeOrder,takeOrder,share} from './orders.mjs'
 import {sitePoint} from './lots.mjs'
 import {assemble} from './sites.mjs'
-import {takeShift,closeShift,shiftDay,shiftPay,cardPay,extraPay,accept,careerJob,nextSite,specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
+import {takeShift,closeShift,shiftDay,shiftPay,cardPay,extraPay,accept,careerJob,nextSite,points,specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,checkpoint as jobSave} from './career.mjs'
 import {reticle} from './reticle.mjs'
 import {hz,stepMs,settleTicks} from './clock.mjs'
 import {presets} from './weather.mjs'
@@ -98,7 +98,7 @@ else if(task)level.preview=[
  [4.4,3.05,-3.75,1.46],[1.25,3.5,-5.8,1.59],[-2.2,4.85,-14,1.91],
  [-3.4,5.54,-14.3,3.25],[-3.8,6,-12.6,4.66],[-18.5,13.68,-19.95,12.45],
  [4,3.9,-4.5,1.2],[4.4,3.05,-3.75,1.46],[3,3.5,1,2.4],
- [3.7,4.25,5.8,1.35],[.2,5.1,-6.6,1.4],[-6.3,8.9,-14,5.6]][index]
+ [3.7,4.25,5.8,1.35],[.2,5.1,-6.6,1.4],[-6.3,8.9,-14,5.6],[2.65,3.65,-5.35,1.48]][index]
 if(job?.layout?.turn){
  const [x,y,z,h]=level.preview,[a,b]=sitePoint(job.layout,x,z)
  level.preview=[a,y,b-level.offset,h]
@@ -147,7 +147,7 @@ if(task){
  document.title='LOWLINE · '+title
  $('message').textContent='Preparing '+title+'…'
  document.querySelector('#start h1').textContent=title
- document.querySelector('#start .tag').textContent=(job?(job.side?'Side job':'Contract '+serial(index)):'Free play')+'   /   '+task.address
+ document.querySelector('#start .tag').textContent=(job?(job.draw?job.client?job.client+' property':'Local contract':job.side?'Side job':'Contract '+serial(index)):'Free play')+'   /   '+task.address
  document.querySelector('#start p').textContent=job?.selective||job?.glazing||job?.decks?job.brief:job?task.brief+' Clear '+job.goal+'% of the mass above the 0.90 m line.':'Bring the building below the 0.90 m line and let the rubble settle.'
  document.querySelector('#mission strong').textContent=title
  document.querySelector('#complete .tag').textContent=job?'Contract '+serial(index)+'   /   Complete':'Free play   /   Complete'
@@ -279,6 +279,7 @@ function pause(){
   const valid=job.glazing?frame.score.preserved:frame.site.p.used.every(id=>permitted.includes(id))
   $('challenge').hidden=false
   $('challenge').textContent='Specialist stamp · '+label+' · '+(valid?'Available':'Try again next run')
+  if(job.request)$('challenge').textContent+=' · '+job.request+' +'+money(job.extraPay)
  }
  $('handoff').hidden=true
  if(!fromHome&&contract?.crewEligible){
@@ -323,7 +324,7 @@ $('again').onclick=()=>play(true)
 $('retry').onclick=()=>{
  const current=load()
  if(current.runs[slot]||daily&&shiftDay()!==daily.day)return desk(slot)
- const nextRun=ticket?takeOrder(current,job):daily?takeShift(current,daily):accept(current,index,job.number||0)
+ const nextRun=ticket?takeOrder(current,job):daily?takeShift(current,daily):accept(current,index,job.number||0,job.draw)
  if(!nextRun||!write(current))return desk(job.id)
  run=nextRun
  $('retry').hidden=true
@@ -728,25 +729,25 @@ worker.onmessage=({data})=>{
    const current=load(),prevPeak=current.records[job.id]?.peak,bill=settle(current,job,run,frame.tick,frame.score,frame.site?.p.used)
    if(!bill){$('result').textContent='This contract was already closed.';return}
    const paid=write(current)
-   const next=careerJob(current,bill.first||rank(current)===campaign.length?nextSite(current):index)
+   const next=careerJob(current,nextSite(current))
    const best=bill.fee?' Cleanup crew hired.':bill.previous==null?'':frame.tick<bill.previous?' New best, '+((bill.previous-frame.tick)/60).toFixed(2)+'s faster.':' Best '+fmt(bill.previous)+'.'
-   $('result').textContent=job.name+' · '+frame.score.progress+'% cleared.'+best
+   $('result').textContent=job.name+' · '+frame.score.progress+'% cleared · +'+points(job)+' XP'+best
    if(prevPeak&&peak>prevPeak)$('highlights').children[1].classList.add('record')
    const fresh=['Cleared','On time',specialty[job.id][0]].filter((_,i)=>bill.earned[i])
+   if(rank(current)>rank(previousCareer))fresh.push(titles[rank(current)])
    $('earned').hidden=!fresh.length
    $('earned').innerHTML=fresh.map(label=>'<span>✓ '+label+'</span>').join('')
    $('receipt').hidden=false
-   $('receipt').innerHTML='<div>Contract fee <b>'+money(job.pay)+'</b></div><div>Time bonus <b>'+money(bill.bonus)+'</b></div>'+(bill.fee?'<div>Cleanup <b>−'+money(bill.fee)+'</b></div>':'')+(bill.scrap?'<div>Recovered <b>+'+money(bill.scrap)+'</b></div>':'')+(bill.rental?'<div>Hire <b>−'+money(bill.rental)+'</b></div>':'')+(job.salvage?'<div>Post salvage <b>'+money(bill.salvage)+'</b></div>':'')+'<div class="bright">Balance <b>'+money(current.cash)+'</b></div>'
+   $('receipt').innerHTML='<div>Contract fee <b>'+money(job.pay)+'</b></div><div>Time bonus <b>'+money(bill.bonus)+'</b></div>'+(job.request?'<div>'+job.request+' <b>'+money(bill.extra)+'</b></div>':'')+(bill.fee?'<div>Cleanup <b>−'+money(bill.fee)+'</b></div>':'')+(bill.scrap?'<div>Recovered <b>+'+money(bill.scrap)+'</b></div>':'')+(bill.rental?'<div>Hire <b>−'+money(bill.rental)+'</b></div>':'')+(job.salvage?'<div>Post salvage <b>'+money(bill.salvage)+'</b></div>':'')+'<div class="bright">Balance <b>'+money(current.cash)+'</b></div>'
    if(!paid){
     $('after').textContent='Unable to save payment. Free some browser storage and resume the job.'
     return
    }
    $('retry').hidden=!!bill.rental
-   const shop=missing(current,next)&&!current.hire?.[next.id]
    $('after').textContent=next.name+' · '+next.address+' · '+money(next.pay)
-   $('again').textContent=shop?'Get equipment':next.id===job.id?'Next site':'Review next job'
+   $('again').textContent='Review new quotes'
    $('again').hidden=false
-   $('again').onclick=()=>desk(next.id)
+   $('again').onclick=()=>desk('leads')
    $('home').classList.remove('primary')
    if(bill.first&&index===campaign.length-1){
     document.querySelector('#complete h2').textContent='Districts unlocked'

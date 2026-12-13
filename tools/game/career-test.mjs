@@ -101,7 +101,7 @@ for(let i=6;i<jobs.length;i++){
  assert(!j.site.blocked(j.site.p.x,j.site.p.y,j.site.p.z))
  assert(!j.won&&j.left>0)
  console.log(task.id,j.left,j.site.aim()?.u.kind)
- if(task.id!=='parking')assert.equal(j.site.aim()?.u.kind,['stud','glass','brick','glass','stud'][i-6])
+ if(task.id!=='parking')assert.equal(j.site.aim()?.u.kind,['stud','glass','brick','glass','stud',null,'brick'][i-6])
  if(task.glazing)assert.equal(j.left,task.panes)
  if(task.decks){assert.equal(j.left,48);assert.equal(j.site.p.near,'excavator')}
  const keys=new Set(['left'])
@@ -117,7 +117,7 @@ for(let i=6;i<jobs.length;i++){
  if(task.glazing)assert(j.left<task.panes)
  // Remove the remaining supports to check propagation and the win test.
  for(const u of j.units){
-  if(task.glazing?u.kind==='glass':task.id==='stack'?u.bed&&u.p.y<.9:u.post)j.release(u)
+  if(task.glazing?u.kind==='glass':['stack','lockup'].includes(task.id)?u.bed&&u.p.y<.9:u.post)j.release(u)
  }
  keys.clear()
  for(let n=0;n<640&&!j.won;n++)j.step({keys})
@@ -125,13 +125,14 @@ for(let i=6;i<jobs.length;i++){
  j.free()
  const bill=settle(side,task,run,500,j.score)
  assert.equal(bill.salvage,task.glazing&&j.score.preserved?task.salvage:0)
- assert.equal(rank(side),0)
+ assert(rank(side)>=1)
  assert(!accept(side,1))
 }
 
 // Salvage is optional. A replay never loses the base fee or pays twice.
 for(const job of jobs.filter(j=>j.glazing)){
  const career=fresh(),i=jobs.indexOf(job)
+ career.records.shed={count:1,best:300}
  for(const preserved of [true,false]){
   const run=accept(career,i)
   const bill=settle(career,job,run,job.par*60+1,{preserved})

@@ -205,7 +205,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.18
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.055,210)
  const [[lot,model,kit,room,dozer,crane,operator,neighbors,arcade],maps,depot,compact]=await Promise.all([
-  Promise.all(files.map(load)),landscape(scene,scenery,level.environment,level.mapSeed),level.contract?.yard||level.contract?.head?load(DEPOT):null,
+  Promise.all(files.map(load)),landscape(scene,scenery,level.environment,level.mapSeed,level.residential),level.contract?.yard||level.contract?.head?load(DEPOT):null,
   !level.contract||level.contract.vehicles.includes('loader')?load(LOADER):null])
  maps.wet={value:0}
  maps.clouds=cloudLayer(r,gpu?.device)
@@ -222,7 +222,19 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  lot.updateMatrixWorld(true)
  const suburb=new T.Mesh(street(scene,neighbors,maps.plan,bake,maps),mat)
  suburb.receiveShadow=true;suburb.renderOrder=1;scene.add(suburb)
- const lotMesh=new T.Mesh(bake(lot.children.flatMap(g=>g.children)),mat)
+ const parcel=bake(lot.children.flatMap(g=>g.children))
+ if(level.residential){
+  // Remove the shared side fence from the fixed Sculta site mesh. Keep
+  // the rear fence, survey stakes and foundation in the same draw call.
+  const keep=[],p=parcel.attributes.position,indices=parcel.index.array
+  const fence=i=>Math.abs(p.getZ(i)-13.3)<.18
+  for(let i=0;i<indices.length;i+=3){
+   const a=indices[i],b=indices[i+1],c=indices[i+2]
+   if(!(fence(a)&&fence(b)&&fence(c)))keep.push(a,b,c)
+  }
+  parcel.setIndex(keep)
+ }
+ const lotMesh=new T.Mesh(parcel,mat)
  lotMesh.receiveShadow=lotMesh.castShadow=true;lotMesh.renderOrder=2;scene.add(lotMesh)
  const models=catalog(kit,room)
  const grass=lawnDetail(scene,rng)

@@ -10,12 +10,19 @@ The [MIT License](LICENSE) covers LOWLINE’s original code and associated docum
 
 Click an object in the site office, or use the arrow keys and **Enter**. The corkboard opens **Career**, the hard hat opens **Equipment**, the keys start **Free play** and the radio opens **Settings**. Press **Escape** to go back.
 
-Open **Career** and browse work orders with **Q / E** or click a job number. Choose **Sign work order** or press **Enter**, then choose **Enter site**. The first contract puts you in front of a white corner post with the sledgehammer equipped. Hold left mouse to swing. Walk around the shed and knock out another corner. Keep the clearance percentage at or above the contract target for three seconds without new breaks or a held load. Clearance measures the reduction in estimated scored mass above the line, 0.90 m above the slab.
+Open **Career** to compare three local quotes. Browse with **Q / E** or select a slip. Start with a garden shed, a brick garage with a loaned SDS breaker, or another small job. **All jobs** shows every job type and its XP requirement. **More work** opens daily shifts, client bids, dispatch and weekly projects.
+
+Every paid job from the local board or directory earns XP. The timber garage opens at 1 XP, the bungalow at 4, the two-story house at 10, the office at 20 and the tower at 36. Choose your own route. A shed, brick garage and glasshouse together earn the 4 XP needed for a bungalow. You still need the listed equipment or a hire agreement.
+
+For the shed, choose **Sign work order** or press **Enter**, then choose **Enter site**. The shed contract puts you in front of a white corner post with the sledgehammer equipped. Hold left mouse to swing. Walk around the shed and knock out another corner. Keep the clearance percentage at or above the contract target for three seconds without new breaks or a held load. Clearance measures the reduction in estimated scored mass above the line, 0.90 m above the slab.
+
+Fees and clearance targets vary by quote. This table shows the base terms.
 
 | Job | Equipment required | Clearance | Fee | Bonus deadline |
 | --- | --- | ---: | ---: | ---: |
 | Garden shed | Starter sledgehammer | 80% | $1,250 | 2 min |
-| Garage | Either saw | 84% | $5,000 | 3 min 30 s |
+| Brick garage | SDS breaker included | 78% | $2,350 | 4 min |
+| Timber garage | Either saw | 84% | $5,000 | 3 min 30 s |
 | Bungalow | Excavator | 90% | $12,000 | 6 min |
 | Two-story house | D10 dozer | 92% | $24,000 | 8 min |
 | Office block | Wrecking ball | 93% | $42,000 | 9 min |
@@ -27,13 +34,13 @@ Open **Career** and browse work orders with **Q / E** or click a job number. Cho
 | Twin sheds | Starter sledgehammer | 94% | $2,700 | 2 min 40 s |
 | Parking decks | Any machine | Detach 33–69 slabs | $19,500 | 7 min 10 s |
 
-Each numbered work order is a job type. The small blue plan on its reference photo shows the current footprint, with the street along the bottom. Brighter squares on a commercial plan mark taller stacks of floors. Check the handwritten measurements and the targets on the slip before signing.
+The small blue plan on each reference photo shows the current footprint, with the street along the bottom. Brighter squares on a commercial plan mark taller stacks of floors. Check the handwritten measurements and the targets on the slip before signing.
 
-After payment, select **Sign new site** on that job type for a different property. **Replay** keeps the same property when available. Progress, stamps and best times carry across layouts of the same type. After clearing the tower, the desk recommends a shuffled round of all twelve types and deals another round whenever you finish twelve jobs. You can always pick a different job. Free play retains the original buildings.
+After payment, **Review new quotes** opens a refreshed board. Active contracts stay pinned to their original properties, and **Replay** keeps the same property when available. Some orders pay extra for a tool restriction or a collapse chain. The client bonus requires finishing without hired cleanup. Stamps and best times carry across layouts of the same type. After clearing the tower, the desk recommends shuffled rounds of all 13 types.
 
-The last six are optional side jobs. They earn cash without advancing the main contracts. Glasshouse and Windbreaks pay for every pane released, with a separate salvage fee of $400 and $600 respectively if all posts stay up. Parking Decks counts detached slabs. Press **F** to see the remaining targets. The results screen lets you review the next contract or visit the equipment shop before signing.
+Glasshouse and Windbreaks pay for every pane released, with a separate salvage fee of $400 and $600 respectively if all posts stay up. Parking Decks counts detached slabs. Press **F** to see the remaining targets. The results screen lets you review the next contract or visit the equipment shop before signing.
 
-Choose **Career → Daily shift** for a rotating site with equipment on loan. The order changes at 00:00 UTC. The first clear pays $750 and punches your card. Meet the chain or salvage target for another $250, including on a replay. Every five punches earn $1,500. Missed days cost nothing. Daily shifts have a separate checkpoint and leave regular job stamps and tool ownership unchanged.
+Choose **Career → More work → Daily shift** for a rotating site with equipment on loan. The order changes at 00:00 UTC. The first clear pays $750 and punches your card. Meet the chain or salvage target for another $250, including on a replay. Every five punches earn $1,500. Missed days cost nothing. Daily shifts have a separate checkpoint and leave regular job stamps and tool ownership unchanged.
 
 A chain counts pieces released less than 1.5 seconds apart. Once five come loose, the bar below the job name shows how long you have to extend it. The results slip shows your biggest chain and the job board keeps your best for each contract. Select **Replay** to take another run without reloading the site.
 
@@ -41,7 +48,7 @@ Each career work order has three stamps. Clear the job, finish within the time t
 
 To move between browsers or origins, use **Equipment → Export career** on the original site. On the new site, use **Equipment → Import career** and confirm the replacement. The file includes cash, gear, completions, best times and the key that generates future sites. In-progress job checkpoints stay on the original site. Importing replaces the destination career and clears its active contract checkpoints.
 
-Finish before the deadline to earn 20% extra. Running over time keeps the full base fee. Buy equipment at the hard hat in the office. Each purchase is permanent within this browser profile. Jobs can be repeated for the same fee and a new best time. If a required machine or tool is missing, you can hire it for a share of the job fee.
+Finish before the deadline to earn 20% extra. Running over time keeps the full base fee. Buy equipment at the hard hat in the office. Each purchase is permanent within this browser profile. Each quote shows its own fee. If a required machine or tool is missing, you can hire it for a share of the job fee.
 
 ### Site conditions
 
@@ -49,7 +56,7 @@ The sun moves with the shift. Some shifts bring showers, wet roads and reduced v
 
 ### Dispatch and long-term projects
 
-**Career → Dispatch** offers numbered work orders with equipment on loan. Use **Q / E** to browse and **F** on site to find the parts to remove. On selective jobs, protect the parts named on the order for a 40% bonus. Under **Renovations**, try removing the kitchen cabinets while keeping the appliances, then take the reverse job.
+**Career → More work → Dispatch** offers numbered work orders with equipment on loan. Use **Q / E** to browse and **F** on site to find the parts to remove. On selective jobs, protect the parts named on the order for a 40% bonus. Under **Renovations**, try removing the kitchen cabinets while keeping the appliances, then take the reverse job.
 
 **Dispatch → Estates** has seven contracts. Try the track loader on ticket 3006. Start at the freight terminal on ticket 3000 or visit Dry Creek barn on 3003. Pick a full clearance, or strip the shutters, break down the crates, remove barn doors or take out the glazing.
 
@@ -61,7 +68,7 @@ Choose **Copy challenge** to share a ticket and up to eight anonymous best times
 
 ### Competing offers
 
-Open **Career → Offers** and compare three clients with **Q / E**. Signing reserves one client job until you finish it. Regular work stays available and keeps a separate checkpoint. The quote shows the setup charge, running costs per simulation minute, and projected net income at the deadline before bonuses. Pausing stops the meter. Costs are capped at 45% of the base fee.
+Open **Career → More work → Clients** and compare three clients with **Q / E**. Signing reserves one client job until you finish it. Regular work stays available and keeps a separate checkpoint. The quote shows the setup charge, running costs per simulation minute, and projected net income at the deadline before bonuses. Pausing stops the meter. Costs are capped at 45% of the base fee.
 
 A client finish earns four reputation points on time or two after the deadline. Losing the preservation bonus costs two reputation points instead. Other paid jobs build reputation too. Summit Group opens at ten points. Buy the fleet service centre to reduce running costs or the regional office to negotiate higher fees. Upgrades apply to future quotes.
 
@@ -69,7 +76,7 @@ A client finish earns four reputation points on time or two after the deadline. 
 
 Visit **Equipment → Yard** to walk around your fleet and practice. Press **E** inside the workshop or choose **Equipment → Workshop** to name the company, buy upgrades and fit the excavator with a grapple or sorting rake. Finish 3, 6 and 9 jobs using the same tool or machine to unlock paint finishes.
 
-**Equipment → Awards** tracks twelve career stamps and the current seasonal challenge. Finish all three seasonal goals to unlock a permanent fleet paint in the workshop. Challenges change on the first of March, June, September and December at midnight UTC. Progress and paint travel with your local career backup.
+**Equipment → Awards** tracks twelve achievements and the current seasonal challenge. Finish all three seasonal goals to unlock a permanent fleet paint in the workshop. Challenges change on the first of March, June, September and December at midnight UTC. Progress and paint travel with your local career backup.
 
 On standard clearance jobs with machines, move loose material onto the green recovery pad and let it settle. Recovery pays up to 35% of the fee. Near the target, press **P** to hire a cleanup crew for a cut of the fee. Handing off earns clearance but skips the time and specialist stamps. On the results slip, **Watch collapse** opens the biggest fall. Choose **Full session** for the entire recorded job, including both operators in co-op. Drag the timeline, press **Space** to pause, use **← / →** to skip two seconds and **C** to cycle cameras. Playback rebuilds fractures and surface marks as they occurred. Long recordings reduce their sampling rate to save memory.
 
@@ -83,11 +90,11 @@ Choose **Co-op** at the site start or pause screen. A friend on the same trusted
 
 - **Independent operator** gives each player their own first-person view. The guest clicks to take control and can walk, jump, use available hand tools **1–4**, survey with **F** and drive an unoccupied machine with **E**. Use **R** to get out. The host runs one shared simulation in Fast mode, controls pause and keeps the checkpoint and invoice. Rejoin with a fresh code after a disconnect.
 - **Shared driver** streams the host's view. The guest controls **WASD** and **Shift** while the host handles the view and tools. The yard and classic mode use this seat.
-- **Career → Dispatch → Co-op** includes four contracts, from a pair of barn doors to a freight warehouse. Both operators must work on the targets to earn an extra 30%. Solo runs still earn the normal fee and other bonuses.
+- **Career → More work → Dispatch → Co-op** includes four contracts, from a pair of barn doors to a freight warehouse. Both operators must work on the targets to earn an extra 30%. Solo runs still earn the normal fee and other bonuses.
 
 ### Site tips and saves
 
-The garage begins beside the sectional door. Aim low on the white posts. Hold left mouse and sweep along the ghost line. If you begin in the middle, drag to both ends. Later contracts start next to an owned machine. On commercial sites, each pier carries a slab and the column above. When a pier fails, adjacent supported slabs briefly take the load. Watch the bay sag and crack across the span. Its fragments inherit the panel mass. A bay without neighbours falls immediately. The connection to the pier above it yields over one physics step, so failure travels up through the building. Parking contracts keep whole deck tiles for counting. After the frame falls, use the tracks to bring down the remaining piles. The six campaign buildings use the same slab dimensions in suburban or urban settings. Commercial buildings have furnished bays. Suspended lights fall with the slab above them. Workstations and seating depend on the floor below. Load transfer, pricing, deadlines and payouts are gameplay approximations.
+The timber garage begins beside the sectional door. Aim low on the white posts. Hold left mouse and sweep along the ghost line. If you begin in the middle, drag to both ends. Later contracts start next to an owned machine. On commercial sites, each pier carries a slab and the column above. When a pier fails, adjacent supported slabs briefly take the load. Watch the bay sag and crack across the span. Its fragments inherit the panel mass. A bay without neighbours falls immediately. The connection to the pier above it yields over one physics step, so failure travels up through the building. Parking contracts keep whole deck tiles for counting. After the frame falls, use the tracks to bring down the remaining piles. The six campaign buildings use the same slab dimensions in suburban or urban settings. Commercial buildings have furnished bays. Suspended lights fall with the slab above them. Workstations and seating depend on the floor below. Load transfer, pricing, deadlines and payouts are gameplay approximations.
 
 Career progress, purchases and best times use local browser storage. The game checkpoints each job about every 30 seconds of simulation and on pause. New checkpoints preserve the speed and spin of falling debris. Pieces in older checkpoints start at rest. Press **P**, then **Job board**, to leave a site. Select **Continue job** and **Resume job** to reload it. Restarting a job keeps your purchases. A contract can only pay out once per accepted run.
 
@@ -106,7 +113,7 @@ Press **H** during play to hide or restore the HUD and first-person tools. **Hig
 
 ## Free play and controls
 
-Select **Free play** in the office to play any building with all equipment. Free play has independent checkpoints and no career payout. The bungalow uses the existing Alder Lane sandbox checkpoint. The original sandbox is also available at `play.html?sandbox=1`. Direct practice links take `?free=shed`, `?free=garage`, `?free=bungalow`, `?free=house`, `?free=office` `?free=tower`, `?free=pergola`, `?free=glasshouse` or `?free=stack`.
+Select **Free play** in the office to play any building with all equipment. Free play has independent checkpoints and no career payout. The bungalow uses the existing Alder Lane sandbox checkpoint. The original sandbox is also available at `play.html?sandbox=1`. Direct practice links take `?free=shed`, `?free=garage`, `?free=bungalow`, `?free=house`, `?free=office` `?free=tower`, `?free=pergola`, `?free=glasshouse` `?free=stack` or `?free=lockup`.
 
 In free play you start on foot beside the excavator. The four machines are parked along the edge of the property and stay where you leave them. Use WASD to walk, the mouse to look, Shift to run and Space to jump. Select the sledgehammer, reciprocating saw, chainsaw or SDS breaker with 1 / 2 / 3 / 4 or the wheel. Walk close enough for a ring to appear around the aiming dot with the hammer or a pair of short alignment marks with a saw.
 
