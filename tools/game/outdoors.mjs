@@ -17,8 +17,7 @@ export async function landscape(scene,files,environment){
  // Use the field panorama for low-resolution lighting and reflections.
  sky.mapping=T.EquirectangularReflectionMapping
  scene.environment=sky;scene.environmentIntensity=.62
- scene.background=maps.daylight;scene.background.mapping=T.EquirectangularReflectionMapping;scene.backgroundIntensity=1.08
- scene.backgroundRotation.y=scene.environmentRotation.y=2.93
+ scene.environmentRotation.y=2.93
 
  let seed=578
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)

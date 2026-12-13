@@ -3,16 +3,18 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {roads} from './block.mjs'
 // Shade in world metres so concrete grain, edges and tool joints stay
 // consistent across the independently sized sidewalk and driveway slabs.
-function finish(map,detail,kind,scale,contact,estate){
+function finish(map,detail,kind,scale,contact,estate,wet){
  const m=new T.MeshStandardMaterial({map,roughness:.91,vertexColors:true,envMapIntensity:.19})
  m.customProgramCacheKey=()=>kind
  m.onBeforeCompile=s=>{
+  s.uniforms.wet=wet
   s.uniforms.relief={value:detail};s.uniforms.contactMap={value:contact}
   s.vertexShader='varying vec3 world;varying vec3 face;\n'+s.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    world=position;face=normal;
   `)
   s.fragmentShader=`
+   uniform float wet;
    uniform sampler2D relief,contactMap;
    varying vec3 world,face;
    float aa(float x,float w){return 1.-smoothstep(w,w+max(.001,fwidth(x)),abs(x));}
@@ -98,10 +100,12 @@ function finish(map,detail,kind,scale,contact,estate){
      base=mix(base,vec3(.83,.46,.038),stripe*smoothstep(.16,.55,albedo.g));
     }`:''}
    `}
+   float water=wet*${kind==='lawn'?'.17':'(.47+.49*smoothstep(.15,.56,albedo.g))'};
+   base*=1.-.44*water;
    diffuseColor.rgb*=base*mix(texture2D(contactMap,vec2(p.x,-p.y)/128.+.5).r,1.,smoothstep(58.,64.,max(abs(p.x),abs(p.y))));
   `).replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
-   roughnessFactor=clamp(nr.b,.41,1.);
+   roughnessFactor=mix(clamp(nr.b,.41,1.),.13,water);
   `).replace('#include <normal_fragment_maps>',`
    vec2 xy=(nr.xy*2.-1.)*${kind==='lawn'?'.68':'.86'};
    normal=normalize(normal+mat3(viewMatrix)*vec3(xy.x,0.,-xy.y));
@@ -243,7 +247,7 @@ export function street(scene,kit,plan,bake,maps){
   for(const dx of [-.2,0,.2])rect(iron,x+dx,z,.026,.83,.034,.85,.012)
  }
  for(const [kind,a,d,scale] of [['drive','gravel','gravel_road_detail',4.1],['paving','slab','brushed_concrete_detail',2.56],['road','road','asphalt_02_detail',5.68],['lawn','lawn','grass_ground_detail',2.55]]){
-  const m=finish(maps[a],maps[d],kind,scale,contact,plan.kind==='estate')
+  const m=finish(maps[a],maps[d],kind,scale,contact,plan.kind==='estate',maps.wet)
   const mesh=new T.Mesh(mergeGeometries(surfaces[kind]),m)
   mesh.receiveShadow=true;mesh.renderOrder=kind==='lawn'?3:2;scene.add(mesh)
  }

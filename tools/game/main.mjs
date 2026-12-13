@@ -9,6 +9,7 @@ import {assemble} from './sites.mjs'
 import {takeShift,closeShift,shiftDay,shiftPay,cardPay,extraPay,accept,specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
 import {fov} from './scale.mjs'
 import {hz,stepMs,settleTicks} from './clock.mjs'
+import {presets} from './weather.mjs'
 import {initialQuality} from './quality.mjs'
 import {poseSampler} from './tool-motion.mjs'
 import {makeScene} from './scene.mjs'
@@ -39,6 +40,11 @@ $('complete').classList.toggle('animate',motion)
 audio.enabled=preferences().sound
 const quality=$('quality')
 quality.value=initialQuality()
+const weather=$('weather')
+let forecast=params.get('weather')
+try{forecast??=localStorage.getItem('lowline-weather')}catch{}
+weather.value=presets.includes(forecast)?forecast:'shift'
+weather.onchange=()=>{remember('weather',weather.value);dirty=true}
 const walk=params.get('classic')!=='1'
 const names=store.filter(s=>s.key).map(s=>s.name)
 const labels={excavator:'Excavator',dozer:'D10 dozer',crane:'Wrecking ball'}
@@ -77,6 +83,7 @@ const level=assemble(source,yard?'shed':job?.site||task?.id,job?.layout)
 if(yard)for(const n of level.nodes)if(!n.tree)n.p[2]+=4.15
 if(ticket)markOrder(level,job)
 level.contract=contract
+level.shiftSeed=ticket||daily?.day||Math.max(1,index+1)
 level.environment=job?.site==='barn'?'farm':job?.site==='warehouse'||job?.site==='parking'?'estate':
  job?.district||job?.commercial||['office','tower'].includes(job?.site||task?.id)?'town':'suburb'
 
@@ -548,6 +555,8 @@ function render(t){
    view.site=frame.site?{...frame.site,others:clip.a.others}:null
   }
  }
+ view.seconds=(view.clip?view.clip.a.tick+(view.clip.b.tick-view.clip.a.tick)*view.clip.t:frame.tick)/hz
+ view.weather=weather.value
  const projected=scene.draw(running||view.clip?dt:0,machine,view,frame.score,alpha)
  if(mode==='hud'){
   if(!frame.score.won&&!view.survey&&quality.value==='auto')scene.auto.sample(t)

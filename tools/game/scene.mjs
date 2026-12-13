@@ -1,3 +1,4 @@
+import {atmosphere} from './weather.mjs'
 import {collapseReplay} from './replay.mjs'
 import {extraPieces} from './section.mjs'
 import {markers} from './markers.mjs'
@@ -59,6 +60,7 @@ function surface(survey,grain,maps,glass=false,building=false,soot){
    s.vertexShader='uniform highp sampler2D burns; flat varying vec4 burn;\n'+s.vertexShader
    s.fragmentShader='flat varying vec4 burn;\n'+s.fragmentShader
   }
+  s.uniforms.wet=maps.wet
   s.uniforms.mapleBark={value:maps.maple_bark}
   s.uniforms.weathered_plank_siding={value:maps.weathered_plank_siding}
   s.uniforms.survey=survey;s.uniforms.grainMap={value:grain}
@@ -78,7 +80,7 @@ function surface(survey,grain,maps,glass=false,building=false,soot){
    `)
   s.fragmentShader=`
    uniform sampler2D grainMap,weathered_plank_siding,mapleBark;
-   uniform float survey;varying float f;varying float mark;varying vec3 wp;varying vec3 lp;
+   uniform float wet,survey;varying float f;varying float mark;varying vec3 wp;varying vec3 lp;
    float noise(vec2 p){return texture2D(grainMap,p*(1./256.)).r;}
   `+s.fragmentShader.replace('#include <color_fragment>',`
    #include <color_fragment>
@@ -169,6 +171,11 @@ function surface(survey,grain,maps,glass=false,building=false,soot){
 
    }
    else diffuseColor.rgb*=.958+.084*noise(local*81.);
+   if(wet>.01&&(f==4.||f==5.||f==6.||f==7.)){
+    float water=wet*smoothstep(.15,.92,noise(g*1.2+wp.y*.9));
+    diffuseColor.rgb*=1.-water*.24;
+    if(f==7.)diffuseColor.rgb+=vec3(.17,.21,.22)*water*step(.7,noise(local*85.));
+   }
    diffuseColor.rgb*=.76+.24*smoothstep(.02,.37,wp.y);
    ${building?`if(burn.w>0.){
     float mottling=.28*noise(local*4.3)+.12*noise(local*24.)+.08*noise(local*161.);
@@ -193,6 +200,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.055,210)
  const [[lot,model,kit,room,dozer,crane,operator,neighbors,arcade],maps,depot]=await Promise.all([
   Promise.all(files.map(load)),landscape(scene,scenery,level.environment),level.contract?.yard||level.contract?.head?load(DEPOT):null])
+ maps.wet={value:0}
  const survey={value:0},grain=noiseMap(),mat=surface(survey,grain,maps)
  const drawScene=lighting(r,camera)
  scene.fog=new T.FogExp2(0xacbac3,.0066)
@@ -201,7 +209,8 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  Object.assign(sun.shadow.camera,{left:-18,right:18,bottom:-16,top:16,near:.5,far:56})
  sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.014;sun.shadow.bias=-.00023;sun.shadow.radius=2.1
  const rim=new T.DirectionalLight(0xc8dfff,.36);rim.position.set(2,5,7)
- scene.add(sun,sun.target,rim,new T.HemisphereLight(0xc3daff,0xc4a286,1.21))
+ const hemi=new T.HemisphereLight(0xc3daff,0xc4a286,1.21)
+ scene.add(sun,sun.target,rim,hemi)
  lot.updateMatrixWorld(true)
  const suburb=new T.Mesh(street(scene,neighbors,maps.plan,bake,maps),mat)
  suburb.receiveShadow=true;suburb.renderOrder=1;scene.add(suburb)
@@ -215,6 +224,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  const soot=new T.DataTexture(marks,256,rows,T.RGBAFormat,T.FloatType)
  soot.needsUpdate=true
  const building=house(scene,level,models,bake,(glass,part)=>surface(survey,grain,maps,glass,part,soot))
+ const climate=atmosphere(scene,building,camera,sun,rim,hemi,maps,level)
  const replay=collapseReplay()
  const movement=preferences().motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
  let lastCount=0,rumble=0
@@ -336,7 +346,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   r.setDrawingBufferSize(innerWidth,innerHeight,ratio)
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
   grass.count=tier.grass;grass.visible=!!tier.grass&&level.environment!=='estate'
-  scene.fog.density=name==='high'?.0066:.0075;maps.detail(name==='performance')
+  maps.detail(name==='performance')
   if(sun.shadow.mapSize.x!==tier.shadow){
    sun.shadow.map?.dispose()
    sun.shadow.map=null
@@ -459,6 +469,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   equip.flash(flash)
   if(!view.survey)drawMarkers(fp&&!view.clean?view.site:null,camera)
   guide(fp&&!view.clean&&p.foot?p.guide:null,camera)
+  if(climate(view.seconds,view.weather,tier===tiers.performance,view.survey,fp&&!p.foot))shadowDirty=true
   if(tier.shadow&&shadowDirty&&now-lastShadow>=(quality==='high'?0:31)){
    r.shadowMap.needsUpdate=true;lastShadow=now;shadowDirty=false
   }

@@ -39,6 +39,10 @@ To move between browsers or origins, use **Equipment → Export career** on the 
 
 Finish before the deadline to earn 20% extra. Running over time keeps the full base fee. Buy equipment at the hard hat in the office. Each purchase is permanent within this browser profile. Jobs can be repeated for the same fee and a new best time. If a required machine or tool is missing, you can hire it for a share of the job fee.
 
+### Site conditions
+
+The sun moves with the shift. Some shifts bring showers, wet roads and reduced visibility. Press **P** and change **Site forecast** to early morning, clear afternoon, rain showers or golden hour. This preference is local. It changes the lighting and weather without affecting payout, deadlines or traction.
+
 ### Dispatch and long-term projects
 
 **Career → Dispatch** offers numbered work orders with equipment on loan. Use **Q / E** to browse and **F** on site to find the parts to remove. On selective jobs, protect the parts named on the order for a 40% bonus. Under **Renovations**, try removing the kitchen cabinets while keeping the appliances, then take the reverse job.
