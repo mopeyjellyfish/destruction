@@ -547,6 +547,14 @@ function render(t){
  if(mode==='cinema'){
   const clip=view.clip=viewer.advance(dt)
   machine=mixMachine(clip.a.m,clip.b.m,clip.t)
+  if(clip.a.player?.foot&&clip.b.player?.foot){
+   const a=clip.a.player,b=clip.b.player
+   clip.pose=samplePose(a,b,clip.t)
+   if(clip.pose!==b){
+    clip.pose.yaw=a.yaw+(b.yaw-a.yaw)*clip.t
+    clip.pose.pitch=a.pitch+(b.pitch-a.pitch)*clip.t
+   }
+  }
   view.site=frame.site?{...frame.site,others:clip.a.others}:null
   if(clip.step&&!clip.done)audio.update(machine,clip.edits.flatMap(e=>e.fx),clip.a.player)
  }

@@ -395,7 +395,9 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   const parked=level.contract?.vehicles.length!==0&&!(view.menu&&level.preview)
   shade.visible=parked
-  if(equip.fleet(parked?m:null,parked?view.site?.others||[]:[],fp&&!p.foot,view.menu))shadowDirty=true
+  const actor=view.clip?view.clip.pose??view.clip.a.player:!view.menu&&!stat.won?view.player??p:null
+  equip.people(actor,view.site?.partner,fp,view.clean,view.seconds*1000,alpha)
+  if(equip.fleet(parked?m:null,parked?view.site?.others||[]:[],fp&&!p.foot,view.menu,actor?!actor.foot:!p&&!view.menu))shadowDirty=true
   shade.position.set(m.x,m.y+.038,m.z);shade.rotation.z=m.turn
   updateTree()
   let count=0

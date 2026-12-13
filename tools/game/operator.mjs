@@ -5,6 +5,7 @@ import {v,clamp} from './machine.mjs'
 import {arcade} from './arcade.mjs'
 import {handTools} from './swing.mjs'
 import {depot} from './depot.mjs'
+import {operatorBody,cabOperator} from './operator-body.mjs'
 import {loader} from './loader.mjs'
 import {crawler} from './crawler.mjs'
 const up=v(0,1,0)
@@ -48,6 +49,8 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain,shop,contr
  markings(assets)
  const fitting=depot(scene,shop,contract,assets,bake,paint)
  const rigs={}
+ const local=operatorBody(scene,assets,true)
+ let partner
  function create(id){
   const rig=new T.Group();scene.add(rig)
   const update=id==='loader'?loader(rig,compact,bake,contract?.paint):crawler(rig,model,dozer,crane,id,maps.paint,id==='excavator'?fitting:null,contract?.paint)
@@ -59,6 +62,7 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain,shop,contr
   }
   controls.castShadow=false;cage.castShadow=false
   cab.add(cage,controls);rig.add(cab)
+  const driver=cabOperator(cab,assets)
   const face=-Math.PI/2
   const gauge=label(cab,0,.188,.209,.495,-.185,.333,face+.384,-.175)
   const dash=document.createElement('canvas');dash.width=256;dash.height=48
@@ -112,7 +116,8 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain,shop,contr
     glass=new T.Mesh(o.geometry.clone().applyMatrix4(o.matrixWorld),glazing);rig.add(glass)
    }
   })
-  return Object.assign((m,inside)=>{
+  return Object.assign((m,inside,occupied)=>{
+   driver(m,inside,occupied)
    // Leave the exterior frame on parked and chase-view machines.
    // In the seat, look through the glass and the actual cab pillars.
    cage.visible=!inside
@@ -183,14 +188,19 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain,shop,contr
  return {
   tokens:powers.world,
   flash(value){light.intensity=2.23+value*3.7;light.color.setHex(0xffebcf).lerp(hot,Math.min(1,value))},
-  fleet(m,others,inside,menu){
+  people(p,peer,first,clean,t,alpha){
+   local(p,first,clean,t,alpha)
+   if(peer&&!partner)partner=operatorBody(scene,assets)
+   partner?.(peer,false,false,t,alpha)
+  },
+  fleet(m,others,inside,menu,occupied){
    poles.visible=!menu
    let dirty=false;show=false
    if(!others.length)for(const fn of Object.values(rigs))fn.rig.visible=false
    for(const car of m?[m,...others]:others){
     const fn=rigs[car.vehicle]??=create(car.vehicle)
     fn.rig.visible=true
-    if(fn(car,inside&&car===m))dirty=true
+    if(fn(car,inside&&car===m,occupied&&car===m))dirty=true
    }
    return dirty
   },

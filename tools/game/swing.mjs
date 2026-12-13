@@ -3,7 +3,7 @@ import {v,clamp} from './machine.mjs'
 import {windTicks,strokeAngle} from './tool-motion.mjs'
 const mix=T.MathUtils.lerp,curve=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
 const axis=v(0,1,0),forward=v(0,0,1),face=v(.129,.526,0)
-const direction=v(),cuff=v(),shoulder=v(),d=v(),pole=v(),elbow=v()
+const horizontal=v(1,0,0),direction=v(),cuff=v(),shoulder=v(),d=v(),pole=v(),elbow=v()
 function bone(mesh,root,tip,length){
  const dir=direction.subVectors(tip,root)
  mesh.position.copy(root)
@@ -16,6 +16,7 @@ function sleeve(arm,wrist,extension){
  const {sign:s,hand,fore,upper}=arm
  cuff.set(-.095,-.013,s*.055).applyQuaternion(hand.quaternion).add(hand.position).applyQuaternion(wrist.quaternion).add(wrist.position)
  shoulder.set(s*(.206+.017*extension),-.226+extension*.037,.073-extension*(s<0?.126:.081))
+ if(arm.external)shoulder.applyAxisAngle(horizontal,-arm.holder.rotation.x)
  d.subVectors(cuff,shoulder)
  const len=Math.max(.001,d.length())
  d.multiplyScalar(1/len)
@@ -28,11 +29,11 @@ function sleeve(arm,wrist,extension){
  elbow.copy(shoulder).addScaledVector(d,along).addScaledVector(pole,Math.sqrt(Math.max(.0006,.34**2-along**2)))
  bone(upper,shoulder,elbow,.338);bone(fore,elbow,cuff,.317)
 }
-export function handTools(holder,wrist,assets){
+export function handTools(holder,wrist,assets,external=false){
  const arms=[-1,1].map(sign=>{
   const hand=sign<0?assets.lead:assets.rear,fore=assets.sleeve.clone(),upper=assets.bicep.clone()
   holder.add(fore,upper);wrist.add(hand)
-  return {hand,fore,upper,sign}
+  return {hand,fore,upper,sign,external,holder}
  })
  const euler=new T.Euler(),right=v(1,0,0),contact=v(),q=new T.Quaternion(),rot=new T.Quaternion()
  const links=new T.InstancedMesh(assets.chainLink.geometry,assets.chainLink.material,65)

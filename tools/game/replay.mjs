@@ -80,7 +80,7 @@ export function collapseReplay(){
   bytes+=delta.byteLength
   const p=site?.p
   const player=p&&{x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:p.pitch,foot:p.foot,tool:p.tool,move:p.move,pace:p.pace,
-   vy:p.vy,swing:p.swing,motor:{age:p.motor?.age,power:p.motor?.power}}
+   vx:p.vx,vz:p.vz,vy:p.vy,draw:p.draw,swing:p.swing,kick:p.kick,contact:p.contact,motor:p.motor}
   frames.push({tick,focus,player,m:frame.m,others:site?.others,delta,events:dirty?events(waiting):null})
   if(dirty){waiting=changes();dirty=false}
   if(bytes>limit||frames.length>30000)reduce()
@@ -123,7 +123,7 @@ export function collapseReplay(){
   }
   const a=frames[cursor],b=frames[cursor+1]||a
   const t=(time-a.tick)/Math.max(1,b.tick-a.tick)
-  return {a:{tick:a.tick,m:a.m,player:a.player,others:a.others,sample:previous},b:{tick:b.tick,m:b.m,sample:next},
+  return {a:{tick:a.tick,m:a.m,player:a.player,others:a.others,sample:previous},b:{tick:b.tick,m:b.m,sample:next,player:b.player},
    t,edits,reset,done:time>=end,progress:(time-mark)/Math.max(1,end-mark),
    focus:a.focus,split:b.events?.splits,elapsed:time-mark,duration:end-mark}
  }
