@@ -21,7 +21,7 @@ export function survey(renderer,building,canvas,level){
  grid.position.set(11.95,.206,1.8)
  const plane=new T.Box3Helper(new T.Box3(new T.Vector3(7.675,1.104,-5.475),new T.Vector3(16.225,1.104,9.075)),0x44f5f3)
  plane.material.depthTest=false;plane.renderOrder=5
- plane.visible=!level.contract?.glazing
+ plane.visible=!level.contract?.glazing&&!level.contract?.decks
  const marker=new T.Mesh(new T.ConeGeometry(.39,1.13,4),new T.MeshBasicMaterial({color:0x68fff4,depthTest:false}))
  marker.renderOrder=6
  scene.add(pieces,floor,grid,plane,marker)

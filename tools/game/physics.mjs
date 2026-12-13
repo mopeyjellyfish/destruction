@@ -61,7 +61,7 @@ export class Job {
    if(mask===heavyMask)desc.setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(720)
    const col=world.createCollider(desc,body)
    this.index.set(col.handle,i)
-   const score=this.contract?.glazing?n.kind==='glass':!n.tree&&!['glass','loose','wrap','batt'].includes(n.kind)
+   const score=this.contract?.decks?n.model==='slabTile':this.contract?.glazing?n.kind==='glass':!n.tree&&!['glass','loose','wrap','batt'].includes(n.kind)
    const u={...n,box:pose(shape(s),p,q),light:mask===softMask,body,col,p,q,i,score,mask,children:[],left:n.links.length,seed:seed(i),wear:0,since:-1,live:false,quiet:false,flat:false}
    body.userData=u
    u.height=p.y+radius(u.s,q);u.above=this.weight(u)
@@ -224,7 +224,7 @@ export class Job {
   b.setLinvel(speed,true)
   b.setAngvel(v((drift-.5)*1.6,u.seed-.5,(u.seed-.5)*2).multiplyScalar(u.bed?4:1),true)
   tie(this,u)
-  if(this.contract?.glazing&&u.score){
+  if((this.contract?.glazing||this.contract?.decks)&&u.score){
    this.left--;this.above-=u.above;u.score=false;u.above=0
    if(this.top===u)this.top=null
   }
@@ -490,7 +490,8 @@ export class Job {
    posts=0
    for(const u of this.bearings[0])if(!u.live)posts++
   }
-  this.score={left,posts,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,held:this.lift?.u.kind,count:this.live.length}
+  const preserved=this.contract?.glazing&&this.bearings.every(group=>group.every(u=>!u.live))
+  this.score={left,posts,preserved,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,held:this.lift?.u.kind,count:this.live.length}
  }
  step(input){
   if(this.won)return

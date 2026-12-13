@@ -20,8 +20,11 @@ export const campaign=[
 ]
 export const jobs=[...campaign,
  {id:'pergola',name:'Pergola',address:'5 Magnolia Park',pay:850,goal:86,par:70,side:true,brief:'Take down the open cedar frame. The beams are still tied to the corner posts.',hint:'Hold left mouse on the white posts to loosen the frame.'},
- {id:'glasshouse',name:'Glasshouse',address:'18 Orchard Row',pay:980,goal:100,par:95,side:true,glazing:true,brief:'Strip the nursery glazing. Free all 48 panes from the timber frame.',hint:'Break the blue panes with the hammer. Keep the white posts intact.'},
- {id:'stack',name:'Brick stack',address:'2 Kiln Yard',pay:3100,goal:88,par:150,side:true,need:['sds'],brief:'A freestanding chimney with 640 bricks. Break through the mortar and bring it below the line.',hint:'Hold left mouse on the lower courses to loosen the brickwork.'}
+ {id:'glasshouse',name:'Glasshouse',address:'18 Orchard Row',pay:980,goal:100,par:95,side:true,glazing:true,panes:48,salvage:400,brief:'Strip the nursery glazing. Free all 48 panes. Keep the four corner posts standing for an extra $400.',hint:'Break the blue panes with the hammer. Keep the white posts intact.'},
+ {id:'stack',name:'Brick stack',address:'2 Kiln Yard',pay:3100,goal:88,par:150,side:true,need:['sds'],brief:'A freestanding chimney with 640 bricks. Break through the mortar and bring it below the line.',hint:'Hold left mouse on the lower courses to loosen the brickwork.'},
+ {id:'screens',name:'Windbreaks',address:'8 Lakeside Café',pay:1150,goal:100,par:135,side:true,glazing:true,panes:32,salvage:600,brief:'Strip two runs of café glazing for reuse. Leave all ten posts standing for an extra $600.',hint:'Clear the panes on both screens. Spare the posts for the salvage fee.'},
+ {id:'twins',name:'Twin sheds',address:'24 Allotment Row',pay:2700,goal:94,par:160,side:true,brief:'Clear two separate storage sheds. The owners pay for the whole lot once both frames are down.',hint:'Check both buildings with F. Each roof has its own supports.'},
+ {id:'parking',name:'Parking decks',address:'16 Station Approach',pay:19500,goal:100,decks:true,par:430,side:true,need:['excavator','dozer','crane'],brief:'Dismantle all 48 deck sections on the four-level car park. Leave the broken concrete for the recycling crew.',hint:'Drive in from the open side. Check the upper terrace with F.'}
 ]
 export const money=n=>'$'+n.toLocaleString('en-US')
 export const serial=i=>String(i+1).padStart(2,'0')
@@ -43,14 +46,15 @@ export function accept(state,i){
  if(!job||!open(state,i)||missing(state,job))return
  return state.runs[job.id]??=state.next++
 }
-export function settle(state,job,run,ticks){
+export function settle(state,job,run,ticks,score){
  if(!run||state.runs[job.id]!==run)return
  delete state.runs[job.id]
  const bonus=ticks<=job.par*60?Math.round(job.pay*.2):0
- state.cash+=job.pay+bonus
+ const salvage=job.salvage&&score?.preserved?job.salvage:0
+ state.cash+=job.pay+bonus+salvage
  const prev=state.records[job.id]
  state.records[job.id]={count:(prev?.count||0)+1,best:Math.min(prev?.best??ticks,ticks)}
- return {bonus,first:!prev,pay:job.pay+bonus}
+ return {bonus,salvage,first:!prev,previous:prev?.best,pay:job.pay+bonus+salvage}
 }
 export function load(){
  try{
@@ -66,12 +70,15 @@ export function loadout(state,job){
  const tools=store.flatMap(s=>s.key&&state.owned.includes(s.id)?[s.key-1]:[])
  const vehicles=store.filter(s=>!s.key&&state.owned.includes(s.id)).map(s=>s.id)
  const p=job.id==='stack'?{x:9.69,y:.225,z:6.04,yaw:0,pitch:-.67,tool:3}:
+ job.id==='parking'?{x:-1.25,z:vehicles.includes('excavator')?2.32:vehicles.includes('dozer')?-4.15:9.95,yaw:0}:
+ job.id==='screens'?{x:9.55,y:.225,z:-.58,yaw:0,pitch:-.19,tool:0}:
+ job.id==='twins'?{x:9.06,y:.225,z:-3.1,yaw:0,pitch:-.42,tool:0}:
  job.id==='glasshouse'?{x:9.07,y:.225,z:1.5,yaw:0,pitch:-.19,tool:0}:
  job.id==='pergola'?{x:9.06,y:.225,z:-.6,yaw:0,pitch:-.4,tool:0}:
  job.id==='shed'?{x:9.06,z:0,y:.225,pitch:-.42,yaw:0,tool:0}:
  job.id==='garage'?{x:7.98,z:0,y:.225,pitch:-.69,yaw:0,tool:tools.includes(2)?2:1}:
  {x:-1.25,z:({bungalow:2.32,house:-4.15,office:9.95,tower:9.95})[job.id],yaw:0}
- return {tools,vehicles,p,goal:job.goal,glazing:!!job.glazing}
+ return {tools,vehicles,p,goal:job.goal,glazing:!!job.glazing,decks:!!job.decks}
 }
 
 // Transfer durable progress only. World snapshots belong to a particular

@@ -182,8 +182,8 @@ export function select(params,launch){
     <div class="printHead">LOWLINE <small>${name} &nbsp; ${serial(index).padStart(3,'0')}</small></div>
     <h1>${job.name}</h1><small>${rule}</small>
     <div class="terms">${practice?'Clear everything below 0.90 m<br>Career progress stays unchanged':
-    (job.glazing?'Free all 48 panes':'Clear '+job.goal+'% below 0.90 m')+'<br>Bonus +'+money(Math.round(job.pay*.2))+' within '+time(job.par)}</div>
-    <div class="pencil">${practice&&job.glazing?'Bring down the whole structure.':job.brief}</div>
+    (job.decks?'Detach 48 slabs':job.glazing?'Free all '+job.panes+' panes':'Clear '+job.goal+'% below 0.90 m')+'<br>Bonus +'+money(Math.round(job.pay*.2))+' within '+time(job.par)}</div>
+    <div class="pencil">${practice&&(job.glazing||job.decks)?'Bring down the whole structure.':job.brief}</div>
     <div class="fee">${practice?'Practice':locked?'Locked  ·  '+money(job.pay):'Fee &nbsp; '+money(job.pay)}</div>
    </div><div class="signature">${practice?'Approved':'Signed'}</div>`
   const accept=$('accept')
@@ -310,6 +310,12 @@ export function select(params,launch){
  highlight(0)
  if(returning==='career'||returning==='free'){
   show(returning)
-  const url=new URL(location);url.searchParams.delete('office');history.replaceState(null,'',url)
+  const order=jobs.findIndex(j=>j.id===params.get('order'))
+  if(returning==='career'&&order>=0&&open(state,order)){
+   index=order
+   if(missing(state,jobs[index]))show('equipment')
+   else paint()
+  }
+  const url=new URL(location);url.searchParams.delete('office');url.searchParams.delete('order');history.replaceState(null,'',url)
  }
 }

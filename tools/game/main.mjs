@@ -1,6 +1,6 @@
 import source from '../../assets/level.json' with {type:'json'}
 import {assemble} from './sites.mjs'
-import {store,jobs,campaign,serial,loadout,load,write,money,settle,checkpoint as jobSave} from './career.mjs'
+import {store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
 import {fov} from './scale.mjs'
 import {hz,stepMs} from './clock.mjs'
 import {initialQuality} from './quality.mjs'
@@ -57,7 +57,8 @@ level.highRise=task?.id==='tower'
 if(task)level.preview=[
  [4.4,3.05,-3.75,1.46],[1.25,3.5,-5.8,1.59],[-2.2,4.85,-14,1.91],
  [-3.4,5.54,-14.3,3.25],[-3.8,6,-12.6,4.66],[-18.5,13.68,-19.95,12.45],
- [4,3.9,-4.5,1.2],[4.4,3.05,-3.75,1.46],[3,3.5,1,2.4]][index]
+ [4,3.9,-4.5,1.2],[4.4,3.05,-3.75,1.46],[3,3.5,1,2.4],
+ [3.7,4.25,5.8,1.35],[.2,5.1,-6.6,1.4],[-6.3,8.9,-14,5.6]][index]
 const send=(type,extra={})=>worker.postMessage({type,...extra})
 const fail=e=>{$('loading').hidden=false;$('message').textContent='Unable to start. '+e.message+' · Please use a browser with WebGL 2 and WebAssembly.';console.error(e)}
 worker.onerror=fail
@@ -71,16 +72,16 @@ function message(txt){tip=txt;until=performance.now()+3400}
 try{save=JSON.parse(localStorage.getItem(checkpoint))}catch{}
 if(job&&save?.run!==run)save=null
 const title=task?.name||'Alder Lane'
-const desk=()=>{const url=new URL(location);for(const key of ['free','start','vehicle','classic','sandbox'])url.searchParams.delete(key);url.searchParams.set('office',practice?'free':'career');location.replace(url.href)}
+const desk=order=>{const url=new URL(location);if(typeof order==='string')url.searchParams.set('order',order);for(const key of ['free','start','vehicle','classic','sandbox'])url.searchParams.delete(key);url.searchParams.set('office',practice?'free':'career');location.replace(url.href)}
 if(task){
  document.title='LOWLINE · '+title
  $('message').textContent='Preparing '+title+'…'
  document.querySelector('#start h1').textContent=title
  document.querySelector('#start .tag').textContent=(job?(job.side?'Side job':'Contract '+serial(index)):'Free play')+'   /   '+task.address
- document.querySelector('#start p').textContent=job?.glazing?job.brief:job?task.brief+' Clear '+job.goal+'% of the mass above the 0.90 m line.':'Bring the building below the 0.90 m line and let the rubble settle.'
+ document.querySelector('#start p').textContent=job?.glazing||job?.decks?job.brief:job?task.brief+' Clear '+job.goal+'% of the mass above the 0.90 m line.':'Bring the building below the 0.90 m line and let the rubble settle.'
  document.querySelector('#mission strong').textContent=title
  document.querySelector('#complete .tag').textContent=job?'Contract '+serial(index)+'   /   Complete':'Free play   /   Complete'
- if(job)document.querySelector('#mission .bright').textContent=job.glazing?'Glazing':job.goal+'% goal'
+ if(job)document.querySelector('#mission .bright').textContent=job.decks?'Decks':job.glazing?'Glazing':job.goal+'% goal'
 }
 for(const id of ['backDesk','pauseDesk'])$(id).onclick=desk
 
@@ -133,7 +134,7 @@ function guide(p){
  const saw=p.tool===1||p.tool===2
  $('toolNote').textContent=p.tool===4?'Click a building piece to send a pulse.':p.tool===5?'Click up to four pieces. Q switches pattern, X removes the selected or last marker. Right click to trigger.':p.tool===3?'Hold left on brick to fracture it. Aim at mortar to loosen a joint.':saw?'Drag across a beam to cut at any angle. Hold Shift + left for a guided crosscut.':'Walk with WASD. Click to swing or hold to repeat.'
  $('lesson').textContent='Walk up to a machine and press E to climb in. Press R to step out. Leave room for a full swing. Drag either saw across a beam with left held. Start at one edge and pull to the other. Press 4 for the masonry breaker.'
- if(job)$('lesson').textContent=job.glazing?job.brief:job.hint+' Press F to survey. Keep '+job.goal+'% of the starting mass below the line for three seconds.'
+ if(job)$('lesson').textContent=job.glazing||job.decks?job.brief:job.hint+' Press F to survey. Keep '+job.goal+'% of the starting mass below the line for three seconds.'
  if(p.tool>=4)$('lesson').textContent=$('toolNote').textContent
  const shortcuts=[['WASD','Walk'],['Shift','Run'],[contract?contract.tools.map(i=>i+1).join(' / '):'1–6','Tools'],['LMB',p.tool===4?'Pulse':p.tool===5?'Mark':saw?'Drag to saw':p.tool?'Break':'Swing'],...(contract?.vehicles.length===0?[]:[['E','Enter']]),p.tool===5?['RMB','Trigger']:saw?['RMB','Rotate saw']:['F','Survey']]
  $('bindings').innerHTML=shortcuts.map(([k,n])=>'<span><kbd>'+k+'</kbd>'+n+'</span>').join('')
@@ -316,7 +317,7 @@ function status(){
  text('freed',s.count+' released')
  text('percent',s.progress+'%')
  if($('progress').style.width!==s.progress+'%')$('progress').style.width=s.progress+'%'
- text('left',job?.glazing?s.left+' panes left':job?(s.stable?'Holding…':'+0.90 m'):s.left?s.left+' above':'Below line')
+ text('left',job?.decks?s.left+' slabs left':job?.glazing?s.left+' left  ·  '+(s.preserved?'+'+money(job.salvage):'no salvage'):job?(s.stable?'Holding…':'+0.90 m'):s.left?s.left+' above':'Below line')
  let hint=performance.now()<until?tip:''
  if(!hint&&tick<550&&!s.count)hint=info.hint[0]
  else if(!hint&&tick<840&&s.count)hint=info.hint[1]
@@ -350,9 +351,10 @@ function status(){
  }else if(p?.trapped)hint='No room to step out · Drive into open space'
  if(view.survey)hint=s.left?canvas.dataset.survey?'Amber pieces cross the line · F to return':'Striped pieces cross the line · F to return':'All clear · F to return'
  if(p?.foot&&p.tool===5&&!view.survey&&!s.won)hint=''
+ else if(job?.decks&&s.left)hint=view.survey?'Highlighted slabs remain attached · F to return':tip&&performance.now()<until?tip:job.hint
  else if(job?.glazing&&s.left)hint='Break the remaining glass · '+s.left+' panes'
  if(!s.left)hint=s.held?'Release your grip':s.stable?'Settling · '+(s.stable/60).toFixed(1)+' / 3.0 s':'Waiting for debris to settle'
- if(job&&s.progress<job.goal&&s.count&&s.posts===0&&!p?.foot&&!s.held&&!view.survey&&s.progress<85&&tick>840)hint='Frame down · Push the debris below the line'
+ if(job&&!job.decks&&!job.glazing&&s.progress<job.goal&&s.count&&s.posts===0&&!p?.foot&&!s.held&&!view.survey&&s.progress<85&&tick>840)hint='Frame down · Push the debris below the line'
  if(job&&s.stable)hint='Target reached · '+(s.stable/60).toFixed(1)+' / 3.0 s'
  if(s.won)hint='Drag to orbit · Esc for results'
  if($('feedback').hidden!==!hint)$('feedback').hidden=!hint;text('feedback',hint)
@@ -451,15 +453,24 @@ worker.onmessage=({data})=>{
   if(document.pointerLockElement)document.exitPointerLock()
   $('result').textContent='All tracked pieces stayed below the line for three seconds. You released '+frame.score.count.toLocaleString()+' pieces in '+fmt(frame.tick)+'.'
   if(job){
-   const current=load(),bill=settle(current,job,run,frame.tick)
+   const current=load(),bill=settle(current,job,run,frame.tick,frame.score)
    if(!bill){$('result').textContent='This contract was already closed.';return}
    const paid=write(current)
-   const next=campaign[index+1]
-   $('result').textContent=frame.score.progress+'% cleared in '+fmt(frame.tick)+' · '+frame.score.count+' pieces released.'
+   const next=job.side?campaign.find(j=>!current.records[j.id]):campaign[index+1]
+   const best=bill.previous==null?'':frame.tick<bill.previous?' New best, '+fmt(bill.previous-frame.tick)+' faster.':' Best '+fmt(bill.previous)+'.'
+   $('result').textContent=frame.score.progress+'% cleared in '+fmt(frame.tick)+' · '+frame.score.count+' pieces released.'+best
    $('receipt').hidden=false
-   $('receipt').innerHTML='<div>Contract fee <b>'+money(job.pay)+'</b></div><div>Time bonus <b>'+money(bill.bonus)+'</b></div><div class="bright">Balance <b>'+money(current.cash)+'</b></div>'
+   $('receipt').innerHTML='<div>Contract fee <b>'+money(job.pay)+'</b></div><div>Time bonus <b>'+money(bill.bonus)+'</b></div>'+(job.salvage?'<div>Post salvage <b>'+money(bill.salvage)+'</b></div>':'')+'<div class="bright">Balance <b>'+money(current.cash)+'</b></div>'
    $('after').textContent=paid?(job.side?'Side job complete. Earnings added to your balance.':bill.first?(next?next.name+' unlocked. Check the board for the next brief.':'All six contracts complete. Replay any job to beat your best time.'):'Repeat job paid in full.'):'Unable to save payment. Free some browser storage and resume the job.'
    if(!paid)return
+   if(next){
+    const shop=missing(current,next)
+    $('after').textContent='Next work order · '+next.name+' · '+money(next.pay)
+    $('again').textContent=shop?'Get equipment':'Review next job'
+    $('again').hidden=false
+    $('again').onclick=()=>desk(next.id)
+    $('home').classList.remove('primary')
+   }
    if(index===campaign.length-1)document.querySelector('#complete h2').textContent='Career complete'
   }
   try{localStorage.removeItem(checkpoint)}catch{}

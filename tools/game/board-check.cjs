@@ -24,7 +24,7 @@ const assert=require('node:assert/strict')
   // Click the corkboard itself, away from the text.
   await p.mouse.click(1050,200)
   await p.waitForSelector('#jobs button:visible',{timeout:4000})
-  assert.equal(await p.locator('#jobs button').count(),9)
+  assert.equal(await p.locator('#jobs button').count(),12)
   await p.keyboard.press('e')
   assert(await p.isDisabled('#accept'))
   await p.keyboard.press('q')

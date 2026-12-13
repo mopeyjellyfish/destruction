@@ -160,7 +160,7 @@ body{--office:url(TRAILER_IMAGE)}
  .order h1{font-size:2.3em}
  .order .fee{font-size:1.7em}
  .order .pencil{font-size:1.15em}
- #jobs{font-size:3.12vw;gap:.25em;bottom:12%}
+ #jobs{font-size:2.55vw;gap:.2em;bottom:12%}
  #board #jobs button{padding:.62em .3em}
  #board .ledger{width:90vw;font-size:min(2.78vw,1.4vh);padding:1.65em}
  #board #inventory button{padding:.52em 0;gap:.61em}

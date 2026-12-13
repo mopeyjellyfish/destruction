@@ -23,8 +23,11 @@ Open **Career** and browse work orders with **Q / E** or click a job number. Cho
 | Pergola | Starter sledgehammer | 86% | $850 | 1 min 10 s |
 | Glasshouse | Starter sledgehammer | Free 48 panes | $980 | 1 min 35 s |
 | Brick stack | SDS breaker | 88% | $3,100 | 2 min 30 s |
+| Windbreaks | Starter sledgehammer | Free 32 panes | $1,150 | 2 min 15 s |
+| Twin sheds | Starter sledgehammer | 94% | $2,700 | 2 min 40 s |
+| Parking decks | Any machine | Detach 48 slabs | $19,500 | 7 min 10 s |
 
-The last three are optional side jobs. They earn cash without advancing the six main contracts. The glasshouse pays for removing every pane, including panes released by collapsing the frame.
+The last six are optional side jobs. They earn cash without advancing the main contracts. Glasshouse and Windbreaks pay for every pane released, with a separate salvage fee of $400 and $600 respectively if all posts stay up. Parking Decks counts detached slabs. Press **F** to see the remaining targets. The results screen lets you review the next contract or visit the equipment shop before signing.
 
 To move between browsers or origins, use **Equipment → Export career** on the original site. On the new site, use **Equipment → Import career** and confirm the replacement. The file includes cash, gear, completions and best times. In-progress job checkpoints stay on the original site. Importing replaces the destination career and clears its active contract checkpoints.
 

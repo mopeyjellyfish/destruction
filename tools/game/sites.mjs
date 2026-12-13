@@ -18,7 +18,35 @@ export function assemble(source,id){
   return i
  }
  const support=[]
- if(id==='stack'){
+ if(id==='twins'){
+  // Each shed has its own load path. Keep a single garden and tree.
+  const shed=assemble(source,'shed')
+  for(const shift of [-3.1,3.1]){
+   const offset=nodes.length
+   for(const n of shed.nodes)if(!n.tree){
+    const [x,y,z]=n.p
+    nodes.push({...n,id:'lot'+offset+'_'+n.id,p:[x,y,z+shift],links:n.links.map(k=>k+offset)})
+   }
+   support.push(shed.bearings[0].map(k=>k+offset))
+  }
+ }else if(id==='screens'){
+  // Two staggered runs of timber-framed windbreaks, open on both sides.
+  for(const side of [-1,1]){
+   const x=cx+side*1.35,z=cz+side*1.5,posts=[]
+   for(let i=-2;i<=2;i++)posts.push(place('hutPost',x,base,z+i*1.2,0,[],{post:true,mass:19}))
+   support.push(posts)
+   for(let i=0;i<4;i++){
+    const center=z+(i-1.5)*1.2,pins=posts.slice(i,i+2)
+    place('hutCap',x,base+2.4,center,half,pins)
+    place('bayPanel',x,base,center,half,pins)
+    for(let k=0;k<4;k++){
+     const y=base+.8+.4*k
+     const frame=place('sideFrame',x,y,center,half,pins)
+     place('sideGlass',x,y,center,half,[frame],{mass:6})
+    }
+   }
+  }
+ }else if(id==='stack'){
   const remap=new Map()
   source.nodes.forEach((node,i)=>{
    if(node.material==='masonry'||node.id==='flue'){
@@ -146,17 +174,25 @@ export function assemble(source,id){
  }else{
   // A pier carries a tributary slab, a perimeter bay and the pier above.
   // Failure travels up one stack, then redistributes across each storey.
-  const tower=id==='tower',floors=tower?8:3,skin=tower?'high':'low'
+  const tower=id==='tower',parking=id==='parking',floors=tower?8:parking?4:3,skin=tower?'high':'low'
   const decks=new Map(),groups=[]
   for(let f=0;f<floors;f++){
    const y=base+3.08*f,n=tower&&f>=5?1:2,group=[]
    groups.push(group)
    for(let x=-1;x<=1;x++)for(let z=-n;z<=n;z++){
+    if(parking&&f>1&&z<0)continue
     const a=cx+2.4*x,b=cz+2.4*z,key=x+':'+z
     const pier=place('pier',a,y,b,0,f?[decks.get(key)]:[],{mass:620,post:true})
     group.push(pier)
     const deck=place('slabTile',a,y+2.84,b,0,[pier],{mass:1240})
     decks.set(key,deck)
+    if(parking){
+     // Open decks with a stepped roof and half-height perimeter rails.
+     if(x)place('lowBand',a+1.187*x,y+2.32,b,x*half,[deck])
+     if(z===2||z===(f>1?0:-2))place('lowBand',a,y+2.32,b+(z===2?1:-1)*1.187,z===2?0:Math.PI,[deck])
+     if(f===1&&x===0&&z===-2)place('cooler',a,y+3.08,b,0,[deck])
+     continue
+    }
     if(f===floors-1&&x===0&&Math.abs(z)<=1)place('cooler',a,y+3.08,b,0,[deck])
     function face(dx,dz,yaw){
      const X=a+1.187*dx,Z=b+1.187*dz,lobby=f===0&&dx===-1&&z===0
