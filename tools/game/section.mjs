@@ -61,7 +61,7 @@ export function clipSection(mesh,plane,sign,offset=[0,0,0]){
   adjacent.get(id).push(pair)
  }
  const normal=n.clone().normalize().multiplyScalar(-sign),seen=new Set()
- const cap=pos=>({pos,normal,finish:plane.brick?14:13,rgb:plane.brick?v(.48,.14,.065):v(.72,.42,.18)})
+ const cap=pos=>({pos,normal,finish:plane.concrete?1:plane.brick?14:13,rgb:plane.concrete?v(.37,.34,.29):plane.brick?v(.48,.14,.065):v(.72,.42,.18)})
  for(const segment of segments){
   if(seen.has(segment))continue
   const group=[segment],center=v()

@@ -1,5 +1,6 @@
 import {pad,handoff} from './company.mjs'
 import {makeTip,tickTip,impactWorkOn,freeCrown} from './fall.mjs'
+import {Floors} from './floors.mjs'
 import {Masonry} from './masonry.mjs'
 import {Contacts,shape,pose,contact} from './contacts.mjs'
 import {tie,constrain} from './fasteners.mjs'
@@ -90,6 +91,7 @@ export class Job {
   for(const u of this.units)for(const i of u.links)this.units[i].children.push(u)
   this.bearings=(level.bearings||[]).map(group=>group.map(i=>this.units[i]))
   this.masonry=new Masonry(this)
+  this.floors=new Floors(this)
   this.seats=level.rests.map(i=>this.units[i])
   for(const u of this.seats)u.bearing=true
   this.mount(vehicle)
@@ -268,6 +270,7 @@ export class Job {
  }
  release(u,velocity){
   if(u.live)return
+  if(this.floors.shifted.size)this.floors.shifted.delete(u)
   if(u.bed)this.masonry.remove(u)
   if(this.fast)this.fast.removeFixed(u)
   this.hanging.delete(u)
@@ -315,11 +318,16 @@ export class Job {
   }
  }
  resolve(){
-  for(const u of this.queue)this.release(u)
+  for(const u of this.queue){
+   if(u.live)continue
+   if(u.model==='slabTile'&&this.floors.hang(u))continue
+   this.release(u)
+  }
   this.queue.length=0
  }
  gravity(){
   this.masonry.step()
+  if(this.floors.pending.size)this.floors.step()
   // Transfer load progressively after a floor loses its bearing area.
   // Use a short yielding interval so failure can travel between floors.
   for(const group of this.bearings){
@@ -582,7 +590,7 @@ export class Job {
    }
   }
   const cleared=left?clamp(Math.floor(100*(1-above/this.total)),0,99):100
-  const pending=this.contract?cleared<this.contract.goal||this.contract.treeJob&&(this.tips.size||this.crowns.size):left||moving
+  const pending=this.floors.pending.size||(this.contract?cleared<this.contract.goal||this.contract.treeJob&&(this.tips.size||this.crowns.size):left||moving)
   this.stable=pending||this.lift||this.lastBreak===this.tick?0:this.stable+1
   if(this.stable>=settleTicks)this.won=true
   let posts

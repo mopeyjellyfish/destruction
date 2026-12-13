@@ -43,7 +43,7 @@ function save(auto=false){
  const wear=job.units.filter(u=>u.wear&&!u.live).map(u=>[u.i,u.wear])
  const ties=Array.from(job.ties,({p,u,r,s,limit,wear})=>[p.i,u.i,r.toArray(),s.toArray(),limit,wear])
  const tips=Array.from(job.tips,([u,t])=>[u.i,t.dir.toArray(),t.edge,t.angle,t.speed])
- postMessage({type:'save',auto,state:{chain:job.chain,fast:!!job.fast,tips,site:job.site?.state(),pieces,ties,wear,m:job.m,tick:job.tick,length:level.nodes.length}})
+ postMessage({type:'save',auto,state:{floors:job.floors.state(),chain:job.chain,fast:!!job.fast,tips,site:job.site?.state(),pieces,ties,wear,m:job.m,tick:job.tick,length:level.nodes.length}})
 }
 function start(state,vehicle){
  job?.free();job=new Job(level,vehicle)
@@ -95,7 +95,7 @@ function start(state,vehicle){
   job.restoring=false
   // Rebuilding a paused snapshot must not advance gravity or resolve an
   // impact off the clock. The first play tick owns the next physics step.
-  job.resolve();job.grade();job.fx=[]
+  job.resolve();job.floors.restore(state.floors);job.grade();job.fx=[]
  }
  // Large multi-storey structures can release hundreds of bodies on one
  // tick. Build the fast grid during loading rather than mid-collapse.
