@@ -131,6 +131,18 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 #pickers button[aria-pressed=true]{background:var(--amber);color:#111b1a}
 #toolNote{font-size:14px;color:#dce6e5}
 @media(max-width:1040px){#pickers button{min-width:0;padding:10px;font-size:13px}#loadout{padding:12px}#hud .controls{gap:8px}#hud .controls span:nth-child(2){display:none}}
+.cubeMark{position:absolute;left:0;top:0;background:#15211f;color:#ffc452;border:1px solid currentColor;width:22px;height:22px;text-align:center;border-radius:50%;font:14px/22px Mono;box-shadow:0 2px 7px #0007}
+.cubeMark:after{content:'';position:absolute;left:10px;top:23px;height:21px;border-left:1px solid #ffd271;box-shadow:1px 0 #0006}
+.cubeMark.focused,#sequence .focused{background:var(--cyan);color:var(--ink);text-shadow:none}
+#sequence{position:absolute;display:flex;align-items:center;gap:10px;bottom:calc(var(--pad) + 76px);left:50%;transform:translateX(-50%);background:#111c1af0;padding:10px 14px;border-radius:4px;font:14px Sans;white-space:nowrap}
+#sequence div{display:flex;gap:4px}
+#sequence i{font:12px/21px Mono;text-align:center;width:20px;color:#fff8;border:1px solid #fff3;border-radius:2px}
+#sequence .filled{color:var(--ink);background:var(--amber);text-shadow:none}
+#sequence .filled.focused{background:var(--cyan)}
+#sequence b{font-weight:500;min-width:61px}
+#sequence em{font-style:normal}
+#sequence.busy kbd,#sequence.busy span,#sequence.empty em,#sequence.empty span,#sequence.empty span+em,#sequence.empty kbd:nth-of-type(2){display:none}
+@media(max-width:760px){#sequence{font-size:12px;bottom:96px;padding:8px;gap:5px}#sequence b{min-width:0}#sequence i{width:15px}}
 </style></head>
 <body><canvas id="game"></canvas><div class="wash"></div>
 <section id="start" class="screen" hidden>
@@ -148,6 +160,7 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 <button data-vehicle="crane"><span class="key">3</span><svg viewBox="0 0 88 48" aria-hidden="true"><path d="M8 37h34a5.5 5.5 0 0 1 0 11H8a5.5 5.5 0 0 1 0-11M3 34V22h21v-7h11l4 8v11zM37 16 69 0l4 4-31 23zM70 3h2v26h-2z"/><circle cx="71" cy="35" r="9"/></svg>Wrecking ball</button>
 </div><div id="fleetNote"></div></div></div></div></section>
 <section id="hud" class="screen" hidden>
+<div id="sequence" hidden><div><i>1</i><i>2</i><i>3</i><i>4</i></div><kbd>Q</kbd><b>Cascade</b><kbd>X</kbd><span>Undo</span><em><kbd>RMB</kbd> Trigger</em></div>
 <header><div id="mission" class="panel"><div class="between"><strong>Alder Lane</strong><span id="percent" class="number">0%</span></div><div class="meter"><div id="progress"></div></div>
 <div class="between"><span class="micro bright">+0.90 m</span><span class="small" id="left"></span></div></div>
 <div class="row"><span class="micro panel desk" id="freed"></span><span id="bonus" hidden class="micro panel desk bright"></span><span id="time" class="micro panel"></span><button class="icon help" id="pause">Esc &nbsp; Pause</button></div></header>

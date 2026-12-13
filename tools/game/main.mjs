@@ -129,11 +129,11 @@ function guide(p){
   return
  }
  const saw=p.tool===1||p.tool===2
- $('toolNote').textContent=p.tool===4?'Click a building piece to send a pulse.':p.tool===5?'Click to mark up to four pieces. Right click for a chain reaction.':p.tool===3?'Hold left on brick to fracture it. Aim at mortar to loosen a joint.':saw?'Hold left on a beam and drag across it. Start diagonally for an angled cut.':'Walk with WASD. Click to swing or hold to repeat.'
+ $('toolNote').textContent=p.tool===4?'Click a building piece to send a pulse.':p.tool===5?'Click up to four pieces. Q switches pattern, X removes the selected or last marker. Right click to trigger.':p.tool===3?'Hold left on brick to fracture it. Aim at mortar to loosen a joint.':saw?'Hold left on a beam and drag across it. Start diagonally for an angled cut.':'Walk with WASD. Click to swing or hold to repeat.'
  $('lesson').textContent='Walk up to a machine and press E to climb in. Press R to step out. Leave room for a full swing. Drag either saw across a beam with left held. Start at one edge and pull to the other. Press 4 for the masonry breaker.'
  if(job)$('lesson').textContent=job.glazing?job.brief:job.hint+' Press F to survey. Keep '+job.goal+'% of the starting mass below the line for three seconds.'
  if(p.tool>=4)$('lesson').textContent=$('toolNote').textContent
- const shortcuts=[['WASD','Walk'],['Shift','Run'],[contract?contract.tools.map(i=>i+1).join(' / '):'1–6','Tools'],['LMB',p.tool===4?'Pulse':p.tool===5?'Mark':saw?'Drag to saw':p.tool?'Break':'Swing'],...(contract?.vehicles.length===0?[]:[['E','Enter']]),p.tool===5?['RMB','Cascade']:saw?['RMB','Rotate saw']:['F','Survey']]
+ const shortcuts=[['WASD','Walk'],['Shift','Run'],[contract?contract.tools.map(i=>i+1).join(' / '):'1–6','Tools'],['LMB',p.tool===4?'Pulse':p.tool===5?'Mark':saw?'Drag to saw':p.tool?'Break':'Swing'],...(contract?.vehicles.length===0?[]:[['E','Enter']]),p.tool===5?['RMB','Trigger']:saw?['RMB','Rotate saw']:['F','Survey']]
  $('bindings').innerHTML=shortcuts.map(([k,n])=>'<span><kbd>'+k+'</kbd>'+n+'</span>').join('')
  $('guide').innerHTML=[...shortcuts,['Mouse','Look around'],['Wheel','Cycle tools'],['Space','Jump'],['P / Esc','Pause and save']].map(([k,n])=>'<div><kbd>'+k+'</kbd>'+n+'</div>').join('')
 }
@@ -318,7 +318,7 @@ function status(){
   text('speed',job?'KEY '+(p.tool+1):'0'+(p.tool+1)+' / 06')
   text('jaw',names[p.tool])
   if(performance.now()<until)hint=tip
-  else if(p.tool>=4)hint=p.tool===5&&p.placed?p.placed+' / 4 marked   ·   Right click for chain reaction':!p.target?'Aim at a building piece':p.tool===5?'Click to mark a piece':''
+  else if(p.tool>=4)hint=p.tool===4&&!p.target?'Aim at a building piece':''
   else if(p.guide?.stage!=null){
    const g=p.guide
    hint=g.wait?'Release to line up the next cut':(g.stage+1)+' / 3   '+['Drag along the slope   ·   Hold right before starting to flip','Drag across the bottom of the notch','Drag from the opposite side'][g.stage]
@@ -338,7 +338,8 @@ function status(){
   $('aim').classList.toggle('blade',saw&&!p.unsuitable)
  }else if(p?.trapped)hint='No room to step out · Drive into open space'
  if(view.survey)hint=s.left?canvas.dataset.survey?'Amber pieces cross the line · F to return':'Striped pieces cross the line · F to return':'All clear · F to return'
- if(job?.glazing&&s.left)hint='Break the remaining glass · '+s.left+' panes'
+ if(p?.foot&&p.tool===5&&!view.survey&&!s.won)hint=''
+ else if(job?.glazing&&s.left)hint='Break the remaining glass · '+s.left+' panes'
  if(!s.left)hint=s.held?'Release your grip':s.stable?'Settling · '+(s.stable/60).toFixed(1)+' / 3.0 s':'Waiting for debris to settle'
  if(job&&s.progress<job.goal&&s.count&&s.posts===0&&!p?.foot&&!s.held&&!view.survey&&s.progress<85&&tick>840)hint='Frame down · Push the debris below the line'
  if(job&&s.stable)hint='Target reached · '+(s.stable/60).toFixed(1)+' / 3.0 s'
@@ -422,7 +423,7 @@ worker.onmessage=({data})=>{
    if(!p.foot&&changed)message(labels[frame.m.vehicle]+' · Hold C to look around · B returns to the cab')
   }
   guide(p)
-  Object.assign(canvas.dataset,{view:p.foot?'walk':view.mode===3?'cab':'external',foot:p.foot,near:p.near||'',tool:p.tool,placed:p.placed||0,target:p.target||''})
+  Object.assign(canvas.dataset,{view:p.foot?'walk':view.mode===3?'cab':'external',foot:p.foot,near:p.near||'',tool:p.tool,placed:p.placed||0,pattern:p.together?'together':'cascade',target:p.target||''})
   if(stats)Object.assign(canvas.dataset,{swing:p.swing,hit:p.connected||false,hardware:p.hardware||'',x:p.x.toFixed(2),z:p.z.toFixed(2),mx:frame.m.x.toFixed(2)})
  }
  if(data.full){view.cut=true;dirty=true}

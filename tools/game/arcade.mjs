@@ -35,7 +35,7 @@ export function arcade(scene,model,bake,close){
  let last=''
  function update(p){
   const cube=p.tool===5,ready=!p.cooldown
-  const count=p.placed||0,key=[cube,ready,count,p.target].join('/')
+  const count=p.placed||0,key=[cube,ready,count,p.target,p.focusMark,p.together,p.cascading].join('/')
   if(key===last)return
   last=key
   const ink=cube?'#ff9d5c':'#64fff1'
@@ -44,7 +44,7 @@ export function arcade(scene,model,bake,close){
   ctx.fillText('LOWLINE   /   0'+(p.tool+1),20,34)
   ctx.font='bold 63px monospace';ctx.fillText(cube?'TNT  '+count+'/4':'PULSE',18,109)
   ctx.fillStyle='#eafcf9';ctx.font='bold 26px monospace'
-  ctx.fillText(!ready?'CYCLING':cube&&count?'RMB  >  CASCADE':p.target?'LOCKED':'SCANNING',20,157)
+  ctx.fillText(cube&&p.cascading?'ACTIVE':!ready?'CYCLING':cube?(p.together?'ALL AT ONCE':'CASCADE'):p.target?'LOCKED':'SCANNING',20,157)
   for(let i=0;i<20;i++){
    ctx.fillStyle=(cube?i<count*5:ready)?ink:'#34494b'
    ctx.fillRect(20+i*17.5,177,13,16)
@@ -55,7 +55,7 @@ export function arcade(scene,model,bake,close){
  function world(tokens=[],tick){
   for(const item of pool)item.visible=false
   for(let i=0;i<tokens.length;i++){
-   const [cube,pos,born]=tokens[i]
+   const [cube,pos,born,rotation]=tokens[i]
    if(!pos)continue
    if(!pool[i]||pool[i].userData.cube!==cube){
     if(pool[i])scene.remove(pool[i])
@@ -64,7 +64,8 @@ export function arcade(scene,model,bake,close){
    }
    const m=pool[i]
    m.visible=true;m.position.fromArray(pos)
-   m.rotation.y=cube?0:(tick-born)*.27
+   if(rotation)m.quaternion.fromArray(rotation)
+   else m.rotation.set(0,cube?0:(tick-born)*.27,0)
    m.children.at(-1).rotation.z=tick*.1
    m.children.at(-1).rotation.y=.54*Math.sin(tick*.1)
    m.children.at(-1).scale.setScalar(1.12+.12*Math.sin(tick*.25))

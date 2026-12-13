@@ -41,7 +41,7 @@ Both controller modes are included in Free Play. In Career, buy them once in Equ
 | Key | Equipment | Price | In-game controls |
 | --- | --- | ---: | --- |
 | 5 | Pulse grenade | $800 | Click a highlighted building piece for a single burst. |
-| 6 | TNT cubes | $2,600 | Left click to mark up to four pieces. Right click to start the chain reaction. |
+| 6 | TNT cubes | $2,600 | Left click to add up to four markers. X removes the highlighted marker or undoes the last one. Q switches between Cascade and Together. Right click to trigger. |
 
 Markers follow moving pieces. A checkpoint remembers them, including a chain reaction that has already started. The worker applies a fictional damage curve over several fixed steps. Material resistance, remaining supports, mass and the contact solver determine what breaks loose. The fire, sparks, soot and smoke are visual effects. The game does not model combustion or real explosive behavior.
 

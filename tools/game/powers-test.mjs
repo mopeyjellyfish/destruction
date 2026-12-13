@@ -63,3 +63,49 @@ assert(j.live.length>50)
 assert(j.live.every(u=>[...u.p.toArray(),...u.q.toArray()].every(Number.isFinite)))
 console.log('Four linked cubes restored,',j.live.length,'pieces released')
 j.free()
+
+// Compare grid traversal with a full scan, including axial rays.
+j=start(true)
+j.site.choose(5)
+const s=j.site,initial={...s.p}
+s.aim()
+const grid=s.grid
+for(let i=0;i<128;i++){
+ Object.assign(s.p,{yaw:(i%16)*Math.PI/8,pitch:(Math.floor(i/16)-3)*.15,x:i%2?12:1,z:i%9-3})
+ const picked=s.aim()
+ s.grid={trace:()=>j.units}
+ const ref=s.aim()
+ s.grid=grid
+ assert.equal(picked?.u.i,ref?.u.i)
+}
+Object.assign(s.p,initial)
+step(j,'left')
+for(let n=0;n<17;n++)step(j)
+step(j,'left')
+assert.equal(s.p.placed,1)
+step(j)
+step(j,'left',71)
+const latest=s.powers.tokens.at(-1)
+step(j,'x',-71)
+assert.equal(s.p.placed,1)
+assert.equal(s.powers.tokens[0],latest)
+step(j,'x')
+assert.equal(s.p.placed,1)
+step(j)
+step(j,'left')
+step(j,'q')
+step(j,'q')
+assert.equal(s.p.together,true)
+const checkpoint=JSON.parse(JSON.stringify(s.state()))
+j.free()
+const resumeTick=j.tick
+j=start(true,checkpoint)
+j.tick=resumeTick
+assert.equal(j.site.p.together,true)
+step(j,'right')
+let together=0
+for(let n=0;n<20;n++)together=Math.max(together,step(j))
+assert.equal(together,2)
+assert.equal(j.site.p.placed,0)
+j.free()
+console.log('Picking, marker editing and simultaneous burst after restore passed')

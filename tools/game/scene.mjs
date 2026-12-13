@@ -1,4 +1,5 @@
 import {extraPieces} from './section.mjs'
+import {markers} from './markers.mjs'
 import {cutGuide} from './guide.mjs'
 import {gardenTree} from './garden.mjs'
 import {fov as perspective} from './scale.mjs'
@@ -210,7 +211,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  const building=house(scene,level,models,bake,(glass,part)=>surface(survey,grain,maps,glass,part,soot))
  const tactical=gpu?.(building,canvas,level)
  const blast=bursts(scene,maps.plumes,rng,preferences().motion)
- const guide=cutGuide()
+ const guide=cutGuide(),drawMarkers=markers()
  const updateTree=gardenTree(scene,level,models,bake,mat,maps,building)
  const box=new T.Box3(v(6,1.104,-5.85),v(17,1.104,9.8))
  const line=new T.Box3Helper(box,0x47fffc)
@@ -316,6 +317,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  let initial=true
  function draw(dt,m,view,stat,alpha){
   building.blend(alpha)
+  if(view.survey)drawMarkers(null,camera)
   if(tactical){
    const result=tactical(view,stat,m)
    if(result!==false)return result
@@ -389,6 +391,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   if(fp)equip.first(m,p,view,now,alpha)
   const flash=blast.draw(camera,dt,view.survey)
   equip.flash(flash)
+  if(!view.survey)drawMarkers(fp&&!view.clean?view.site:null,camera)
   guide(fp&&!view.clean&&p.foot?p.guide:null,camera)
   if(tier.shadow&&shadowDirty&&now-lastShadow>=(quality==='high'?0:31)){
    r.shadowMap.needsUpdate=true;lastShadow=now;shadowDirty=false

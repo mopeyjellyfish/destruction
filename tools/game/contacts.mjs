@@ -79,15 +79,16 @@ export function contact(a,b,r=0){
  return normal
 }
 const key=(x,z,y)=>(x*512+z)*4096+y
-// Small 3D cells containing the fixed structure or sleeping debris. Moving
-// bodies use a separate grid, rebuilt from active IDs only.
-function insert(grid,u,active,cells){
+// One lookup per spatial cell. Keep fixed, moving and sleeping occupants
+// in separate lists so only the moving list needs rebuilding each tick.
+function insert(grid,u,n,active,cells){
  const {horizontal:h,vertical:v}=grid
  const a=u.box,p=a.p
  for(let x=Math.floor(h*(p.x-a.x));x<=h*(p.x+a.x);x++)for(let z=Math.floor(h*(p.z-a.z));z<=h*(p.z+a.z);z++)for(let y=Math.floor(v*(p.y-a.y));y<=v*(p.y+a.y);y++){
   const id=key(x,z,y)
-  let cell=grid.get(id)
-  if(!cell){cell=[];grid.set(id,cell)}
+  let bucket=grid.cells.get(id)
+  if(!bucket)grid.cells.set(id,bucket=[null,null,null])
+  const cell=bucket[n]??=[]
   if(!active)cells.push(cell)
   else if(!cell.length)active.push(cell)
   cell.push(u)
@@ -152,14 +153,12 @@ function supportedPost(u,b){
 }
 export class Contacts{
  constructor(job){
-  this.job=job;this.fixed=new Map();this.moving=new Map();this.occupied=[];this.sleepers=new Map()
+  this.job=job;this.cells=new Map();this.occupied=[]
   // Floor plates span metres. A brick-sized grid would repeatedly
   // enumerate the same neighbours in hundreds of cells per contact.
   const large=job.bearings.some(g=>g.length>=12)
   this.horizontal=large?.75:3;this.vertical=large?1:5
-  for(const grid of [this.fixed,this.moving,this.sleepers]){
-   grid.horizontal=this.horizontal;grid.vertical=this.vertical
-  }
+
   this.serial=0;this.seen=new Uint32Array(job.units.length)
   for(const u of job.units){
    const h=u.s.map(x=>max(.009,x*.456))
@@ -167,12 +166,12 @@ export class Contacts{
    u.box=pose(shape(h),u.p,u.q)
    u.motion=new Motion()
    u.motion.shortest=h.indexOf(min(...h))
-   if(!u.live)insert(this.fixed,u,null,u.fixedCells=[])
+   if(!u.live)insert(this,u,0,null,u.fixedCells=[])
    else{
     const b=u.motion
     b.velocity.copy(u.body.linvel());b.spin.copy(u.body.angvel())
     if(u.quiet){b.sleep();this.park(u)}
-    else insert(this.moving,u,this.occupied)
+    else insert(this,u,1,this.occupied)
    }
   }
  }
@@ -200,11 +199,11 @@ export class Contacts{
   if(key===u.cells)return
   u.cells=key
   this.removeFixed(u)
-  insert(this.fixed,u,null,u.fixedCells=[])
+  insert(this,u,0,null,u.fixedCells=[])
  }
  park(u){
   if(u.flat)return
-  insert(this.sleepers,u,null,u.parkedCells=[])
+  insert(this,u,2,null,u.parkedCells=[])
  }
  wake(u){
   if(u.quiet){
@@ -219,9 +218,10 @@ export class Contacts{
   if(this.serial===0xffffffff){this.seen.fill(0);this.serial=0}
   const {horizontal:h,vertical:v}=this,p=box.p,seen=this.seen,id=++this.serial
   for(let x=Math.floor(h*(p.x-box.x));x<=h*(p.x+box.x);x++)for(let z=Math.floor(h*(p.z-box.z));z<=h*(p.z+box.z);z++)for(let y=Math.floor(v*(p.y-box.y));y<=v*(p.y+box.y);y++){
-   const k=key(x,z,y)
+   const bucket=this.cells.get(key(x,z,y))
+   if(!bucket)continue
    for(let n=0;n<3;n++){
-    const cell=(n===0?this.fixed:n===1?this.moving:this.sleepers).get(k)
+    const cell=bucket[n]
     if(!cell)continue
     for(let index=0;index<cell.length;index++){
      const u=cell[index]
@@ -281,7 +281,7 @@ export class Contacts{
   this.occupied.length=0
   for(const u of job.active){
    this.integrate(u)
-   if(!u.flat)insert(this.moving,u,this.occupied)
+   if(!u.flat)insert(this,u,1,this.occupied)
   }
   for(const u of job.active){
    const b=u.motion

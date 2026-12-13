@@ -1,3 +1,4 @@
+import {PickGrid} from './picking.mjs'
 import {Powers} from './powers.mjs'
 import {Notch,beamGuide} from './notch.mjs'
 import {SawPass,framing} from './saw-pass.mjs'
@@ -109,6 +110,7 @@ export class Site{
     this.cuts.set(piece.i,marks);this.updates.add(piece.i)
    }
   }
+  if(!restore)this.powers.split(op)
   this.splits.push(op)
   return true
  }
@@ -116,7 +118,7 @@ export class Site{
  choose(id){
   if(!this.tools.includes(id))return
   this.stroke=null;this.pass=null;this.notch.held=false;this.notch.locked=false
-  Object.assign(this.p,{tool:id,cast:0,target:null,unsuitable:false,guide:null,swing:0,kick:0,running:false,motor:motor(),connected:false,held:false,queued:false,burst:0})
+  Object.assign(this.p,{tool:id,cast:0,secondary:false,swapDown:false,undoDown:false,focusMark:0,target:null,unsuitable:false,guide:null,swing:0,kick:0,running:false,motor:motor(),connected:false,held:false,queued:false,burst:0})
  }
  advance(){
   this.powers.advance()
@@ -182,7 +184,9 @@ export class Site{
   if(x< -10.95||x>20.53||z< -11.06||z>12.94)return true
   pose(player,testPos.set(x,y+(person.height+person.step)/2,z),identity)
   for(const box of this.boxes)if(contact(player,box))return true
-  for(const u of this.job.units){
+  const cell=this.nearby.get(Math.floor(x/2)*1024+Math.floor(z/2))||[]
+  for(const batch of [cell,this.fittings,this.job.live])for(const u of batch){
+   if(u.live&&batch!==this.job.live)continue
    if(u.flat||u.live&&(u.light||u.mass<6)||Math.abs(u.p.x-x)>2.65||Math.abs(u.p.z-z)>2.65)continue
    if(u.live)pose(u.box,u.p,u.q)
    if(u.p.y+u.box.y<=Math.max(y,u.live?ground(u.p.x,u.p.z):0)+person.step||!contact(player,u.box))continue
@@ -238,11 +242,12 @@ export class Site{
   ray.set(Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.sin(yaw)*Math.cos(pitch))
   const remote=p.tool>=4
   let best=remote?42:reach[p.tool],found
-  const cell=this.nearby.get(Math.floor(p.x/2)*1024+Math.floor(p.z/2))||[]
-  for(const batch of remote?[this.job.units]:[cell,this.fittings,this.job.live])for(const u of batch){
+  const cell=remote?(this.grid??=new PickGrid(this.job.units,this.fittings)).trace(eye,ray,best):
+   this.nearby.get(Math.floor(p.x/2)*1024+Math.floor(p.z/2))||[]
+  for(const batch of [cell,this.fittings,this.job.live])for(const u of batch){
    if(u.bed&&Math.abs(u.p.y-eye.y)>best+.12)continue
    if(remote){
-    if(u.flat||u.tree||u.kind==='anchor')continue
+    if(u.live&&batch!==this.job.live||u.flat||u.tree||u.kind==='anchor')continue
     const gap=delta.copy(u.p).sub(eye),d=gap.dot(ray),r=(u.s[0]+u.s[1]+u.s[2])*.5
     if(d< -r||d>best+r||gap.lengthSq()-d*d>r*r)continue
    }else if(u.flat||u.live&&(batch!==this.job.live||p.tool||u.mass<.7)||Math.abs(u.p.x-p.x)>3.6||Math.abs(u.p.z-p.z)>3.6)continue
@@ -533,9 +538,9 @@ export class Site{
   this.nearest()
   if(wheel&&j.tick>=(p.scroll||0)){this.choose(this.tools[(this.tools.length+this.tools.indexOf(p.tool)+Math.sign(wheel))%this.tools.length]);p.scroll=j.tick+12}
   carry(p,dx*.00275,dy*.00275,p.vx*sin+p.vz*cos,p.vy)
-  let hit=this.aim()
+  let hit=this.pass?null:this.aim()
   if(p.tool>=4){
-   this.powers.play(hit,clicks??(down&&!p.held),flip&&!p.secondary)
+   this.powers.play(hit,clicks??(down&&!p.held),flip&&!p.secondary,keys)
    p.held=down;p.secondary=flip
    return
   }
