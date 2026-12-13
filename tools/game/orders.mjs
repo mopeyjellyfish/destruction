@@ -68,7 +68,14 @@ const estates=[
  ['barn','Daylight retrofit','glass',0,2500,150,'Remove eight panes along the long walls. Keep the posts.','63 Willow Farm',[11.08,-4.25,-1.57,.45]],
  ['warehouse','Loader trial','clear','loader',15400,390,'Use the compact loader to take down the shed. Finish with the dozer if needed.','53 Foundry Way']
 ]
-const routes=[[23,refitSeed],[refitSeed+refits.length-1,commercialSeed],[commercialSeed+commercial.length-1,estatesSeed],[estatesSeed+estates.length-1,24]]
+export const crewSeed=4000
+const paired=[
+ ['barn','Double doors','barnDoor',0,1850,45,'Take a door each. Save the posts. Both work for the crew bonus.','21 Willow Farm',[7.15,.6,0,-.29],[7.15,3]],
+ ['warehouse','Night shift','millShutter',1,3400,100,'Strip both loading shutters. Keep the uprights intact.','10 Rail Spur',[7.27,.6,0,-.12],[7.27,3]],
+ ['barn','Field clearance','clear','loader',14800,220,'Work from opposite flanks with the loader and dozer.','15 County Line',null,[-1.25,-4.15]],
+ ['warehouse','Last shipment','clear','crane',19200,275,'Bring the roof down and clear the floor with the dozer.','82 Dock Road',null,[-1.25,-4.15]]
+]
+const routes=[[23,refitSeed],[refitSeed+refits.length-1,commercialSeed],[commercialSeed+commercial.length-1,estatesSeed],[estatesSeed+estates.length-1,crewSeed],[crewSeed+paired.length-1,24]]
 export function nextTicket(seed,step=1){
  for(const [from,to] of routes){
   if(step===1&&seed===from)return to
@@ -78,11 +85,12 @@ export function nextTicket(seed,step=1){
 }
 export function order(seed,weekly=false){
  if(!validSeed(seed))throw Error('Invalid ticket')
- const estate=!weekly&&estates[seed-estatesSeed]
+ const pair=!weekly&&paired[seed-crewSeed]
+ const estate=pair||!weekly&&estates[seed-estatesSeed]
  if(estate){
-  const [site,name,scope,gear,pay,par,brief,address,start]=estate
+  const [site,name,scope,gear,pay,par,brief,address,start,second]=estate
   const selective=scope!=='clear'
-  return {id:'ticket'+seed,side:true,estate:true,seed,site,scope,gear,name,pay,par,brief,address,start,layout:{},
+  return {id:'ticket'+seed,side:true,estate:true,second,crewBonus:pair?Math.round(pay*.3):0,seed,site,scope,gear,name,pay,par,brief,address,start,layout:{},
    selective,goal:selective?100:88,salvage:selective?Math.round(pay*.4):0,
    hint:selective?'F highlights the remaining targets.':'E · Enter your machine at the road.'}
  }
@@ -154,14 +162,14 @@ export function ticketKit(job){
  const tool=heavy?0:gear
  if(job.start){
   const [x,z,yaw,pitch]=job.start
-  return {vehicles,tools:tool?[0,tool]:[0],goal:job.goal,selective:true,treeJob:job.scope==='tree',
+  return {vehicles,second:job.second,tools:tool?[0,tool]:[0],goal:job.goal,selective:true,treeJob:job.scope==='tree',
    p:{x,y:x<7.66||z< -5.48?0:.225,z,yaw,pitch,tool}}
  }
  const [x,z]=heavy?[-1.25,gear==='loader'?4.11:gear==='crane'?9.95:2.32]:
   site==='garage'?[10.95-layout.length*.6,1.8]:site==='twins'?[9.06,-3.1]:
   site==='screens'?[9.55,layout.bays%2?.3:.9]:site==='office'?[7.34,2.4]:
   site==='shed'?(job.scope==='glass'?[11.95,-1.04]:[9.2,1.5]):site==='glasshouse'?[9.06,1.8]:[9.06,-.6]
- return {vehicles,tools:tool?[0,tool]:[0],goal:job.goal,selective:job.selective,
+ return {vehicles,second:job.second,tools:tool?[0,tool]:[0],goal:job.goal,selective:job.selective,
   p:{x,y:heavy?0:.225,z,yaw:site==='shed'&&job.scope==='glass'?-Math.PI/2:0,pitch:heavy?0:job.scope==='gates'?-.52:-.29,tool}}
 }
 export function takeOrder(state,job){
@@ -202,11 +210,12 @@ export function closeOrder(state,job,run,ticks,score,day,used=[]){
   state.district=(state.district||0)+1
   if(job.stage===5)milestone=50000
  }
- const pay=job.pay+bonus+salvage+milestone
+ const crew=score.crewWork===3&&job.crewBonus||0
+ const pay=job.pay+bonus+salvage+milestone+crew
  state.cash+=pay
  record(state,score,pay,used)
  if(!job.weekly&&!job.district)state.nextTicket=nextTicket(job.seed)
- return {previous,salvage,bonus,milestone,pay}
+ return {previous,salvage,bonus,milestone,crew,pay}
 }
 export function challengeLink(job,ticks){
  const url=new URL(location.pathname,location.href)

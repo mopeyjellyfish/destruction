@@ -8,7 +8,7 @@ import {rank} from './career.mjs'
 import {districtNumber,scores,ticketKit,markOrder,closeOrder,takeOrder,share} from './orders.mjs'
 import {assemble} from './sites.mjs'
 import {takeShift,closeShift,shiftDay,shiftPay,cardPay,extraPay,accept,specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
-import {fov} from './scale.mjs'
+import {reticle} from './reticle.mjs'
 import {hz,stepMs,settleTicks} from './clock.mjs'
 import {presets} from './weather.mjs'
 import {initialQuality} from './quality.mjs'
@@ -119,7 +119,12 @@ const crewTick=hostCrew(canvas,keys=>{
  if(mode==='hud'&&!frame.score.won)for(const key of keys)if(!driver.has(key)){
   driver.add(key);send('down',{key})
  }
-})
+},send,walk&&!yard?()=>({
+ id:job?.site||task?.id||'bungalow',title,layout:job?.layout,length:level.nodes.length,
+ shiftSeed:level.shiftSeed,environment:level.environment,highRise:level.highRise,
+ contract:contract&&Object.fromEntries(['vehicles','tools','goal','paint','head','forks','selective','glazing','decks','recycle'].map(k=>[k,contract[k]])),
+ marks:level.nodes.flatMap((u,i)=>u.protect||u.target?[[i,!!u.target,!!u.protect]]:[])
+}):null)
 function message(txt){tip=txt;until=performance.now()+3400}
 try{save=JSON.parse(localStorage.getItem(checkpoint))}catch{}
 if(yard||job&&save?.run!==run)save=null
@@ -447,7 +452,10 @@ function status(){
   m.vehicle==='loader'?(m.head==='forks'?'Forks ':'Scoop ')+Math.round((1.62+2.42*Math.sin(m.a))*100)+' cm · '+Math.round(m.b*57.296)+'°':
   m.vehicle==='dozer'?'Blade '+Math.round(m.a*100)+' cm · '+Math.round(m.b*57.296)+'°':s.held?'Grip · '+s.held:gap<.001?'Closed':Math.round(gap*57.296)+'° gap')
  text('time',fmt(tick))
- if(daily)text('bonus',shiftGoal(s))
+ if(job?.crewBonus){
+  const work=frame.site?.crewWork
+  text('bonus',work===3?'Crew +'+money(job.crewBonus):'Crew · '+(work?1:0)+' / 2')
+ }else if(daily)text('bonus',shiftGoal(s))
  else if(job){
   const remaining=job.par*60-tick
   text('bonus',remaining>=0?'+'+money(Math.round(job.pay*.2))+' by '+fmt(job.par*60):'Base fee '+money(job.pay))
@@ -477,19 +485,7 @@ function status(){
   else if(p.target||p.swing||p.motor.power>.03||tick<480&&s.count)hint=''
   else if(p.near)hint='E  ·  Enter '+labels[p.near]
   else hint=tick<480&&p.x<5?'Walk up to a wall or press E near a machine':''
-  $('aim').classList.toggle('strike',p.connected&&p.motor.age>=0&&p.motor.age<8)
-  $('aim').classList.toggle('waiting',!!p.queued)
-  $('aim').classList.toggle('wrong',!!p.unsuitable)
-  $('aim').classList.toggle('target',!!p.target)
-  if(job?.selective){
-   $('aim').classList.toggle('remove',p.role===1)
-   $('aim').classList.toggle('protect',p.role===-1)
-  }
-  $('aim').style.setProperty('--blade',(-90*p.motor.roll)+'deg')
-  const saw=p.tool===1||p.tool===2
-  const scale=innerHeight/(2*Math.tan(fov.walk*Math.PI/360)*Math.max(.05,p.motor.extension))
-  $('aim').style.translate=saw?(p.motor.slideX*scale)+'px '+(-p.motor.slideY*scale)+'px':''
-  $('aim').classList.toggle('blade',saw&&!p.unsuitable)
+  reticle(p,job?.selective)
  }else if(p?.trapped)hint='No room to step out · Drive into open space'
  if(view.survey)hint=s.left?canvas.dataset.survey?'Amber pieces cross the line · F to return':'Striped pieces cross the line · F to return':'All clear · F to return'
  if(p?.foot&&p.tool===5&&!view.survey&&!s.won)hint=''
@@ -555,7 +551,7 @@ function render(t){
     clip.pose.pitch=a.pitch+(b.pitch-a.pitch)*clip.t
    }
   }
-  view.site=frame.site?{...frame.site,others:clip.a.others}:null
+  view.site=frame.site?{...frame.site,partner:clip.a.partner,partnerVehicle:clip.a.partnerVehicle,others:clip.a.others}:null
   if(clip.step&&!clip.done)audio.update(machine,clip.edits.flatMap(e=>e.fx),clip.a.player)
  }
  view.seconds=(view.clip?view.clip.a.tick+(view.clip.b.tick-view.clip.a.tick)*view.clip.t:frame.tick)/hz
@@ -627,6 +623,7 @@ worker.onmessage=({data})=>{
  previousPlayer=previous&&frame.site?.p
  phase=data.pending||0
  const changed=frame?.site?.p.foot!==data.site?.p.foot
+ crewTick.broadcast(data,weather.value)
  frame=data;resetting=false;canvas.dataset.vehicle=frame.m.vehicle
  if(walk){
   const p=frame.site.p
@@ -637,7 +634,7 @@ worker.onmessage=({data})=>{
   }
   guide(p)
   Object.assign(canvas.dataset,{view:p.foot?'walk':view.mode===3?'cab':'external',foot:p.foot,tracking:view.track,near:p.near||'',tool:p.tool,placed:p.placed||0,pattern:p.together?'together':'cascade',target:p.target||''})
-  if(stats)Object.assign(canvas.dataset,{swing:p.swing,hit:p.connected||false,hardware:p.hardware||'',x:p.x.toFixed(2),z:p.z.toFixed(2),mx:frame.m.x.toFixed(2)})
+  if(stats)Object.assign(canvas.dataset,{crew:frame.site.crewWork,partner:frame.site.partner?.x??'',swing:p.swing,hit:p.connected||false,hardware:p.hardware||'',x:p.x.toFixed(2),z:p.z.toFixed(2),mx:frame.m.x.toFixed(2)})
  }
  if(data.full){view.cut=true;dirty=true}
  if(+canvas.dataset.released!==frame.score.count)canvas.dataset.released=frame.score.count
@@ -668,7 +665,7 @@ worker.onmessage=({data})=>{
    $('result').textContent=job.name+' · '+(pb?'Personal best':'Best '+fmt(bill.previous))+(beat?(frame.tick<beat?' · Challenge beaten':' · Rival '+fmt(beat)):'')
    const row=(name,n)=>'<div>'+name+' <b>'+(typeof n==='string'?n:money(n))+'</b></div>'
    $('receipt').hidden=false
-   $('receipt').innerHTML=row('Fee',job.pay)+row('Time',bill.bonus)+(job.salvage?row('Preservation',bill.salvage):'')+(bill.milestone?row('Project',bill.milestone):'')+row('Balance',current.cash)
+   $('receipt').innerHTML=row('Fee',job.pay)+row('Time',bill.bonus)+(job.salvage?row('Preservation',bill.salvage):'')+(bill.crew?row('Crew bonus',bill.crew):'')+(bill.milestone?row('Project',bill.milestone):'')+row('Balance',current.cash)
    $('after').textContent=bill.milestone?'Weekly project complete':job.weekly?'Stage paid in full':'Share this ticket and your finish time.'
    $('again').hidden=false
    $('again').textContent=job.weekly?'Weekly project':'Next ticket'

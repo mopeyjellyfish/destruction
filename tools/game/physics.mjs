@@ -389,7 +389,7 @@ export class Job {
     if(excavator&&(i===0||i===4))grasp.set(u,(grasp.get(u)||0)|(i<4?1:2))
     if(speed<.024)return true
     if(u.live){
-     if(u.flat||this.lift?.u===u)return true
+     if(u.flat||this.lift?.u===u||this.site?.team?.lift?.u===u)return true
      if(this.tick-u.since>8&&(belt||(bucket&&velocity.y<-.45&&t.p.y<1.02)))pressed.add(u)
      if(bladeParts.has(t.name)||belt)rubble+=u.mass*.004
      if(isBall){
@@ -428,6 +428,7 @@ export class Job {
   const share=Math.min(1,limit/Math.max(force,1))
   for(const [u,{point,work,velocity,pull,kn,length,n}] of hits){
    const before=u.wear
+   if(work>0||n)this.site?.contribute(u,this.secondDriver)
    if(n){
     // Remove the work of fracture from the normal component of ball energy.
     const speed=ballVelocity.dot(n)
@@ -555,7 +556,7 @@ export class Job {
    if(this.contract?.recycle&&u.live&&!u.tree){
     const inert=u.kind==='brick'||u.model==='slabTile'||u.model==='pier'
     const inside=Math.abs(u.p.x-pad.x)<pad.w*.5&&Math.abs(u.p.z-pad.z)<pad.d*.5
-    const kg=inside&&u.p.y<2.2&&this.lift?.u!==u&&(!inert||this.contract.plant)&&mag(u.body.linvel())<.55?u.mass:0
+    const kg=inside&&u.p.y<2.2&&this.lift?.u!==u&&this.site?.team?.lift?.u!==u&&(!inert||this.contract.plant)&&mag(u.body.linvel())<.55?u.mass:0
     this.reclaimed+=kg-(u.kg||0);u.kg=kg
    }
    const height=u.p.y+radius(u.s,u.q)
@@ -591,7 +592,7 @@ export class Job {
   }
   const cleared=left?clamp(Math.floor(100*(1-above/this.total)),0,99):100
   const pending=this.floors.pending.size||(this.contract?cleared<this.contract.goal||this.contract.treeJob&&(this.tips.size||this.crowns.size):left||moving)
-  this.stable=pending||this.lift||this.lastBreak===this.tick?0:this.stable+1
+  this.stable=pending||this.lift||this.site?.team?.lift||this.lastBreak===this.tick?0:this.stable+1
   if(this.stable>=settleTicks)this.won=true
   let posts
   if(this.bearings.length){
@@ -599,12 +600,13 @@ export class Job {
    for(const u of this.bearings[0])if(!u.live)posts++
   }
   const preserved=this.contract?.selective?!this.lost:this.contract?.glazing&&this.bearings.every(group=>group.every(u=>!u.live))
-  this.score={kg:Math.max(0,Math.floor(this.reclaimed)),lost:this.lost,chain:this.chain,left,posts,preserved,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,held:this.lift?.u.kind,count:this.live.length}
+  this.score={crewWork:this.site?.crewWork,kg:Math.max(0,Math.floor(this.reclaimed)),lost:this.lost,chain:this.chain,left,posts,preserved,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,held:this.lift?.u.kind,count:this.live.length}
  }
  step(input){
   if(this.won)return
   const m=this.m
   this.site?.advance()
+  this.site?.team?.advance()
   if(this.site?.p.foot){
    this.site.step(input)
    if(!this.live.length){this.tick++;return}
@@ -616,12 +618,17 @@ export class Job {
    this.tick++
    return
   }
+  this.operate(input)
+  this.simulate()
+ }
+ operate(input){
+  const m=this.m
   this.m.previousC=this.m.c;this.m.previousD=this.m.d
   const old=this.site&&{x:m.x,z:m.z,turn:m.turn}
   let rig=drive(m,input)
-  if(this.site?.guard(m,old))rig=attachments(m)
+  const operator=this.secondDriver?this.site.team.actor:this.site
+  if(operator?.guard(m,old))rig=attachments(m)
   this.contacts(rig);this.rig=rig
-  this.simulate()
  }
  simulate(){
   if(this.tips.size||this.crowns.size)this.falling()

@@ -1,4 +1,5 @@
 import {extraPieces} from './section.mjs'
+import {Partner} from './partner.mjs'
 import {Site,parked} from './site.mjs'
 import {Job, init} from './physics.mjs'
 import {attachments,fleet,v} from './machine.mjs'
@@ -10,7 +11,7 @@ const samples={
  chimney:{p:{x:9.45,y:.225,z:6.04,yaw:0,pitch:-.228}},
  wall:{p:{x:8.97,y:.225,z:1.2,yaw:Math.PI,pitch:-.25}}
 }
-let job,level,walk,sample,playing=false,timer,mode='auto'
+let connected=false,job,level,walk,sample,playing=false,timer,mode='auto'
 const wake=new MessageChannel()
 wake.port1.onmessage=loop
 
@@ -25,7 +26,10 @@ function send(full=false,remount=false){
  const raw=pool.pop()??new ArrayBuffer(bytes)
  const out=new Float32Array(raw)
  let i=0
- for(const u of full?new Set([...job.live,...job.changed]):job.changed){
+ // A late join must also see stationary cuts, shifted slabs, sprung
+ // timbers and swung doors that left the dirty set long ago.
+ const units=!full?job.changed:connected?job.units:new Set([...job.live,...job.changed])
+ for(const u of units){
   out[i++]=u.i
   u.p.toArray(out,i);i+=3
   u.q.toArray(out,i);i+=4
@@ -101,6 +105,7 @@ function start(state,vehicle){
  // tick. Build the fast grid during loading rather than mid-collapse.
  const large=level.bearings?.length>=3&&level.nodes.length>=300&&!level.contract?.selective
  if(mode==='fast'||mode==='auto'&&(large||resume&&state.fast))job.useFast()
+ if(connected&&job.site)job.site.team=new Partner(job.site)
  send(true)
 }
 self.onmessage=async({data:d})=>{
@@ -135,8 +140,20 @@ self.onmessage=async({data:d})=>{
    // Frame callbacks can wake a worker whose timers are coalesced by the browser.
    if(playing&&performance.now()-clock.last>stepMs)loop()
    break
+  case 'partner':
+   if(d.leave)connected=false
+   if(!job?.site||job.won)break
+   if(d.join){
+    connected=true
+    job.site.team??=new Partner(job.site)
+    send(true,true)
+   }else if(d.leave){
+    job.site.team?.leave();send()
+   }else if(d.sync)send(true,true)
+   else if(playing&&d.controls)job.site.team?.receive(d.controls)
+   break
   case 'crew':if(!playing&&job.handoff())send();break
-  case 'pause':playing=false;clearTimeout(timer);resetInput();if(job&&!job.won)save();break
+  case 'pause':job?.site?.team?.clear();playing=false;clearTimeout(timer);resetInput();if(job&&!job.won)save();break
   case 'down':
    if(d.key==='left'&&!queue.has(d.key))input.clicks=Math.min(2,input.clicks+1)
    queue.add(d.key);touch.add(d.key);break

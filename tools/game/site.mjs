@@ -34,6 +34,7 @@ export function parked(vehicle){
 export class Site{
  constructor(job,saved){
   this.job=job
+  this.crewWork=saved?.crewWork||0
   this.p={foot:true,x:-2.64,y:0,z:2.65,yaw:0,pitch:-.043,vy:0,pace:0,move:0,tool:0,swing:0,running:false,near:null,...saved?.p}
   this.p.used??=[]
   this.tools=job.contract?.tools||[0,1,2,3,4,5]
@@ -127,7 +128,7 @@ export class Site{
   this.splits.push(op)
   return true
  }
- state(){return {slips:Array.from(this.slips,([i,d])=>[i,d.toArray()]),powers:this.powers.state(),notch:this.notch.plan,splits:this.splits,p:this.p,cars:this.cars,cuts:[...this.cuts],doors:Object.fromEntries([...this.doors].map(([i,d])=>[i,{...d.state,speed:0}]))}}
+ state(){return {crewWork:this.crewWork,slips:Array.from(this.slips,([i,d])=>[i,d.toArray()]),powers:this.powers.state(),notch:this.notch.plan,splits:this.splits,p:this.p,cars:this.cars,cuts:[...this.cuts],doors:Object.fromEntries([...this.doors].map(([i,d])=>[i,{...d.state,speed:0}]))}}
  choose(id){
   if(!this.tools.includes(id))return
   this.stroke=null;this.pass=null;this.notch.held=false;this.notch.locked=false
@@ -195,9 +196,9 @@ export class Site{
   this.updates.clear()
   const splits=this.splits.slice(full?0:this.sentSplits)
   this.sentSplits=this.splits.length
-  return {...this.powers.frame(full),p:this.p,splits,others:Object.values(this.cars).filter(c=>c!==this.job.m),changes}
+  return {...this.powers.frame(full),p:this.p,partner:this.team?.p,partnerVehicle:this.team?.vehicle,crewWork:this.crewWork,splits,others:Object.values(this.cars).filter(c=>c!==this.job.m),changes}
  }
- rebuild(){
+ rebuild(driving=false){
   this.boxes=[];this.blockers=[]
   if(this.job.contract?.yard){
    for(const [x,z,w,d] of [[12,-4.73,6,.18],[12,1.13,6,.18],[14.43,-1.8,1.14,5.97]]){
@@ -209,13 +210,14 @@ export class Site{
   }
   for(const m of Object.values(this.cars)){
    if(m!==this.job.m)this.blockers.push(hull(m))
-   for(const t of attachments(m).bodies)this.boxes.push(asBox(t))
+   if(!driving)for(const t of attachments(m).bodies)this.boxes.push(asBox(t))
   }
  }
  nearest(){
   const p=this.p
   let best=Infinity;p.near=null
   for(const m of Object.values(this.cars)){
+   if(m.vehicle===(this.remote?this.otherCar:this.team?.vehicle))continue
    const distance=Math.hypot(m.x-p.x,m.z-p.z)
    if(distance<(m.vehicle==='dozer'?4.08:3.52)&&distance<best){p.near=m.vehicle;best=distance}
   }
@@ -232,6 +234,8 @@ export class Site{
   return y
  }
  blocked(x,y,z,push=false){
+  const other=this.remote?this.job.site.p:this.team?.p
+  if(other?.foot&&Math.abs(other.y-y)<person.height&&(other.x-x)**2+(other.z-z)**2<person.width**2)return true
   if(Math.abs(x+6.62)<.36&&(Math.abs(z+8)<.36||Math.abs(z-10)<.36))return true
   if(x< -10.95||x>20.53||z< -11.06||z>12.94)return true
   pose(player,testPos.set(x,y+(person.height+person.step)/2,z),identity)
@@ -281,6 +285,9 @@ export class Site{
    u.motion.velocity.addScaledVector(impulse,1/u.mass)
   }else b.applyImpulse(impulse,true)
  }
+ contribute(u,remote=this.remote){
+  if(!u.live&&(!this.job.contract?.selective||u.target))this.job.site.crewWork|=remote?2:1
+ }
  use(id){
   if(this.job.contract&&!this.p.used.includes(id))this.p.used.push(id)
  }
@@ -290,7 +297,7 @@ export class Site{
    this.nearest()
    if(!p.near)return
    this.use(p.near)
-   if(p.near!==j.m.vehicle)j.mount(p.near,this.cars[p.near])
+   if(this.remote||p.near!==j.m.vehicle)j.mount(p.near,this.cars[p.near])
    this.choose(p.tool);p.vx=p.vz=0;p.foot=false;p.swing=0;p.running=false;p.target=null;p.near=null;p.move=0
   }else{
    const m=j.m
@@ -433,6 +440,7 @@ export class Site{
   if(pass&&!pass.tangent)return
   if(!this.compatible(u)){p.unsuitable=true;return}
   this.use(store[p.tool].id)
+  this.contribute(u)
   const direction=ray.clone(),backed=!tool&&this.backed(hit)
   if(tool&&!pass){
    const roll=p.motor.roll*Math.PI/2

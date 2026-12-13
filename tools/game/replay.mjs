@@ -81,7 +81,7 @@ export function collapseReplay(){
   const p=site?.p
   const player=p&&{x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:p.pitch,foot:p.foot,tool:p.tool,move:p.move,pace:p.pace,
    vx:p.vx,vz:p.vz,vy:p.vy,draw:p.draw,swing:p.swing,kick:p.kick,contact:p.contact,motor:p.motor}
-  frames.push({tick,focus,player,m:frame.m,others:site?.others,delta,events:dirty?events(waiting):null})
+  frames.push({tick,focus,player,partner:site?.partner,partnerVehicle:site?.partnerVehicle,m:frame.m,others:site?.others,delta,events:dirty?events(waiting):null})
   if(dirty){waiting=changes();dirty=false}
   if(bytes>limit||frames.length>30000)reduce()
  }

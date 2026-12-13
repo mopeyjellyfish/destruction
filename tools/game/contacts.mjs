@@ -303,7 +303,7 @@ export class Contacts{
   }
   this.visit(this.job.tools[i].box,(u,n)=>{
    callback(u,n)
-   if(!u.live||this.job.lift?.u===u||velocity.lengthSq()<.000576)return
+   if(!u.live||this.job.lift?.u===u||this.job.site?.team?.lift?.u===u||velocity.lengthSq()<.000576)return
    const b=u.motion
    // Transmit the approaching normal speed. Resting tools do no work.
    const approach=velocity.dot(normal)-b.velocity.dot(normal)
@@ -346,7 +346,7 @@ export class Contacts{
  }
  collide(u,other){
   const job=this.job,b=u.motion
-  if(other===job.lift?.u)return
+  if(other===job.lift?.u||other===job.site?.team?.lift?.u)return
   // 'normal' points from u into the neighbour.
   const impact=b.velocity.dot(normal)-(other.live?other.motion.velocity.dot(normal):0)
   if(!other.live&&u.mass>7&&b.velocity.y<-.68&&job.tick-u.since>9){
@@ -399,13 +399,13 @@ export class Contacts{
   this.clearMoving()
   // Fragments still integrate, bounce and score. Only machines can
   // collide with the lightweight group, so skip its grid writes on foot.
-  const walking=this.walking=!!job.site?.p.foot
+  const walking=this.walking=!!job.site?.p.foot&&!job.site.team?.vehicle
   for(const u of job.active){
    this.integrate(u)
    if(!u.flat&&!(walking&&u.light))insert(this,u,1,this.occupied)
   }
   for(const u of job.active){
-   if(!u.light&&!u.flat&&job.lift?.u!==u){
+   if(!u.light&&!u.flat&&job.lift?.u!==u&&job.site?.team?.lift?.u!==u){
     this.visit(u.box,null,u)
    }
   }
@@ -413,8 +413,8 @@ export class Contacts{
   // pose after every impulse for the tick has been applied.
   for(const u of job.active){
    const b=u.motion
-   if(!u.light&&!u.flat&&job.lift?.u!==u&&floor(u,u.box,b))b.grounded=true
-   if(b.grounded&&!u.press&&job.lift?.u!==u&&b.velocity.lengthSq()<.008&&b.spin.lengthSq()<.019)b.rest++
+   if(!u.light&&!u.flat&&job.lift?.u!==u&&job.site?.team?.lift?.u!==u&&floor(u,u.box,b))b.grounded=true
+   if(b.grounded&&!u.press&&job.lift?.u!==u&&job.site?.team?.lift?.u!==u&&b.velocity.lengthSq()<.008&&b.spin.lengthSq()<.019)b.rest++
    else b.rest=0
    if(b.rest>=24&&(!b.support?.live||b.support.quiet)){
     b.sleep();u.quiet=true;job.active.delete(u);this.park(u)

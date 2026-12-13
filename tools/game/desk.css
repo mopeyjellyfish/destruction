@@ -210,7 +210,7 @@ body{--office:url(TRAILER_IMAGE)}
 #feedback.settling{font:15px Mono;text-transform:uppercase;letter-spacing:.05em;background:#0e201fee;color:#a4fff3;padding:13px 24px;overflow:hidden}
 #feedback.settling:after{content:'';position:absolute;inset:auto 0 0;height:4px;background:var(--cyan);transform:scaleX(var(--hold));transform-origin:left}
 #listing [hidden]{display:none!important}
-#dispatchRow{position:absolute;left:0;right:0;bottom:12%;display:flex;justify-content:center;gap:1em}
+#dispatchRow{position:absolute;left:0;right:0;bottom:12%;display:flex;flex-wrap:wrap;justify-content:center;gap:.48em}
 #board #dispatchRow button,#board #hire{font:1em Mono;background:#19150dea;color:#ffda8a}
 #listing .actions{display:flex;align-items:center;gap:.9em}
 #listing:has(#prev[hidden]) .officeBottom{justify-content:center}

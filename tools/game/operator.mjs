@@ -193,14 +193,14 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain,shop,contr
    if(peer&&!partner)partner=operatorBody(scene,assets)
    partner?.(peer,false,false,t,alpha)
   },
-  fleet(m,others,inside,menu,occupied){
+  fleet(m,others,inside,menu,occupied,second){
    poles.visible=!menu
    let dirty=false;show=false
    if(!others.length)for(const fn of Object.values(rigs))fn.rig.visible=false
    for(const car of m?[m,...others]:others){
     const fn=rigs[car.vehicle]??=create(car.vehicle)
     fn.rig.visible=true
-    if(fn(car,inside&&car===m,occupied&&car===m))dirty=true
+    if(fn(car,inside&&car===m,occupied&&car===m||car.vehicle===second))dirty=true
    }
    return dirty
   },

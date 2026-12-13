@@ -291,7 +291,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   effects(site,fx,full)
   equip.tokens(site?.tokens,tick)
   building.apply(data,full)
-  if(!level.contract?.yard)replay.push(frame,building.next)
+  if(!level.remote&&!level.contract?.yard)replay.push(frame,building.next)
   if(full||data.length||site?.changes?.length)shadowDirty=true
  }
  function effects(site,fx,full){
@@ -397,7 +397,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   shade.visible=parked
   const actor=view.clip?view.clip.pose??view.clip.a.player:!view.menu&&!stat.won?view.player??p:null
   equip.people(actor,view.site?.partner,fp,view.clean,view.seconds*1000,alpha)
-  if(equip.fleet(parked?m:null,parked?view.site?.others||[]:[],fp&&!p.foot,view.menu,actor?!actor.foot:!p&&!view.menu))shadowDirty=true
+  if(equip.fleet(parked?m:null,parked?view.site?.others||[]:[],fp&&!p.foot,view.menu,actor?!actor.foot:!p&&!view.menu,view.site?.partnerVehicle))shadowDirty=true
   shade.position.set(m.x,m.y+.038,m.z);shade.rotation.z=m.turn
   updateTree()
   let count=0

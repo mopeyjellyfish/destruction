@@ -12,6 +12,7 @@ try{
  }
  await Promise.all([p.goto(base+'?sandbox=1&physics=fast&stats=1'),d.goto(base+'?crew=join')])
  await p.click('#start .crewHost')
+ await d.selectOption('#crewRole','drive')
  for(const [a,z] of [[p,d],[d,p]]){
   await a.waitForSelector('#crewOut')
   await z.fill('#crewIn',await a.inputValue('#crewOut'))

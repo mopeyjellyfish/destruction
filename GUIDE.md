@@ -73,7 +73,11 @@ On standard clearance jobs with machines, move loose material onto the green rec
 
 ### Two-player co-op
 
-Choose **Co-op** at the site start or pause screen. A friend on the same network opens https://lowline.davidhall.tech/?crew=join in a second browser. Exchange the two pairing codes privately. The driver sees the host's video and controls movement with **WASD** and **Shift**. The host controls the view and tools and keeps the career progress. Both players share one operator. The connection uses WebRTC directly and requires a network that allows the two browsers to connect.
+Choose **Co-op** at the site start or pause screen. A friend on the same trusted network opens https://lowline.davidhall.tech/?crew=join in a second browser. Share the invite privately, then paste the reply into the host's window. The connection uses WebRTC directly. Both browsers must be able to reach each other.
+
+- **Independent operator** gives each player their own first-person view. The guest clicks to take control and can walk, jump, use available hand tools **1–4**, survey with **F** and drive an unoccupied machine with **E**. Use **R** to get out. The host runs one shared simulation in Fast mode, controls pause and keeps the checkpoint and invoice. Rejoin with a fresh code after a disconnect.
+- **Shared driver** streams the host's view. The guest controls **WASD** and **Shift** while the host handles the view and tools. The yard and classic mode use this seat.
+- **Career → Dispatch → Co-op** includes four contracts, from a pair of barn doors to a freight warehouse. Both operators must work on the targets to earn an extra 30%. Solo runs still earn the normal fee and other bonuses.
 
 ### Site tips and saves
 
@@ -291,6 +295,7 @@ node tools/game/powers-check.cjs
 node tools/game/career-check.cjs
 node tools/game/dispatch-check.cjs
 node tools/game/crew-check.cjs
+node tools/game/operator-check.cjs
 FAST=1 VEHICLE=excavator CONTRACT=bungalow node tools/game/drive-test.mjs
 for site in house office tower; do
   FAST=1 VEHICLE=dozer CONTRACT=$site node tools/game/drive-test.mjs

@@ -323,7 +323,7 @@ for(const job of jobs.filter(j=>j.glazing)){
 // every footprint. All commercial modules turn in 90 degree increments.
 {
  const {order,ticketKit,markOrder,districtSeed,commercialSeed,nextTicket}=await import('./orders.mjs')
- for(const [from,to] of [[23,1000],[1007,2000],[2004,3000],[3006,24]]){
+ for(const [from,to] of [[23,1000],[1007,2000],[2004,3000],[3006,4000],[4003,24]]){
   assert.equal(nextTicket(from),to)
   assert.equal(nextTicket(to,-1),from)
  }

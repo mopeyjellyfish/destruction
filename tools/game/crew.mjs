@@ -1,5 +1,7 @@
-// Direct crew sessions. No matchmaking, public signalling service or
-// persistent connection data. Only the game canvas leaves the host.
+// Direct pairing with no signalling service. Send only gameplay state
+// for two operators, or the canvas for the shared driver seat.
+import {publish,receiver} from './crew-wire.mjs'
+import {controls} from './partner.mjs'
 const $=id=>document.getElementById(id)
 const drive=['w','a','s','d','shift']
 const info=text=>$('crewInfo').textContent=text
@@ -25,8 +27,9 @@ function setup(guest){
  const box=document.createElement('dialog')
  box.id='crewBox'
  box.innerHTML=`<div class="tag">LOWLINE · Two-person crew</div>
-  <h2>${guest?'Driver seat':'Invite a driver'}</h2>
-  <p>${guest?'The operator handles the tools. You move the player or steer the machine with WASD and Shift.':'You control the view and tools. Your driver sees the game and controls WASD and Shift. Progress stays with you.'}</p>
+  <h2>${guest?'Join a crew':'Invite a teammate'}</h2>
+  <p>Work side by side with separate tools and machines, or share one seat with a driver. Career progress stays with the host.</p>
+  ${guest?'<label><select id="crewRole"><option value="work">Independent operator</option><option value="drive">Shared driver · WASD + Shift</option></select></label>':''}
   <p class="small">Use a trusted local network. Pairing codes contain connection details. Share privately with one teammate.</p>
   <p id="crewInfo" role="status"></p>
   <div id="crewPair">
@@ -53,10 +56,12 @@ function code(text,label){
  $('crewCopy').hidden=$('crewOutput').hidden=false
  $('crewCopy').textContent='Copy code'
 }
-export function hostCrew(canvas,onKeys){
+export function hostCrew(canvas,onKeys,send,recipe){
  const box=setup(false)
- let pc,stream,channel,last=0
+ let pc,stream,channel,last=0,role,ready=false,behind=false
  function close(){
+  if(ready)send('partner',{leave:true})
+  role=null;ready=behind=false
   onKeys([]);last=0
   const old=channel;channel=null;old?.close()
   stream?.getTracks().forEach(t=>t.stop());stream=null
@@ -75,18 +80,32 @@ export function hostCrew(canvas,onKeys){
   info('Preparing invite…')
   try{
    const conn=pc=new RTCPeerConnection({iceServers:[]})
-   stream=canvas.captureStream(30)
-   conn.addTrack(stream.getVideoTracks()[0],stream)
-   const link=channel=conn.createDataChannel('driver')
-   link.onopen=()=>{
-    if(link!==channel)return
-    info('Driver connected. Return to the game to start.')
-    $('crewPair').hidden=true;$('crewDone').hidden=false
-    for(const b of document.querySelectorAll('.crewHost'))b.textContent='Driver online'
-   }
+   const sender=conn.addTransceiver('video',{direction:'sendonly'}).sender
+   const link=channel=conn.createDataChannel(recipe?'operators':'driver')
    link.onmessage=e=>{
-    if(link===channel&&e.data==='leave'){close();return}
-    if(link!==channel||typeof e.data!=='string'||!/^[0-9a-v]$/.test(e.data))return
+    if(link!==channel||typeof e.data!=='string')return
+    if(e.data==='leave'){close();return}
+    if(!role&&(e.data==='work'||e.data==='drive')){
+     role=recipe?e.data:'drive'
+     const name=role==='work'?'Operator':'Driver'
+     info(name+' connected. Return to the game to start.')
+     $('crewPair').hidden=true;$('crewDone').hidden=false
+     for(const b of document.querySelectorAll('.crewHost'))b.textContent=name+' online'
+     if(role==='work')publish(link,{setup:recipe()})
+     else{
+      stream=canvas.captureStream(30)
+      sender.replaceTrack(stream.getVideoTracks()[0]).catch(close)
+     }
+     return
+    }
+    if(role==='work'){
+     if(e.data==='ready'&&!ready){ready=true;send('partner',{join:true});return}
+     if(!ready)return
+     const input=controls(e.data)
+     if(input){last=performance.now();send('partner',{controls:input})}
+     return
+    }
+    if(role!=='drive'||!/^[0-9a-v]$/.test(e.data))return
     const bits=parseInt(e.data,32)
     last=performance.now()
     onKeys(drive.filter((key,i)=>bits&(1<<i)))
@@ -95,24 +114,39 @@ export function hostCrew(canvas,onKeys){
    const invite=await describe(conn,'offer')
    if(pc!==conn)return
    info('Ask your teammate to open '+location.origin+location.pathname+'?crew=join')
-   code(invite,'Send this invite code to the driver')
+   code(invite,'Send this invite code to your teammate')
    $('crewPair').hidden=false
-  }catch{info('Canvas streaming is unavailable here. Disconnect and try a current desktop browser.')}
+  }catch{info('Direct pairing is unavailable here. Disconnect and try a current desktop browser.')}
  }
  $('crewApply').onclick=async()=>{
   try{await pc.setRemoteDescription(remote('answer'));info('Waiting for a direct connection…')}
   catch{info('Check the reply code or disconnect and invite again.')}
  }
  let update=0
- return (now,mode,frame)=>{
-  if(channel?.readyState!=='open')return
-  if(last&&now-last>2800){close();return}
-  if(last&&now-last>700)onKeys([])
+ function tick(now,mode,frame){
+  if(channel?.readyState!=='open'||!role)return
+  if(last&&now-last>8000){close();return}
+  if(last&&now-last>700){
+   if(role==='work')send('partner',{controls:controls('{"keys":[]}')})
+   else onKeys([])
+  }
+  if(behind&&channel.bufferedAmount<65536){
+   behind=false;send('partner',{sync:true})
+  }
   if(now-update>250){
    update=now
-   channel.send(mode==='hud'?(frame.site?.p.foot?'On foot':frame.m.vehicle)+' · '+frame.score.progress+'% cleared':'Host · '+mode)
+   channel.send(role==='work'?mode:mode==='hud'?(frame.site?.p.foot?'On foot':frame.m.vehicle)+' · '+frame.score.progress+'% cleared':'Host · '+mode)
   }
  }
+ tick.broadcast=(frame,weather)=>{
+  if(!ready||!frame.site?.partner||channel?.readyState!=='open')return
+  // Never drop isolated edits. If the connection falls behind, replace
+  // the entire backlog with one fresh snapshot as soon as it drains.
+  if(!frame.score.won&&(behind||channel.bufferedAmount>524288)){behind=true;return}
+  const {site,m,fx,tick,full,score}=frame
+  publish(channel,{site,m,fx,tick,full,score,weather},frame.data)
+ }
+ return tick
 }
 export function joinCrew(){
  $('loading').hidden=true
@@ -121,7 +155,7 @@ export function joinCrew(){
  screen.id='driver'
  screen.innerHTML='<video autoplay muted playsinline></video><footer>WASD · Steer &nbsp; Shift · Speed &nbsp; <b id="linkState">Pairing…</b> <button id="leaveCrew">Leave</button></footer>'
  document.body.append(screen)
- let pc,channel,held=0
+ let pc,channel,held=0,operator=false,client
  function disconnect(){
   if(channel?.readyState==='open')channel.send('leave')
   channel?.close();pc?.close()
@@ -141,23 +175,42 @@ export function joinCrew(){
    pc.ontrack=e=>{screen.querySelector('video').srcObject=new MediaStream([e.track])}
    pc.ondatachannel=e=>{
     channel=e.channel
-    channel.onmessage=event=>{$('linkState').textContent=String(event.data).slice(0,80)}
-    channel.onclose=()=>{held=0;$('linkState').textContent='Disconnected'}
-    channel.onopen=()=>{box.close();$('linkState').textContent='Connected'}
+    operator=channel.label==='operators'&&$('crewRole').value==='work'
+    channel.binaryType='arraybuffer'
+    const state=$('linkState')
+    const read=receiver(async data=>{
+     if(!data.setup){client?.apply(data);return}
+     try{
+      const {remoteSite}=await import('./remote.mjs')
+      client=await remoteSite(data.setup,screen,channel)
+      if(channel.readyState==='open')channel.send('ready')
+     }catch(error){console.error(error);state.textContent='Site unavailable · Check both players use the same game version'}
+    })
+    channel.onmessage=event=>{
+     if(typeof event.data!=='string')read(event.data)
+     else if(operator)client?.mode(event.data)
+     else state.textContent=event.data.slice(0,80)
+    }
+    channel.onclose=()=>{held=0;client?.mode('disconnected');state.textContent='Disconnected'}
+    channel.onopen=()=>{
+     box.close();state.textContent=operator?'Loading your site…':'Connected'
+     channel.send(operator?'work':'drive')
+    }
     if(channel.readyState==='open')channel.onopen()
    }
    await pc.setRemoteDescription(offer)
    const answer=await describe(pc,'answer')
+   $('crewRole').disabled=true
    $('crewInput').hidden=$('crewApply').hidden=true
    code(answer,'Send this reply to the operator')
    info('Keep this screen open while the operator connects.')
   }catch{info('Check the invite code and try again.')}
  }
  function send(){
-  if(channel?.readyState==='open'&&channel.bufferedAmount<1024)channel.send(held.toString(32))
+  if(!operator&&channel?.readyState==='open'&&channel.bufferedAmount<1024)channel.send(held.toString(32))
  }
  for(const type of ['keydown','keyup'])window.addEventListener(type,e=>{
-  if(box.open||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return
+  if(operator||box.open||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return
   const i=drive.indexOf(e.key.toLowerCase())
   if(i<0)return
   e.preventDefault()
