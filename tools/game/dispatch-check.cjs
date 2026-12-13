@@ -1,0 +1,33 @@
+const {chromium}=require('playwright-core')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--enable-gpu','--ignore-gpu-blocklist','--use-gl=angle','--use-angle=gl','--disable-dev-shm-usage']})
+ try{
+  const page=await browser.newPage({viewport:{width:1366,height:768}})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  const url=process.argv[2]||'file://'+process.cwd()+'/play.html'
+  await page.goto(url+'?office=career&ticket=12&stats=1&scores=ABCDE:3000&beat=3000')
+  await page.waitForSelector('.times')
+  assert.match(await page.innerText('.times'),/ABCDE/)
+  await page.click('#accept')
+  await page.click('#begin')
+  await page.waitForFunction(()=>+game.dataset.tick>10)
+  await page.mouse.down()
+  await page.waitForFunction(()=>+game.dataset.released>=1)
+  await page.mouse.up()
+  await page.waitForTimeout(1000)
+  for(let i=0;i<2;i++)await page.evaluate(()=>game.dispatchEvent(new MouseEvent('mousemove',{movementX:101,bubbles:true})))
+  await page.mouse.down()
+  await page.waitForSelector('#complete',{timeout:16000})
+  await page.mouse.up()
+  const cash=await page.evaluate(()=>JSON.parse(localStorage['lowline-career-1']).cash)
+  assert.equal(cash,1200)
+  assert.match(await page.innerText('#after'),/Rank/)
+  await page.click('#again')
+  await page.waitForSelector('#accept')
+  assert.match(await page.innerText('#brief'),/Roller removal/i)
+  assert.deepEqual(errors,[])
+  console.log('Shared ticket, player-controlled door removal, preservation, best time and next order passed')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

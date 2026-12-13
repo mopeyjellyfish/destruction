@@ -1,5 +1,7 @@
 import {select} from './desk.mjs'
-select(new URLSearchParams(location.search),async options=>{
+const query=new URLSearchParams(location.search)
+if(query.get('crew')==='join')import('./crew.mjs').then(({joinCrew})=>joinCrew())
+else select(query,async options=>{
  const message=document.getElementById('message')
  message.textContent='Preparing '+((options.job||options.free)?.name||'Alder Lane')+'…'
  try{

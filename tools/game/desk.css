@@ -230,3 +230,16 @@ body{--office:url(TRAILER_IMAGE)}
 #board #workbench .profile button{background:#31483f;border-radius:1px;font:1.4em Title;color:#ffe3a7}
 #board #workbench #inventory button{padding:.72em 0}
 @media(max-aspect-ratio:1/1){#shop .officeTop{flex-wrap:wrap;gap:1em}#workbench{font-size:1.65vw}}
+#crewBox{background:#182224;color:var(--cream);padding:2rem;width:min(33rem,92vw);border:1px solid #a48d5b;border-top:5px solid var(--amber);max-height:93vh}
+#crewBox::backdrop{background:#070f10cb}
+#crewBox h2{font:2.2rem Title;margin:.3em 0}
+#crewInfo{color:var(--amber);overflow-wrap:anywhere}
+#crewBox label{display:block;margin:1em 0 .3em;font:14px Mono}
+#crewBox textarea{display:block;width:100%;resize:none;font:12px Mono;background:#0d1717;color:#bce6e0;padding:.5em;margin:.5em 0}
+#crewBox button,#driver button{font:16px Title;padding:.6em 1em}
+#crewBox .btns{margin:1.1em 0 0}
+#driver{position:fixed;inset:0;background:#09100f;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#driver video{width:100%;height:calc(100% - 58px);object-fit:contain}
+#driver footer{font:14px Mono;color:#efdeb8}
+#brief .times{display:grid;grid-template-columns:1fr 1fr;font:.81em Mono;letter-spacing:0;text-align:center;white-space:pre}
+.times .personal{color:#066658;font-weight:bold}

@@ -1,4 +1,4 @@
-import {order,takeOrder,validSeed,weeklyOrder,weeklyStage,share,maxSeed} from './orders.mjs'
+import {scores,order,takeOrder,validSeed,weeklyOrder,weeklyStage,share,maxSeed} from './orders.mjs'
 import {company,invest,fittings,titles,finishes} from './company.mjs'
 import {hire,hireCost} from './career.mjs'
 import {office} from './office.mjs'
@@ -251,6 +251,7 @@ export function select(params,launch){
   const j=ticket,slot=j.weekly?'weekly':'dispatch'
   const stage=weeklyStage(state,shiftDay()),active=state.runs[slot]&&state[slot+'Seed']===j.seed
   const target=rival(j),best=state.times?.[j.seed]
+  const table=j.weekly?null:scores(j.seed,best,j.seed===linkSeed?params.get('scores')||'':'')
   const label=j.weekly?'Weekly project   /   '+(stage===3?'Complete':(stage+1)+' of 3'):'Dispatch   /   № '+j.seed
   const kit=store.find(s=>s.id===j.gear||s.key===j.gear+1).name
   $('count').textContent=label
@@ -261,6 +262,18 @@ export function select(params,launch){
     <div class="terms">${j.selective?'Preservation +'+money(j.salvage):'Clear '+j.goal+'% below 0.90 m'}<br>Bonus +${money(Math.round(j.pay*.2))} within ${time(j.par)}</div>
     <div class="pencil">${j.brief}</div>
     <div class="fee">${money(j.pay)}</div></div>`
+  if(table?.entries.length){
+   const panel=$('brief').querySelector('.punches')
+   panel.classList.add('times')
+   panel.replaceChildren()
+   table.entries.forEach(([tag,ticks],i)=>{
+    const row=document.createElement('span')
+    row.textContent=(i+1)+'  '+(tag===table.tag?'YOU':tag)+'  '+time(ticks/60)+'.'+String(Math.floor(ticks%60*100/60)).padStart(2,'0')
+    if(tag===table.tag)row.className='personal'
+    panel.append(row)
+   })
+   panel.title='Times from shared links · Unverified'
+  }
   $('accept').disabled=false
   $('accept').textContent=active?'Continue order':j.weekly&&stage===3?'Replay finale':'Sign work order'
  }
@@ -485,6 +498,6 @@ export function select(params,launch){
    if(missing(state,jobs[index])&&!state.hire?.[jobs[index].id])show('equipment')
    else paint()
   }
-  const url=new URL(location);url.searchParams.delete('workshop');url.searchParams.delete('ticket');url.searchParams.delete('beat');url.searchParams.delete('office');url.searchParams.delete('order');history.replaceState(null,'',url)
+  const url=new URL(location);url.searchParams.delete('workshop');url.searchParams.delete('scores');url.searchParams.delete('ticket');url.searchParams.delete('beat');url.searchParams.delete('office');url.searchParams.delete('order');history.replaceState(null,'',url)
  }
 }

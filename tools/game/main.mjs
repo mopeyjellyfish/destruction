@@ -1,7 +1,8 @@
 import source from '../../assets/level.json' with {type:'json'}
+import {hostCrew} from './crew.mjs'
 import {company,handoff,titles} from './company.mjs'
 import {rank} from './career.mjs'
-import {ticketKit,markOrder,closeOrder,takeOrder,share} from './orders.mjs'
+import {scores,ticketKit,markOrder,closeOrder,takeOrder,share} from './orders.mjs'
 import {assemble} from './sites.mjs'
 import {takeShift,closeShift,shiftDay,shiftPay,cardPay,extraPay,accept,specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
 import {fov} from './scale.mjs'
@@ -89,7 +90,16 @@ const view={lookX:0,lookY:0,pan:0,tilt:0,track:false,orbit:-.90,elev:.327,dist:1
 const sample=walk&&['chimney','wall','beam','tree'].includes(params.get('start'))?params.get('start'):null
 const checkpoint=yard?'lowline-yard':job?jobSave(slot):practice&&practice.id!=='bungalow'?'lowline-practice-'+practice.id:sample?'lowline-sample-'+sample:walk?'lowline-walk-1':'lowline-alder-1'
 let scene,frame,mode='loading',free=false,hasLock=false,fromHome=false,resetting=false,tip='',until=0,save
-const pressed=new Set()
+const pressed=new Set(),driver=new Set()
+const crewTick=hostCrew(canvas,keys=>{
+ for(const key of driver)if(!keys.includes(key)){
+  driver.delete(key)
+  if(!pressed.has(key))send('up',{key})
+ }
+ if(mode==='hud'&&!frame.score.won)for(const key of keys)if(!driver.has(key)){
+  driver.add(key);send('down',{key})
+ }
+})
 function message(txt){tip=txt;until=performance.now()+3400}
 try{save=JSON.parse(localStorage.getItem(checkpoint))}catch{}
 if(yard||job&&save?.run!==run)save=null
@@ -199,7 +209,7 @@ function capture(){
 function play(reset=false,state=null){
  clearTimeout(stopSound)
  if(reset){lastTier=0;lastCue=0;chainBar.hidden=true}
- pressed.clear()
+ pressed.clear();driver.clear()
  if(reset){
   view.clean=false;$('hud').style.visibility=''
   if(state){vehicle=state.m.vehicle||fleet[0];info=describe(vehicle,false)}
@@ -299,10 +309,11 @@ document.addEventListener('pointerlockerror',()=>free=true)
 window.addEventListener('blur',()=>{if(mode==='hud')pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='hud')pause()})
 function hold(key){pressed.add(key);send('down',{key})}
-function release(key){if(pressed.delete(key))send('up',{key})}
+function release(key){if(pressed.delete(key)&&!driver.has(key))send('up',{key})}
 window.addEventListener('keydown',e=>{
  const key=e.key.toLowerCase()
  if(mode==='cinema'){if(key==='escape'||key===' ')endReel();return}
+ if($('crewBox').open)return
  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
  if(walk&&/^[1-6]$/.test(key)&&frame?.site?.p.foot&&['start','hud'].includes(mode)){
   if(contract&&!contract.tools.includes(+key-1))message(names[+key-1]+(daily?' · Unavailable this shift':' · Available in the equipment shop'))
@@ -324,7 +335,7 @@ window.addEventListener('keydown',e=>{
   const foot=frame.site.p.foot
   if(foot&&yard&&insideShop(frame.site.p))return desk('workshop')
   if(foot&&!frame.site.p.near){message('Move closer to a machine to climb in');return}
-  pressed.clear();send('interact',{foot});return
+  pressed.clear();driver.clear();send('interact',{foot});return
  }
  if(key==='t'&&walk&&!frame.site.p.foot){
   const track=!view.track
@@ -500,6 +511,7 @@ function render(t){
  if(still){requestAnimationFrame(render);return}
  lastDraw=t
  const now=performance.now()
+ crewTick(now,mode,frame)
  const running=mode==='hud'&&!frame.score.won
  if(running&&now-lastPacket>stepMs*1.6&&now-lastPulse>stepMs){
   lastPulse=now;send('pulse')
@@ -628,8 +640,12 @@ worker.onmessage=({data})=>{
    $('again').onclick=()=>desk(current.nextTicket)
    $('retry').hidden=false
    if(!job.weekly){
+    const best=current.times[ticket]
+    const table=scores(ticket,best)
+    const place=table.entries.findIndex(([tag])=>tag===table.tag)
+    if(table.entries.length>1)$('after').textContent=(place<0?'Outside top eight':'Rank '+(place+1)+' / '+table.entries.length)+' · Shared scorecard'
     $('copyScore').hidden=false
-    $('copyScore').onclick=()=>share(job,frame.tick,msg=>$('after').textContent=msg)
+    $('copyScore').onclick=()=>share(job,best,msg=>$('after').textContent=msg)
    }
   }else if(job){
    const current=load(),prevPeak=current.records[job.id]?.peak,bill=settle(current,job,run,frame.tick,frame.score,frame.site?.p.used)

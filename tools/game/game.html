@@ -146,7 +146,7 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 </style></head>
 <body><canvas id="game"></canvas><div class="wash"></div>
 <section id="start" class="screen" hidden>
-<header><div class="brand"><i class="logo"></i>Lowline</div><div class="row"><button class="icon" id="backDesk">Job board</button><button class="icon sound"></button><button class="icon full">Full screen ⛶</button></div></header>
+<header><div class="brand"><i class="logo"></i>Lowline</div><div class="row"><button class="icon crewHost">Co-op</button><button class="icon" id="backDesk">Job board</button><button class="icon sound"></button><button class="icon full">Full screen ⛶</button></div></header>
 <div class="foot"><div><div class="tag">Contract 01 &nbsp; / &nbsp; Residential demolition</div>
 <h1>Alder Lane</h1>
 <p>Bring the house below the <b class="bright">0.90 m</b> line.<br>Let the rubble settle for three seconds.</p>
@@ -174,7 +174,7 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 <div class="small faded" style="margin-bottom:14px">H · Hide HUD and hands &nbsp; / &nbsp; G · Frame rate and physics timing</div><div class="options"><label>Sensitivity <input type="range" id="gain" min="20" max="190" value="84"></label><label><input type="checkbox" id="invert"> Invert Y</label>
 <select id="quality" aria-label="Graphics quality"><option value="auto">Auto · 60 FPS</option><option value="performance">Performance</option><option value="balanced">Balanced</option><option value="high">High</option></select>
 <button class="icon sound"></button><button class="icon full">⛶</button></div>
-<div class="btns"><button class="primary" id="resume">Back</button><button id="restart">Restart job</button><button id="handoff" hidden>Hire cleanup</button><button id="pauseDesk">Job board</button></div>
+<div class="btns"><button class="primary" id="resume">Back</button><button id="restart">Restart job</button><button class="crewHost">Co-op</button><button id="handoff" hidden>Hire cleanup</button><button id="pauseDesk">Job board</button></div>
 </div></section>
 <section id="complete" class="screen" hidden><div class="sheet"><div class="tag">Contract 01 &nbsp; / &nbsp; Complete</div><h2>Site cleared</h2><p id="result"></p><div id="highlights"></div><div id="earned" hidden></div><div id="receipt" hidden></div><p id="after"></p><div class="btns"><button class="primary" id="again">Play again</button><button id="retry" hidden>Replay</button><button id="copyScore" hidden>Copy challenge</button><button id="reel" hidden>Watch collapse</button><button id="photo">Inspect site</button><button id="home">Change machine</button></div></div></section>
 <button id="endReel" hidden style="position:fixed;bottom:5%;right:5%;z-index:10">Esc · Back to results</button>

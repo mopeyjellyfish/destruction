@@ -107,11 +107,42 @@ export function challengeLink(job,ticks){
  const url=new URL(location.pathname,location.href)
  url.searchParams.set('office','career')
  url.searchParams.set('ticket',job.seed)
- if(ticks)url.searchParams.set('beat',ticks)
+ if(ticks){
+  url.searchParams.set('beat',ticks)
+  const table=scores(job.seed,ticks)
+  if(table.encoded)url.searchParams.set('scores',table.encoded)
+ }
  return url.href
 }
 export async function share(job,ticks,notify){
  const link=challengeLink(job,ticks)
  try{await navigator.clipboard.writeText(link);notify('Challenge link copied')}
  catch{prompt('Copy challenge link',link)}
+}
+
+// An unsigned scorecard travels with the challenge URL. It is for friends,
+// not a verified global ranking. Only anonymous crew tags and ticks travel.
+export function ranking(text){
+ const table=new Map()
+ for(const row of String(text||'').slice(0,500).split(',')){
+  if(!/^[A-Z0-9]{5}:[1-9]\d{1,7}$/.test(row))continue
+  const [tag,ticks]=row.split(':')
+  table.set(tag,Math.min(table.get(tag)??Infinity,Number(ticks)))
+ }
+ return [...table].sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0])).slice(0,8)
+}
+export function scores(seed,ticks,incoming=''){
+ try{
+  let tag=localStorage.getItem('lowline-tag')
+  if(!/^[A-Z0-9]{5}$/.test(tag||'')){
+   tag=Math.floor(Math.random()*36**5).toString(36).padStart(5,'0').toUpperCase()
+   localStorage.setItem('lowline-tag',tag)
+  }
+  const key='lowline-table-'+seed
+  const previous=localStorage.getItem(key)||''
+  const entries=ranking([previous,incoming.slice(0,180),tag+':'+ticks].join(','))
+  const encoded=entries.map(e=>e.join(':')).join(',')
+  if(encoded&&encoded!==previous)localStorage.setItem(key,encoded)
+  return {tag,entries,encoded}
+ }catch{return {entries:[],encoded:''}}
 }
