@@ -109,8 +109,11 @@ export function handTools(holder,wrist,assets){
    if(!recip)chain(m.travel)
    arms[1].hand.position.set(-.154,-.046,0)
    arms[1].hand.rotation.set(0,0,-.22)
-   arms[0].hand.position.set(recip?.247:.108,recip?.034:.086+.088*grip,recip?0:-.139+.011*grip)
-   arms[0].hand.rotation.set(recip?-.09*grip:-.45*grip,0,recip?Math.PI/2:-.174)
+   // The leading palm slides into the load on the rubber boot and
+   // turns around the wrap handle as the chain rolls onto its side.
+   const wrap=curve(grip,0,1)
+   arms[0].hand.position.set(recip?.247+.022*f:.108-.014*f,recip?.034:.086+.112*Math.sin(wrap*Math.PI*.5),recip?0:-.139+.041*(1-Math.cos(wrap*Math.PI*.5)))
+   arms[0].hand.rotation.set(recip?-.09*grip:-.96*wrap,0,recip?Math.PI/2:-.174)
    for(const arm of arms)sleeve(arm,wrist,f)
    return
   }
@@ -126,9 +129,9 @@ export function handTools(holder,wrist,assets){
   const forwardTravel=clamp((depth-.655)/Math.sin(strokeAngle),.04,.99)
   // A moving grip and rotating haft trace an arc. A miss carries the head
   // past center, while a hard surface sends it back along the same arc.
-  const restX=.343+sway+Math.sin(t*.00153)*.003
-  const restY=.046+bob+Math.sin(t*.0021)*.005
-  const restZ=-.845+Math.cos(p.pace)*p.move*.003
+  const restX=.343+sway
+  const restY=.046+bob
+  const restZ=-.845+bob*.4
   const spring=m.age<0?0:p.kick*Math.sin(m.age*1.29)*Math.exp(-m.age*.31)
   const scoop=Math.sin(recovery*Math.PI)
   // The hands peel away on a curved return rather than retracing the blow.

@@ -118,7 +118,7 @@ export class Site{
  choose(id){
   if(!this.tools.includes(id))return
   this.stroke=null;this.pass=null;this.notch.held=false;this.notch.locked=false
-  Object.assign(this.p,{tool:id,cast:0,secondary:false,swapDown:false,undoDown:false,focusMark:0,target:null,unsuitable:false,guide:null,swing:0,kick:0,running:false,motor:motor(),connected:false,held:false,queued:false,burst:0})
+  Object.assign(this.p,{tool:id,draw:0,cast:0,secondary:false,swapDown:false,undoDown:false,focusMark:0,target:null,unsuitable:false,guide:null,swing:0,kick:0,running:false,motor:motor(),connected:false,held:false,queued:false,burst:0})
  }
  advance(){
   this.powers.advance()
@@ -561,6 +561,7 @@ export class Site{
   if(p.y<=floor)p.vy=0
   this.nearest()
   if(wheel&&j.tick>=(p.scroll||0)){this.choose(this.tools[(this.tools.length+this.tools.indexOf(p.tool)+Math.sign(wheel))%this.tools.length]);p.scroll=j.tick+12;saw=p.tool===1||p.tool===2}
+  p.draw=Math.min(1,p.draw+(down?.26:.074))
   carry(p,dx*.00275,dy*.00275,p.vx*sin+p.vz*cos,p.vy)
   let hit=this.pass?null:this.aim()
   if(p.tool>=4){

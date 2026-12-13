@@ -64,6 +64,9 @@ export function closeMaterial(grain,wear){
    if(kind==1.){
     diffuseColor.rgb*=.96+pores*.13+mottle*.1;
     float chip=clamp(worn+.39*scratch,0.,1.);
+    float scuff=grit(uv*vec2(142.,963.)+mottle*3.);
+    relief=.00007*(pores+scuff)-.00019*chip;
+    diffuseColor.rgb*=.91+.15*scuff;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.205,.17),chip);
     rough=.42+.18*mottle;metal=.15+.49*chip;
    }else if(kind==2.){
@@ -84,7 +87,11 @@ export function closeMaterial(grain,wear){
     float crease=grit(uv*vec2(104.,395.)+.82*mottle);
     diffuseColor.rgb*=.84+.32*crease+.38*mottle+.48*pores;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.49,.297,.132),.25*worn);
-    relief=.00021*pores+.00017*crease;rough=.77+.19*pores;
+    float grain=grit(uv*vec2(433.,166.)+2.*crease);
+    float fold=1.-smoothstep(.0,.145,abs(grain-.5));
+    diffuseColor.rgb*=1.04-.17*fold;
+    relief=.00021*pores+.00017*crease-.00018*fold;
+    rough=.77+.19*pores-.19*worn;
    }else{
     diffuseColor.rgb*=.95+.49*pores+.13*mottle;
     diffuseColor.rgb+=.018*worn;rough=.76;

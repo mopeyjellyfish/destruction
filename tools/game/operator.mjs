@@ -1,3 +1,4 @@
+import {preferences} from './preferences.mjs'
 import {finish,tailoring,soften,closeMaterial,markings} from './workwear.mjs'
 import * as T from 'three'
 import {v,clamp} from './machine.mjs'
@@ -8,7 +9,7 @@ const up=v(0,1,0)
 import {person,seats} from './scale.mjs'
 export function equipment(scene,camera,renderer,files,bake,maps,grain){
  const [model,dozer,crane,kit,arcadeKit]=files
- const assets={}
+ const assets={},moving=preferences().motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
  kit.updateMatrixWorld(true)
  const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.23})
  paint.onBeforeCompile=shader=>{
@@ -155,10 +156,19 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain){
   holder.position.copy(camera.position)
   // Let the carry pose lag behind turns, then converge on the reticle.
   const lag=p.tool?1-m.feed:1-T.MathUtils.smoothstep(p.swing,1,9)
-  holder.rotation.set(p.pitch+m.pitch*lag,p.yaw+m.yaw*lag-Math.PI/2,0,'YXZ')
-  const swing=p.swing===0?1:0
-  const stride=p.move*.0035
-  const sway=(Math.sin(p.pace)*stride-.12*m.lean)*swing,bob=(Math.sin(2*p.pace)*stride-m.heave)*swing
+  // The off-hand carries part of the weight. Relax into a lower stance
+  // at a run, then plant both wrists as the blade meets the work.
+  const rest=moving?lag:0,pace=p.pace,walk=Math.min(1,p.move/1.55)
+  const run=T.MathUtils.smoothstep(p.move,1.55,4.45)
+  const draw=1-T.MathUtils.smoothstep(p.draw??1,0,1)
+  const breath=Math.sin(t*.00184)*(1-walk)
+  const lean=rest*(m.lean*.43+Math.sin(pace-.56)*walk*.021)
+  holder.position.y-=rest*(.09*run+.32*draw)
+  holder.rotation.set(p.pitch+rest*(m.pitch+.004*breath-.072*run-.32*draw),
+   p.yaw+rest*(m.yaw-.14*draw)-Math.PI/2,lean-rest*(.14*run+.24*draw),'YXZ')
+  const stride=walk*(.009+.009*run)
+  const sway=(Math.sin(pace-.47)*stride-.12*m.lean+.0018*breath)*rest
+  const bob=(Math.sin(2*pace-.8)*stride*.63-m.heave+.0038*breath)*rest
   powers.hand.visible=p.tool>=4
   if(p.tool>=4)powers.update(p)
   cutting=p.tool>0&&p.tool<4
@@ -180,9 +190,9 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain){
   },
   first(m,p,view,t,alpha,target,dt){
    if(p.foot){
-    camera.position.set(p.x,p.y+person.eyes+.004*p.move*Math.sin(2*p.pace),p.z)
+    camera.position.set(p.x,p.y+person.eyes+(moving?.003*p.move*Math.sin(2*p.pace):0),p.z)
     camera.rotation.set(p.pitch,p.yaw-Math.PI/2,0,'YXZ')
-    if(!p.tool&&p.motor.age>0&&p.motor.age<13){
+    if(moving&&!p.tool&&p.motor.age>0&&p.motor.age<13){
      const age=p.motor.age
      camera.rotation.x+=p.kick*.026*Math.sin(age*.57)*Math.exp(-age*.25)
     }
