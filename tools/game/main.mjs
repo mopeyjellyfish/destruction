@@ -1,4 +1,6 @@
 import source from '../../assets/level.json' with {type:'json'}
+import {company,handoff,titles} from './company.mjs'
+import {rank} from './career.mjs'
 import {ticketKit,markOrder,closeOrder,takeOrder,share} from './orders.mjs'
 import {assemble} from './sites.mjs'
 import {takeShift,closeShift,shiftDay,shiftPay,cardPay,extraPay,accept,specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
@@ -12,10 +14,16 @@ import {clamp,fleet} from './machine.mjs'
 import {preferences,remember} from './preferences.mjs'
 import {Sound} from './audio.mjs'
 const params=new URLSearchParams(location.search)
-export function launch({free:practice,job,state,run,gpu,daily,beat}){
-const task=job||practice,ticket=job?.seed,index=ticket?jobs.findIndex(j=>j.id===job.site):jobs.indexOf(task)
+export function launch({free:practice,job,state,run,gpu,daily,beat,yard}){
+const task=yard?{name:'Company yard',address:'Workshop & practice lot',id:'yard'}:job||practice,ticket=job?.seed,index=ticket?jobs.findIndex(j=>j.id===job.site):jobs.indexOf(task)
 const slot=ticket?(job.weekly?'weekly':'dispatch'):daily?'daily':job?.id
-const contract=ticket?ticketKit(job):daily?daily.contract:job?loadout(state,job):null
+const firm=company(state?.company)
+const contract=yard?{...loadout(state,{}),yard:true,company:firm,photos:campaign.filter(j=>state.records[j.id]).map(j=>j.id),title:titles[rank(state)],goal:101,p:{x:4.8,y:0,z:-1.8,yaw:0,pitch:0}}:ticket?ticketKit(job):daily?daily.contract:job?loadout(state,job):null
+if(contract&&!ticket&&!daily){
+ const standard=!yard&&!job.glazing&&!job.decks
+ Object.assign(contract,{paint:firm.paint,head:firm.head,assets:firm.assets,crewEligible:standard,
+  recycle:standard&&contract.vehicles.length>0,plant:firm.assets.includes('plant')})
+}
 function shiftGoal(score){
  const met=job.glazing?score.preserved:score.chain.best>=daily.target
  if(job.glazing)return met?'All posts standing':'Post lost · Retry for bonus'
@@ -62,11 +70,13 @@ function text(id,s){
  if(el.textContent!==s)el.textContent=s
 }
 const worker=new Worker(URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})))
-const level=assemble(source,job?.site||task?.id,job?.layout)
+const level=assemble(source,yard?'shed':job?.site||task?.id,job?.layout)
+if(yard)for(const n of level.nodes)if(!n.tree)n.p[2]+=4.15
 if(ticket)markOrder(level,job)
 level.contract=contract
 level.highRise=(job?.site||task?.id)==='tower'
-if(task)level.preview=[
+if(yard)level.preview=[1.5,3.45,-6,1.87]
+else if(task)level.preview=[
  [4.4,3.05,-3.75,1.46],[1.25,3.5,-5.8,1.59],[-2.2,4.85,-14,1.91],
  [-3.4,5.54,-14.3,3.25],[-3.8,6,-12.6,4.66],[-18.5,13.68,-19.95,12.45],
  [4,3.9,-4.5,1.2],[4.4,3.05,-3.75,1.46],[3,3.5,1,2.4],
@@ -77,14 +87,14 @@ worker.onerror=fail
 const fmt=t=>[Math.floor(t/3600),Math.floor(t/60)%60].map(n=>('0'+n).slice(-2)).join(':')
 const view={lookX:0,lookY:0,pan:0,tilt:0,track:false,orbit:-.90,elev:.327,dist:13.22,menu:true,mode:0,survey:false}
 const sample=walk&&['chimney','wall','beam','tree'].includes(params.get('start'))?params.get('start'):null
-const checkpoint=job?jobSave(slot):practice&&practice.id!=='bungalow'?'lowline-practice-'+practice.id:sample?'lowline-sample-'+sample:walk?'lowline-walk-1':'lowline-alder-1'
+const checkpoint=yard?'lowline-yard':job?jobSave(slot):practice&&practice.id!=='bungalow'?'lowline-practice-'+practice.id:sample?'lowline-sample-'+sample:walk?'lowline-walk-1':'lowline-alder-1'
 let scene,frame,mode='loading',free=false,hasLock=false,fromHome=false,resetting=false,tip='',until=0,save
 const pressed=new Set()
 function message(txt){tip=txt;until=performance.now()+3400}
 try{save=JSON.parse(localStorage.getItem(checkpoint))}catch{}
-if(job&&save?.run!==run)save=null
+if(yard||job&&save?.run!==run)save=null
 const title=task?.name||'Alder Lane'
-const desk=order=>{const url=new URL(location);if(ticket){if(job.weekly)order='weekly';else url.searchParams.set('ticket',typeof order==='number'?order:ticket)}if(daily)order=slot;if(typeof order==='string')url.searchParams.set('order',order);for(const key of ['free','start','vehicle','classic','sandbox'])url.searchParams.delete(key);url.searchParams.set('office',practice?'free':'career');location.replace(url.href)}
+const desk=order=>{const url=new URL(location);url.searchParams.delete('yard');if(yard&&order==='workshop')url.searchParams.set('workshop','1');if(ticket){if(job.weekly)order='weekly';else url.searchParams.set('ticket',typeof order==='number'?order:ticket)}if(daily)order=slot;if(typeof order==='string')url.searchParams.set('order',order);for(const key of ['free','start','vehicle','classic','sandbox'])url.searchParams.delete(key);url.searchParams.set('office',practice?'free':'career');location.replace(url.href)}
 if(task){
  document.title='LOWLINE · '+title
  $('message').textContent='Preparing '+title+'…'
@@ -121,6 +131,14 @@ if(walk){
  }
 }
 if(task)$('home').textContent='Job board'
+if(yard){
+ document.querySelector('#start .tag').textContent=firm.name+'  /  '+contract.title
+ document.querySelector('#start p').textContent='Walk inside the workshop and press E to manage the company. Test your tools at the practice shed or drive your fleet.'
+ document.querySelector('#mission strong').textContent=firm.name
+ $('begin').textContent='Walk the yard'
+ $('pauseDesk').textContent='Workshop'
+ $('pauseDesk').onclick=()=>desk('workshop')
+}
 if(ticket){
  const label=(job.weekly?'Weekly project':'Dispatch')+'  /  № '+ticket
  document.querySelector('#start .tag').textContent=label
@@ -212,6 +230,16 @@ function pause(){
   $('challenge').hidden=false
   $('challenge').textContent='Specialist stamp · '+label+' · '+(valid?'Available':'Try again next run')
  }
+ $('handoff').hidden=true
+ if(!fromHome&&contract?.crewEligible){
+  const terms=handoff(job.goal,firm.assets)
+  if(frame.score.progress>=terms.min&&frame.score.progress<job.goal){
+   $('handoff').hidden=false
+   $('handoff').textContent='Hire cleanup · −'+money(Math.ceil(job.pay*terms.rate))
+   $('handoff').onclick=()=>send('crew')
+   $('challenge').textContent='Finish now for the reduced fee. No time or specialist stamp.'
+  }
+ }
  $('resume').textContent=fromHome?'Back':'Resume'
  $('restart').hidden=fromHome;$('restart').textContent='Restart job'
  $('pauseDesk').disabled=!fromHome
@@ -283,6 +311,7 @@ window.addEventListener('keydown',e=>{
  if(key==='g'){stats=!stats;$('perf').hidden=!stats;statTime=0;return}
  if(walk&&((frame.site.p.foot&&key==='e')||(!frame.site.p.foot&&key==='r'))){
   const foot=frame.site.p.foot
+  if(foot&&yard&&insideShop(frame.site.p))return desk('workshop')
   if(foot&&!frame.site.p.near){message('Move closer to a machine to climb in');return}
   pressed.clear();send('interact',{foot});return
  }
@@ -366,6 +395,7 @@ function collapse({count,until},tick){
  }
  lastTier=tier
 }
+function insideShop(p){return p.x>8.5&&p.x<15&&p.z> -4.75&&p.z<1.2}
 function status(){
  const {m,score:s,tick}=frame
  collapse(s.chain,tick)
@@ -379,7 +409,7 @@ function status(){
   const remaining=job.par*60-tick
   text('bonus',remaining>=0?'+'+money(Math.round(job.pay*.2))+' by '+fmt(job.par*60):'Base fee '+money(job.pay))
  }
- text('freed',s.count+' released')
+ text('freed',contract?.recycle?s.kg+' kg recovered':s.count+' released')
  text('percent',s.progress+'%')
  if($('progress').style.width!==s.progress+'%')$('progress').style.width=s.progress+'%'
  text('left',job?.selective?s.left+' left · '+(s.preserved?'+'+money(job.salvage):'bonus lost'):job?.decks?s.left+' slabs left':job?.glazing?s.left+' left'+(daily?'':'  ·  '+(s.preserved?'+'+money(job.salvage):'no salvage')):job?(s.stable?'Holding…':'+0.90 m'):s.left?s.left+' above':'Below line')
@@ -421,6 +451,13 @@ function status(){
  if(!s.left)hint=s.held?'Release your grip':'Waiting for debris to settle'
  if(job?.selective&&s.left)hint=view.survey?'Highlighted parts must come off · F to return':s.lost?'Preservation lost · Base fee still available':job.brief
  if(job&&!job.selective&&!job.decks&&!job.glazing&&s.progress<job.goal&&s.count&&s.posts===0&&!p?.foot&&!s.held&&!view.survey&&s.progress<85&&tick>840)hint='Frame down · Push the debris below the line'
+ if(yard){
+  text('percent',money(state.cash));text('freed','Practice')
+  text('left',contract.title);document.querySelector('#mission .bright').textContent='HQ';$('progress').style.width='0%'
+  if(p?.foot&&!p.near)hint=insideShop(p)?'E · Manage workshop':'Workshop ahead · Practice shed to the right · P for office'
+ }
+ if(contract?.recycle&&!view.survey&&!p?.foot&&!s.held&&tick<1650)hint='Move loose material onto the green pad for a recycling bonus'
+ if(contract?.crewEligible&&s.progress>=handoff(job.goal,firm.assets).min&&s.progress<job.goal&&!view.survey)hint='P · Hire cleanup to finish now for a reduced fee'
  const settling=s.stable>0&&!s.won
  $('feedback').classList.toggle('settling',settling)
  if(settling){
@@ -510,6 +547,7 @@ function punchCard(){
 worker.onmessage=({data})=>{
  if(data.type==='save'){
   if(!data.auto)$('pauseDesk').disabled=false
+  if(yard){$('saved').textContent='Practice yard · Company purchases saved';return}
   if(job){
    if(load().runs[slot]!==run)return
    data.state.run=run
@@ -555,7 +593,7 @@ worker.onmessage=({data})=>{
   if(daily){
    if(!punchCard())return
   }else if(ticket){
-   const current=load(),bill=closeOrder(current,job,run,frame.tick,frame.score,shiftDay())
+   const current=load(),bill=closeOrder(current,job,run,frame.tick,frame.score,shiftDay(),frame.site?.p.used)
    if(!bill||!write(current)){$('result').textContent='Could not close this ticket. Check your career in the office.';return}
    const pb=!bill.previous||bill.previous>frame.tick
    $('result').textContent=job.name+' · '+(pb?'Personal best':'Best '+fmt(bill.previous))+(beat?(frame.tick<beat?' · Challenge beaten':' · Rival '+fmt(beat)):'')
@@ -576,14 +614,14 @@ worker.onmessage=({data})=>{
    if(!bill){$('result').textContent='This contract was already closed.';return}
    const paid=write(current)
    const next=job.side?campaign.find(j=>!current.records[j.id]):campaign[index+1]
-   const best=bill.previous==null?'':frame.tick<bill.previous?' New best, '+((bill.previous-frame.tick)/60).toFixed(2)+'s faster.':' Best '+fmt(bill.previous)+'.'
+   const best=bill.fee?' Cleanup crew hired.':bill.previous==null?'':frame.tick<bill.previous?' New best, '+((bill.previous-frame.tick)/60).toFixed(2)+'s faster.':' Best '+fmt(bill.previous)+'.'
    $('result').textContent=job.name+' · '+frame.score.progress+'% cleared.'+best
    if(prevPeak&&peak>prevPeak)$('highlights').children[1].classList.add('record')
    const fresh=['Cleared','On time',specialty[job.id][0]].filter((_,i)=>bill.earned[i])
    $('earned').hidden=!fresh.length
    $('earned').innerHTML=fresh.map(label=>'<span>✓ '+label+'</span>').join('')
    $('receipt').hidden=false
-   $('receipt').innerHTML='<div>Contract fee <b>'+money(job.pay)+'</b></div><div>Time bonus <b>'+money(bill.bonus)+'</b></div>'+(bill.rental?'<div>Hire <b>−'+money(bill.rental)+'</b></div>':'')+(job.salvage?'<div>Post salvage <b>'+money(bill.salvage)+'</b></div>':'')+'<div class="bright">Balance <b>'+money(current.cash)+'</b></div>'
+   $('receipt').innerHTML='<div>Contract fee <b>'+money(job.pay)+'</b></div><div>Time bonus <b>'+money(bill.bonus)+'</b></div>'+(bill.fee?'<div>Cleanup <b>−'+money(bill.fee)+'</b></div>':'')+(bill.scrap?'<div>Recovered <b>+'+money(bill.scrap)+'</b></div>':'')+(bill.rental?'<div>Hire <b>−'+money(bill.rental)+'</b></div>':'')+(job.salvage?'<div>Post salvage <b>'+money(bill.salvage)+'</b></div>':'')+'<div class="bright">Balance <b>'+money(current.cash)+'</b></div>'
    if(!paid){
     $('after').textContent='Unable to save payment. Free some browser storage and resume the job.'
     return

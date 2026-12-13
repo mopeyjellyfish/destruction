@@ -186,7 +186,8 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  r.shadowMap.autoUpdate=false;r.shadowMap.type=T.BasicShadowMap
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.18
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.055,210)
- const [[lot,model,kit,room,dozer,crane,operator,neighbors,arcade],maps]=await Promise.all([Promise.all(files.map(load)),landscape(scene,scenery)])
+ const [[lot,model,kit,room,dozer,crane,operator,neighbors,arcade],maps,depot]=await Promise.all([
+  Promise.all(files.map(load)),landscape(scene,scenery),level.contract?.yard||level.contract?.head?load(DEPOT):null])
  const survey={value:0},grain=noiseMap(),mat=surface(survey,grain,maps)
  const drawScene=lighting(r,camera)
  scene.fog=new T.FogExp2(0xeadcca,.0105)
@@ -203,7 +204,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  lotMesh.receiveShadow=lotMesh.castShadow=true;lotMesh.renderOrder=2;scene.add(lotMesh)
  const models=catalog(kit,room)
  const grass=lawnDetail(scene,rng)
- const equip=equipment(scene,camera,r,[model,dozer,crane,operator,arcade],bake,maps,grain)
+ const equip=equipment(scene,camera,r,[model,dozer,crane,operator,arcade],bake,maps,grain,depot,level.contract)
  const rows=Math.ceil((level.nodes.length+extraPieces)/256)
  const marks=new Float32Array(256*rows*4)
  const soot=new T.DataTexture(marks,256,rows,T.RGBAFormat,T.FloatType)

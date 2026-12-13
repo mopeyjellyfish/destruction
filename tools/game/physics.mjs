@@ -1,3 +1,4 @@
+import {pad,handoff} from './company.mjs'
 import {makeTip,tickTip,impactWorkOn,freeCrown} from './fall.mjs'
 import {Masonry} from './masonry.mjs'
 import {Contacts,shape,pose,contact} from './contacts.mjs'
@@ -77,7 +78,7 @@ export class Job {
    return u
   })
   this.above=this.total
-  this.lost=0
+  this.lost=0;this.reclaimed=0
   for(const u of this.units)for(const i of u.links)this.units[i].children.push(u)
   this.bearings=(level.bearings||[]).map(group=>group.map(i=>this.units[i]))
   this.masonry=new Masonry(this)
@@ -90,7 +91,9 @@ export class Job {
  mount(vehicle,state){
   if(this.lift){const u=this.lift.u;u.col?.setCollisionGroups(u.mask);this.lift=null}
   for(const t of this.tools||[])if(t.body)this.world.removeRigidBody(t.body)
-  this.m=state||spawn(vehicle);this.rig=attachments(this.m)
+  this.m=state||spawn(vehicle)
+  this.m.head=this.contract?.head||''
+  this.rig=attachments(this.m)
   this.tools=this.rig.bodies.map(({name,p,q,w,h,d},i)=>{
    const box=shape([w*.525,h*.525,d*.525])
    if(this.fast)return {i,box}
@@ -421,7 +424,7 @@ export class Job {
   }
   m.load=clamp(Math.max((force+rubble)/limit,m.load*.91),0,1)
   if(!this.lift&&closing){
-   const both=[...grasp].filter(([u,mask])=>mask===3&&!u.flat&&u.mass<93)
+   const both=[...grasp].filter(([u,mask])=>mask===3&&!u.flat&&u.mass<(m.head==='grab'?220:93))
    both.sort(([a],[b])=>range(a.p,rig.grip)-range(b.p,rig.grip))
    if(both.length){
     const u=both[0][0]
@@ -438,7 +441,7 @@ export class Job {
     if(u.live){
      // Compliant, force-limited grip. The part can rotate, lag and slip out.
      u.col?.setCollisionGroups(0x00020003)
-     const impulse=error.multiplyScalar(19).add(v(0,.25,0)).sub(u.body.linvel()).multiplyScalar(.66*u.mass).clampLength(0,85)
+     const impulse=error.multiplyScalar(19).add(v(0,.25,0)).sub(u.body.linvel()).multiplyScalar(.66*u.mass).clampLength(0,m.head==='grab'?180:85)
      if(this.fast){
       this.fast.wake(u)
       u.motion.velocity.addScaledVector(impulse,1/u.mass)
@@ -515,6 +518,14 @@ export class Job {
  }
  updatePose(u){
    this.changed.add(u)
+   // A piece only pays while it rests on the marked recovery pad.
+   // Update its contribution incrementally, including on checkpoint load.
+   if(this.contract?.recycle&&u.live&&!u.tree){
+    const inert=u.kind==='brick'||u.model==='slabTile'||u.model==='pier'
+    const inside=Math.abs(u.p.x-pad.x)<pad.w*.5&&Math.abs(u.p.z-pad.z)<pad.d*.5
+    const kg=inside&&u.p.y<2.2&&this.lift?.u!==u&&(!inert||this.contract.plant)&&mag(u.body.linvel())<.55?u.mass:0
+    this.reclaimed+=kg-(u.kg||0);u.kg=kg
+   }
    const height=u.p.y+radius(u.s,u.q)
    if(u.score&&!this.contract?.selective){
     this.left+=Number(height>line)-Number(u.height>line)
@@ -524,6 +535,12 @@ export class Job {
     this.above+=u.above
     if(this.top&&height>this.top.height)this.top=u
    }else u.height=height
+ }
+ handoff(){
+  const c=this.contract
+  if(!c?.crewEligible||this.won||this.score.progress<handoff(c.goal,c.assets).min)return false
+  this.won=this.score.won=this.score.handoff=true
+  return true
  }
  grade(){
   // Sleeping and attached bodies retain their last contribution. Only search
@@ -550,7 +567,7 @@ export class Job {
    for(const u of this.bearings[0])if(!u.live)posts++
   }
   const preserved=this.contract?.selective?!this.lost:this.contract?.glazing&&this.bearings.every(group=>group.every(u=>!u.live))
-  this.score={lost:this.lost,chain:this.chain,left,posts,preserved,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,held:this.lift?.u.kind,count:this.live.length}
+  this.score={kg:Math.max(0,Math.floor(this.reclaimed)),lost:this.lost,chain:this.chain,left,posts,preserved,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,held:this.lift?.u.kind,count:this.live.length}
  }
  step(input){
   if(this.won)return

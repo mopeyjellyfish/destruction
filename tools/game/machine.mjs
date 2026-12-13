@@ -84,7 +84,7 @@ export function attachments(m){
   tool('lattice',root,cab,3.55,5.3,0,9.64,.66,.72,.29,Math.atan2(7.7,5.8))
   return {bodies,cab,tip:ball,wrist:ball}
  }
- tool('teeth',wrist,bucket,-.324,-1.592,0,.967,.174,1.15,1.6,.117)
+ tool('teeth',wrist,bucket,-.324,-1.592,0,.967,.174,m.head==='rake'?2:1.15,m.head==='rake'?.59:1.6,.117)
  tool('sole',wrist,bucket,.521,-1.498,0,.893,.183,1.144,1.16,.12)
  tool('heel',wrist,bucket,.942,-.925,0,.273,1.036,1.14,1.15)
  tool('back',wrist,bucket,.35,-.322,0,1.058,.384,1.047,1)

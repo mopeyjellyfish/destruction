@@ -40,7 +40,7 @@ export class Site{
   const vehicles=job.contract?.vehicles||fleet
   this.cars=Object.fromEntries(vehicles.map(id=>[id,saved?.cars?.[id]||parked(id)]))
   if(vehicles.includes(job.m.vehicle))this.cars[job.m.vehicle]=job.m
-  for(const car of Object.values(this.cars))car.siteDrive=true
+  for(const car of Object.values(this.cars))Object.assign(car,{siteDrive:true,head:job.contract?.head||''})
   this.cuts=new Map((saved?.cuts||[]).map(([i,marks])=>[i,marks.map(restoreMark)]))
   this.updates=new Set(this.cuts.keys())
   this.springs=new Map()
@@ -199,6 +199,14 @@ export class Site{
  }
  rebuild(){
   this.boxes=[];this.blockers=[]
+  if(this.job.contract?.yard){
+   for(const [x,z,w,d] of [[12,-4.73,6,.18],[12,1.13,6,.18],[14.43,-1.8,1.14,5.97]]){
+    this.boxes.push(pose(shape([w/2,1.8,d/2]),v(x,1.8,z),identity))
+   }
+   if(this.job.contract.assets.includes('stores'))for(const z of [-4.25,.65])
+    this.boxes.push(pose(shape([.85,1,.36]),v(10.21,1,z),identity))
+   this.blockers.push(pose(shape([3,2,3]),v(12,2,-1.8),identity))
+  }
   for(const m of Object.values(this.cars)){
    if(m!==this.job.m)this.blockers.push(hull(m))
    for(const t of attachments(m).bodies)this.boxes.push(asBox(t))

@@ -1,4 +1,4 @@
-// Prices and contract values are tuned for a six-site campaign.
+import {company,record,handoff,recovery} from './company.mjs'
 export const store=[
  {id:'hammer',name:'Sledgehammer',price:0,note:'Break fittings and knock timber loose.',key:1},
  {id:'recip',name:'Reciprocating saw',price:350,note:'Make short, precise crosscuts.',key:2},
@@ -56,7 +56,7 @@ export function buy(state,id){
 }
 // Rental is a deduction from this invoice only. No cash or deposit is
 // required, so buying an optional tool cannot strand a career.
-export const hireCost=job=>Math.ceil(job.pay*.26)
+export const hireCost=(job,state)=>Math.ceil(job.pay*(state?.company?.assets?.includes('haul')?.13:.26))
 export function hire(state,i){
  const j=jobs[i]
  if(!j||!open(state,i)||!missing(state,j)||state.runs[j.id])return
@@ -71,20 +71,25 @@ export function accept(state,i){
 export function settle(state,job,run,ticks,score,used=[]){
  if(!run||state.runs[job.id]!==run)return
  delete state.runs[job.id]
- const rental=state.hire?.[job.id]?hireCost(job):0
+ const rental=state.hire?.[job.id]?hireCost(job,state):0
+ const assets=state.company?.assets
+ const fee=score?.handoff?Math.ceil(job.pay*handoff(job.goal,assets).rate):0
+ const scrap=recovery(score?.kg||0,assets,job.pay)
  if(rental)delete state.hire[job.id]
- const bonus=ticks<=job.par*60?Math.round(job.pay*.2):0
+ const bonus=!fee&&ticks<=job.par*60?Math.round(job.pay*.2):0
  const salvage=job.salvage&&score?.preserved?job.salvage:0
- state.cash+=job.pay+bonus+salvage-rental
+ const pay=job.pay+bonus+salvage+scrap-rental-fee
+ state.cash+=pay
+ if(score)record(state,score,pay,used)
  const prev=state.records[job.id]
- state.records[job.id]={count:(prev?.count||0)+1,best:Math.min(prev?.best??ticks,ticks)}
+ state.records[job.id]={count:(prev?.count||0)+1,best:fee?prev?.best??Number.MAX_SAFE_INTEGER:Math.min(prev?.best??ticks,ticks)}
  const peak=Math.max(prev?.peak||0,score?.chain?.best||0)
  if(peak)state.records[job.id].peak=peak
  const allowed=specialty[job.id].slice(1)
  const specialist=job.glazing?score?.preserved:used.length>0&&used.every(id=>allowed.includes(id))
- if(specialist||prev?.specialist)state.records[job.id].specialist=true
+ if(specialist&&!fee||prev?.specialist)state.records[job.id].specialist=true
  const old=stamps(job,prev),earned=stamps(job,state.records[job.id]).map((v,i)=>v&&!old[i])
- return {earned,bonus,salvage,rental,first:!prev,previous:prev?.best,pay:job.pay+bonus+salvage-rental}
+ return {earned,bonus,salvage,rental,fee,scrap,first:!prev,previous:prev?.best===Number.MAX_SAFE_INTEGER?undefined:prev?.best,pay}
 }
 export function load(){
  try{
@@ -128,6 +133,7 @@ export function restore(text){
   if(![day,punches,best,peak].every(natural)||!punches||typeof bonus!=='boolean')throw Error('Invalid time card')
   state.card={day,punches,best,peak,bonus}
  }
+ if(s.company)state.company=company(s.company)
  if(s.project&&natural(s.project.week)&&natural(s.project.stage)&&s.project.stage<=3)state.project={week:s.project.week,stage:s.project.stage}
  if(s.times)state.times=Object.fromEntries(Object.entries(s.times).filter(([key,value])=>/^[1-9]\d{0,7}$/.test(key)&&natural(value)).slice(-200))
  if(natural(s.nextTicket)&&s.nextTicket<=99999999)state.nextTicket=s.nextTicket

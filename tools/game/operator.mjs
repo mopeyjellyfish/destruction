@@ -4,10 +4,11 @@ import * as T from 'three'
 import {v,clamp} from './machine.mjs'
 import {arcade} from './arcade.mjs'
 import {handTools} from './swing.mjs'
+import {depot} from './depot.mjs'
 import {crawler} from './crawler.mjs'
 const up=v(0,1,0)
 import {person,seats} from './scale.mjs'
-export function equipment(scene,camera,renderer,files,bake,maps,grain){
+export function equipment(scene,camera,renderer,files,bake,maps,grain,shop,contract){
  const [model,dozer,crane,kit,arcadeKit]=files
  const assets={},moving=preferences().motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
  kit.updateMatrixWorld(true)
@@ -44,10 +45,11 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain){
   assets[g.name].castShadow=assets[g.name].receiveShadow=true
  }
  markings(assets)
+ const fitting=depot(scene,shop,contract,assets,bake,paint)
  const rigs={}
  function create(id){
   const rig=new T.Group();scene.add(rig)
-  const update=crawler(rig,model,dozer,crane,id,maps.paint)
+  const update=crawler(rig,model,dozer,crane,id,maps.paint,id==='excavator'?fitting:null,contract?.paint)
   const cab=new T.Group(),cage=assets.cage.clone()
   if(id==='dozer')cage.scale.set(1.09,1.07,2.03)
   const controls=assets.controls.clone()

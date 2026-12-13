@@ -1,3 +1,4 @@
+import {record} from './company.mjs'
 // A ticket number defines the site, required work and loan kit. Friends
 // can run the same order even if their careers are at different stages.
 const streets=['Elm Street','Grove Road','Foundry Lane','Dock Street','Mill Avenue','Walnut Place','Railway Walk','Orchard Row']
@@ -77,7 +78,7 @@ export function weeklyStage(state,day){
 export function weeklyOrder(state,day){
  return order(weekSeed(day,Math.min(2,weeklyStage(state,day))),true)
 }
-export function closeOrder(state,job,run,ticks,score,day){
+export function closeOrder(state,job,run,ticks,score,day,used=[]){
  const slot=job.weekly?'weekly':'dispatch'
  if(!run||state.runs[slot]!==run||state[slot+'Seed']!==job.seed)return
  delete state.runs[slot]
@@ -98,6 +99,7 @@ export function closeOrder(state,job,run,ticks,score,day){
  }
  const pay=job.pay+bonus+salvage+milestone
  state.cash+=pay
+ record(state,score,pay,used)
  if(!job.weekly)state.nextTicket=job.seed%maxSeed+1
  return {previous,salvage,bonus,milestone,pay}
 }

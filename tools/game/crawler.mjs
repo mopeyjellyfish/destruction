@@ -2,7 +2,8 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import {sheave} from './machine.mjs'
-export function crawler(scene,model,dozer,crane,only,paint){
+export function crawler(scene,model,dozer,crane,only,paint,fitting,livery){
+ const tint=livery?new T.Color([0,0x287f83,0xc9472d,0x414850][livery]):null
  const shoes=[]
  const base=new T.Group(),cab=new T.Group();
  scene.add(base);base.add(cab)
@@ -33,10 +34,11 @@ export function crawler(scene,model,dozer,crane,only,paint){
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(properties.y+.83*(speck-.41)-fleck*.23,.18,.96);')
  }
  function painted(m){
+  const color=tint&&['enamel','accent','safety','yellow'].includes(m.material.name)?tint:m.material.color
   const g=m.geometry.clone().applyMatrix4(m.matrixWorld)
   const n=g.attributes.position.count,c=new Float32Array(n*3),f=new Float32Array(n*2)
   for(let i=0;i<n;i++){
-   m.material.color.toArray(c,i*3)
+   color.toArray(c,i*3)
    f[i*2]=m.material.metalness*.49;f[i*2+1]=m.material.roughness
   }
   g.setAttribute('color',new T.BufferAttribute(c,3))
@@ -69,6 +71,7 @@ export function crawler(scene,model,dozer,crane,only,paint){
   mesh.castShadow=mesh.receiveShadow=true
   group.add(mesh)
  }
+ if(fitting)groups.bucket.add(fitting)
  const shoe=mergeGeometries(shoes.map(painted)).translate(1.58667,-.07,-1.1)
  const belt=new T.InstancedMesh(shoe,material,104)
  belt.receiveShadow=belt.castShadow=true;belt.frustumCulled=false;base.add(belt)

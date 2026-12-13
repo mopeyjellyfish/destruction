@@ -1,4 +1,5 @@
 import {order,takeOrder,validSeed,weeklyOrder,weeklyStage,share,maxSeed} from './orders.mjs'
+import {company,invest,fittings,titles,finishes} from './company.mjs'
 import {hire,hireCost} from './career.mjs'
 import {office} from './office.mjs'
 import {preferences,remember} from './preferences.mjs'
@@ -24,6 +25,10 @@ const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
 const timestamp=d=>d.toTimeString().slice(0,5)
 
 export function select(params,launch){
+ if(params.has('yard')){
+  $('loading').classList.add('travel')
+  return launch({yard:true,state:load()})
+ }
  const free=jobs.find(j=>j.id===params.get('free'))
  if(free||params.get('classic')==='1'||params.has('start')||params.has('vehicle')||params.has('sandbox')){
   $('loading').classList.add('travel');$('clockStamp').textContent='Free play'
@@ -33,7 +38,7 @@ export function select(params,launch){
  const abort=new AbortController(),opts={signal:abort.signal}
  const photos=OFFICE_PHOTOS,clock=$('loading'),start=performance.now(),date=new Date()
  let state=load(),index=Math.min(rank(state),campaign.length-1),page='home',focus=0,prior='home'
- let daily=null,ticket=null
+ let workshop=params.has('workshop'),daily=null,ticket=null
  const linkSeed=Number(params.get('ticket')),beat=Number(params.get('beat'))
  const rival=job=>job.seed===linkSeed&&Number.isSafeInteger(beat)&&beat>0?beat:0
  let timer,entrance,leaving=false,stamped=false
@@ -270,7 +275,7 @@ export function select(params,launch){
   const locked=!practice&&!open(state,index),need=!practice&&missing(state,job)&&!state.hire?.[job.id],active=state.runs[job.id]
   const gear=job.need?.map(id=>store.find(s=>s.id===id).name).join(' or ')
   const action=practice?'Enter free play':locked?'Locked':need?'Get equipment':active?'Continue job':record?'Sign again':'Sign work order'
-  const rule=practice?'All equipment included':locked?'Finish '+jobs[index-1].name+' to unlock':need?'Requires '+gear:active?'Job in progress':record?'Best '+time(record.best/60)+(record.peak?' · Best collapse '+record.peak:' · '+record.count+' cleared'):gear||'Sledgehammer included'
+  const rule=practice?'All equipment included':locked?'Finish '+jobs[index-1].name+' to unlock':need?'Requires '+gear:active?'Job in progress':record?.best===Number.MAX_SAFE_INTEGER?'Crew clearance':record?'Best '+time(record.best/60)+(record.peak?' · Best collapse '+record.peak:' · '+record.count+' cleared'):gear||'Sledgehammer included'
   const name=practice?'Free play':job.side?'Side job':'Work order'
   const earned=stamps(job,record)
   const checklist=['Cleared','On time',specialty[job.id][0]]
@@ -283,7 +288,7 @@ export function select(params,launch){
   if(daily)return dailyOrder()
   if(!locked&&need){
    $('hire').hidden=false
-   $('hire').textContent='Hire '+store.find(s=>s.id===job.need[0]).name+' · −'+money(hireCost(job))+' at finish'
+   $('hire').textContent='Hire '+store.find(s=>s.id===job.need[0]).name+' · −'+money(hireCost(job,state))+' at finish'
   }
   $('brief').innerHTML=`
    <div class="snapshot"><img alt="${job.name}" src="${image(photos[job.id])}"><em>${job.address}</em>
@@ -314,10 +319,56 @@ export function select(params,launch){
  $('prev').onclick=()=>pick(index-1)
  $('next').onclick=()=>pick(index+1)
  $('shopLink').onclick=()=>show('equipment')
+ function workbench(){
+  const c=company(state.company)
+  const mastery=Math.max(0,...Object.values(c.skill))
+  $('shop').innerHTML=`<div class="officeTop">${back}<button id="supply">Equipment</button><button id="yard">Walk the yard →</button></div>
+   <div class="ledger" id="workbench">
+    <div class="printHead">${titles[rank(state)]} <small>Workshop &nbsp; ${money(state.cash)}</small></div>
+    <div class="profile"><button id="rename"></button><button id="paint"></button></div>
+    <div class="figures">${c.jobs} jobs · ${money(c.income)} billed · ${c.tonnes} kg recovered · ${c.best} best chain</div>
+    <div id="inventory"></div>
+    <div class="figures">Mastery · ${mastery} jobs on one tool · Paint unlocks at 3 / 6 / 9</div>
+   </div><div class="officeBottom"><button id="stock">Standard bucket</button><button id="walkYard">Visit workshop →</button></div>`
+  $('rename').textContent=c.name+'  ✎'
+  $('rename').onclick=()=>{
+   const name=prompt('Company name (22 letters)',c.name)
+   if(!name)return
+   state.company=company({...c,name});persist();paint()
+  }
+  $('paint').textContent='Fleet paint · '+finishes[c.paint]
+  $('paint').onclick=()=>{
+   if(mastery<3)return notify('Complete three jobs using the same tool')
+   c.paint=(c.paint+1)%Math.min(4,1+Math.floor(mastery/3))
+   state.company=c;persist();paint()
+  }
+  for(const [id,name,price,note] of fittings){
+   const own=c.assets.includes(id),head=id==='grab'||id==='rake'
+   const b=document.createElement('button')
+   b.disabled=own?!head||c.head===id:state.cash<price
+   b.classList.toggle('recommended',c.head===id)
+   b.innerHTML='<div><strong>'+name+'</strong><span>'+note+'</span></div><b>'+(own?(head?(c.head===id?'Fitted':'Fit'):'Owned'):money(price))+'</b>'
+   b.onclick=()=>{
+    state=load()
+    if(!own&&!invest(state,id))return paint()
+    if(own)state.company.head=id
+    if(persist())notify(name+(head?' fitted':' purchased'))
+    paint()
+   }
+   $('inventory').append(b)
+  }
+  $('stock').disabled=!c.head
+  $('stock').onclick=()=>{c.head='';state.company=c;persist();paint()}
+  $('supply').onclick=()=>{workshop=false;paint()}
+  $('yard').onclick=$('walkYard').onclick=visit
+ }
+ function visit(){leave({yard:true,state:load()})}
  function shop(){
+  if(workshop)return workbench()
+  const c=company(state.company)
   const job=jobs[index]
   const required=!daily&&open(state,index)&&missing(state,job)?job.need:[]
-  $('shop').innerHTML=`<div class="officeTop">${back}<span>Equipment &nbsp; / &nbsp; ${money(state.cash)}</span><button id="toJobs">${prior==='free'?'Free play':'Work orders'} →</button></div>
+  $('shop').innerHTML=`<div class="officeTop">${back}<span>Equipment &nbsp; / &nbsp; ${money(state.cash)}</span><button id="bench">Workshop</button><button id="yard">Yard</button><button id="toJobs">${prior==='free'?'Free play':'Work orders'} →</button></div>
    <div class="ledger"><div class="printHead">LOWLINE <small>Inventory &nbsp; ${state.owned.length} / ${store.length}</small></div>
    <div id="inventory"></div></div>
    <div class="officeBottom"><button id="export">Export career</button><button id="import">Import career</button><input hidden type="file" accept=".json" id="file"></div>`
@@ -327,7 +378,7 @@ export function select(params,launch){
     b.disabled=own||short>0;b.dataset.item=s.id
     const fit=required.includes(s.id)
     b.classList.toggle('recommended',fit)
-    b.innerHTML=icon(i)+'<div><small class="micro">'+(fit?'For '+job.name:s.key?(s.key>=5?'Arcade  /  ':'Hand tool  /  ')+s.key:'Heavy equipment')+'</small><strong>'+s.name+'</strong><span>'+s.note+'</span></div><b>'+(own?'✓ Owned':short>0?money(s.price):'Buy · '+money(s.price))+'</b>'
+    b.innerHTML=icon(i)+'<div><small class="micro">'+(fit?'For '+job.name:s.key?(s.key>=5?'Arcade  /  ':'Hand tool  /  ')+s.key:'Heavy equipment')+(c.skill[s.id]?' · '+c.skill[s.id]+' jobs':'')+'</small><strong>'+s.name+'</strong><span>'+s.note+'</span></div><b>'+(own?'✓ Owned':short>0?money(s.price):'Buy · '+money(s.price))+'</b>'
     b.onclick=()=>{
      state=load()
      if(buy(state,s.id)&&persist())notify(s.name+' purchased · Available on site')
@@ -335,6 +386,8 @@ export function select(params,launch){
     }
     $('inventory').append(b)
    })
+   $('bench').onclick=()=>{workshop=true;paint()}
+   $('yard').onclick=visit
    $('toJobs').onclick=()=>show(prior==='free'?'free':'career')
    $('export').onclick=()=>{
     const a=document.createElement('a')
@@ -422,6 +475,7 @@ export function select(params,launch){
  highlight(0)
  if(returning==='career'||returning==='free'){
   show(returning)
+  if(workshop)show('equipment')
   const targetIndex=jobs.findIndex(j=>j.id===params.get('order'))
   if(returning==='career'&&validSeed(linkSeed)){ticket=order(linkSeed);workOrder()}
   if(returning==='career'&&params.get('order')==='weekly'){ticket=weeklyOrder(state,shiftDay());workOrder()}
@@ -431,6 +485,6 @@ export function select(params,launch){
    if(missing(state,jobs[index])&&!state.hire?.[jobs[index].id])show('equipment')
    else paint()
   }
-  const url=new URL(location);url.searchParams.delete('ticket');url.searchParams.delete('beat');url.searchParams.delete('office');url.searchParams.delete('order');history.replaceState(null,'',url)
+  const url=new URL(location);url.searchParams.delete('workshop');url.searchParams.delete('ticket');url.searchParams.delete('beat');url.searchParams.delete('office');url.searchParams.delete('order');history.replaceState(null,'',url)
  }
 }

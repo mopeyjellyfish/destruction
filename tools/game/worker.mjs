@@ -131,6 +131,7 @@ self.onmessage=async({data:d})=>{
    // Frame callbacks can wake a worker whose timers are coalesced by the browser.
    if(playing&&performance.now()-clock.last>stepMs)loop()
    break
+  case 'crew':if(!playing&&job.handoff())send();break
   case 'pause':playing=false;clearTimeout(timer);resetInput();if(job&&!job.won)save();break
   case 'down':
    if(d.key==='left'&&!queue.has(d.key))input.clicks=Math.min(2,input.clicks+1)

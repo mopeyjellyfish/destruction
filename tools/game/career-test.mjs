@@ -250,3 +250,35 @@ for(const job of jobs.filter(j=>j.glazing)){
  assert.equal(weeklyStage(book,day+7),0)
  console.log('Dispatch objectives, door removal, rentals and weekly project passed')
 }
+
+{
+ const {invest,company,pad}=await import('./company.mjs')
+ const s=fresh()
+ s.cash=100000
+ assert(invest(s,'rake')&&!invest(s,'rake'))
+ assert(invest(s,'crew'))
+ assert.equal(company({head:'grab'}).head,'')
+ for(const fast of [true,false]){
+  const site=assemble(source,'shed')
+  site.contract={...loadout(s,jobs[0]),head:'rake',crewEligible:true,recycle:true,assets:s.company.assets}
+  const job=new Job(site)
+  if(fast)job.useFast()
+  assert.equal(job.rig.bodies[0].d,2)
+  assert(!job.handoff())
+  const item=job.units[0]
+  job.release(item)
+  item.p.set(pad.x,.3,pad.z);item.body.setLinvel({x:0,y:0,z:0},true)
+  job.updatePose(item);job.updatePose(item);job.grade()
+  assert.equal(job.score.kg,Math.floor(item.mass))
+  item.p.x=pad.x+4;job.updatePose(item);job.grade()
+  assert.equal(job.score.kg,0)
+  job.score.progress=58
+  assert(job.handoff()&&!job.handoff())
+  const bill=settle(s,jobs[0],accept(s,0),10,job.score,['hammer'])
+  assert.equal(bill.fee,125);assert.equal(bill.pay,1125)
+  assert(!bill.earned[1]&&!bill.earned[2])
+  job.free()
+ }
+ assert.deepEqual(restore(backup(s)).company,s.company)
+ console.log('Sorting rake, material credit, crew invoice and workshop backup passed')
+}

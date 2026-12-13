@@ -225,3 +225,8 @@ body{--office:url(TRAILER_IMAGE)}
  #listing .officeTop{top:2%;background:#1d170fc9;padding:0 .7em;border-bottom:1px solid #fff1ba30}
  #listing #brief{transform:translate(-50%,-49%) scale(.91)}
 }
+#workbench .figures{font:1.06em Mono;padding:1em 0;border-bottom:1px solid #40311d66}
+#workbench .profile{display:flex;justify-content:space-between;gap:1em;margin-top:.6em}
+#board #workbench .profile button{background:#31483f;border-radius:1px;font:1.4em Title;color:#ffe3a7}
+#board #workbench #inventory button{padding:.72em 0}
+@media(max-aspect-ratio:1/1){#shop .officeTop{flex-wrap:wrap;gap:1em}#workbench{font-size:1.65vw}}
