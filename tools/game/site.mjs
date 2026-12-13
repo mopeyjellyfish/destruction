@@ -1,3 +1,4 @@
+import {dt} from './clock.mjs'
 import {store} from './career.mjs'
 import {PickGrid} from './picking.mjs'
 import {Powers} from './powers.mjs'
@@ -191,26 +192,45 @@ export class Site{
    if(u.live&&batch!==this.job.live)continue
    if(u.flat||u.live&&(u.light||u.mass<6)||Math.abs(u.p.x-x)>2.65||Math.abs(u.p.z-z)>2.65)continue
    if(u.live)pose(u.box,u.p,u.q)
-   if(u.p.y+u.box.y<=Math.max(y,u.live?ground(u.p.x,u.p.z):0)+person.step||!contact(player,u.box))continue
+   if(u.p.y+u.box.y<=Math.max(y,u.live?ground(u.p.x,u.p.z):0)+person.step)continue
+   const face=contact(player,u.box)
+   if(!face)continue
    const door=this.doors.get(u.i)
    if(!u.live&&door&&push&&door.state.latch>=1){
     const toward=v(x-this.p.x,0,z-this.p.z).normalize().applyQuaternion(u.q.clone().invert())
     door.state.speed=clamp(door.state.speed-toward.z*.47,-2.6,2.6)
    }
    if(u.live&&push){
-    const direction=delta.set(x-this.p.x,0,z-this.p.z).normalize()
-    if((u.p.x-this.p.x)*direction.x+(u.p.z-this.p.z)*direction.z<0)continue
-    // The player can shoulder detached boards aside. Respect a heavy pile.
-    const impulse=direction.multiplyScalar(Math.min(9,u.mass*.39))
-    if(this.job.fast){
-     this.job.fast.wake(u)
-     u.motion.velocity.addScaledVector(impulse,1/u.mass)
-     u.motion.spin.addScaledVector(testPos.set(impulse.z,0,-impulse.x),1.18/u.mass)
-    }else u.body.applyImpulseAtPoint(impulse,v(u.p.x,u.p.y+.26,u.p.z),true)
+    // A shoulder can push into a face but can't pull the body while
+    // backing away. A diagonal step only has one force budget per tick.
+    const normal=delta.set(-face.x,0,-face.z).normalize()
+    if((x-this.p.x)*normal.x+(z-this.p.z)*normal.z<=0)continue
+    if(this.pushTick!==this.job.tick){
+     this.pushTick=this.job.tick
+     this.shoulder(u,normal)
+    }
    }
    return true
   }
   return false
+ }
+ shoulder(u,normal){
+  const p=this.p,b=u.body,vel=b.linvel()
+  const approach=Math.max(0,p.vx*normal.x+p.vz*normal.z)
+  const relative=approach-vel.x*normal.x-vel.z*normal.z
+  if(relative<=0||!approach||Math.abs(vel.y)>.48||this.job.tips.has(u))return
+  // Limit sustained effort and contact momentum. Account for breakaway
+  // friction before waking a resting object. Apply horizontal force at
+  // the mass centre, avoiding artificial lift and a repeated spin kick.
+  const load=u.mass*9.81
+  const resting=u.quiet||u.p.y-u.box.y<=ground(u.p.x,u.p.z)+.035
+  const effort=Math.min(235,approach*205)
+  if(resting&&effort<=.53*load)return
+  const impulse=normal.multiplyScalar(Math.min(effort*dt,relative/(1/78+1/u.mass)))
+  if(this.job.fast){
+   this.job.fast.wake(u)
+   u.motion.velocity.addScaledVector(impulse,1/u.mass)
+  }else b.applyImpulse(impulse,true)
  }
  use(id){
   if(this.job.contract&&!this.p.used.includes(id))this.p.used.push(id)
@@ -376,7 +396,12 @@ export class Site{
    const impulse=direction.multiplyScalar(Math.min(4*p.motor.hitSpeed,u.mass*3.85))
    if(j.fast){
     j.fast.wake(u);u.motion.velocity.addScaledVector(impulse,1/u.mass)
-    u.motion.spin.addScaledVector(delta.copy(point).sub(u.p).cross(impulse),2/u.mass)
+    const torque=delta.copy(point).sub(u.p).cross(impulse).applyQuaternion(inv.copy(u.q).invert())
+    const [x,y,z]=u.s
+    torque.x*=12/(u.mass*(y*y+z*z))
+    torque.y*=12/(u.mass*(x*x+z*z))
+    torque.z*=12/(u.mass*(x*x+y*y))
+    u.motion.spin.add(torque.applyQuaternion(u.q).clampLength(0,8))
    }else u.body.applyImpulseAtPoint(impulse,point,true)
    j.fx.push([hit.joint?'mortar':mat.sound,...point.toArray(),1.3]);p.kick=.23;return
   }

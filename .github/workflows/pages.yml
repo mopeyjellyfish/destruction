@@ -27,7 +27,7 @@ jobs:
           package-manager-cache: false
       - name: Install locked dependencies
         run: npm ci --prefix tools
-      - name: Test collision detection, career progression and arcade powers
+      - name: Test collisions, gravity, career progression and arcade powers
         run: npm test --prefix tools
       - name: Build the game with on-demand site assets
         run: node tools/game/build.mjs --pages

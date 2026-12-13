@@ -127,17 +127,32 @@ function floor(u,a,b){
  const slab=p.x>7.675&&p.x<16.225&&p.z>-5.475&&p.z<9.075
  const y=(slab?.204:0)+a.y
  if(p.y>y+.0005)return false
+ b.support=null
  p.y=y
- if(vel.y<0)vel.y=vel.y< -2?-vel.y*.083:0
+ if(vel.y<0)vel.y=vel.y< -2?-vel.y*(u.mass>=40?.022:.083):0
  vel.x*=.885;vel.z*=.885
  b.spin.multiplyScalar(.8)
  // Damped rolling toward a stable face about the support edge. A narrow
  // vertical board tips onto its side but a broad panel can lie still.
- const k=b.shortest
+ let k=b.shortest
+ // A broad block resting squarely on a face must never roll uphill
+ // merely because another dimension is shorter.
+ if(u.mass>=40&&!u.flat){
+  const n=a.axes
+  k=abs(n[1])>abs(n[4])?0:1
+  if(abs(n[7])>abs(n[k*3+1]))k=2
+  if(abs(n[k*3+1])<.92)k=b.shortest
+ }
  axis.set(a.axes[3*k],a.axes[3*k+1],a.axes[3*k+2])
  if(axis.y<0)axis.negate()
  const strength=u.flat?.35:.105
  dq.setFromUnitVectors(axis,up).multiply(u.q)
+ if(!u.flat&&u.mass>=40){
+  const tilt=axis.y
+  const vertical=a.half[k]*tilt
+  const other=a.y-vertical
+  if(other*tilt<vertical*(1-tilt*tilt))return true
+ }
  u.q.slerp(dq,strength)
  pose(a,p,u.q);p.y=(slab?.204:0)+a.y
  return true
@@ -166,7 +181,9 @@ export class Contacts{
   // Floor plates span metres. A brick-sized grid would repeatedly
   // enumerate the same neighbours in hundreds of cells per contact.
   const large=job.bearings.some(g=>g.length>=12)
-  this.horizontal=large?.75:3;this.vertical=large?1:5
+  // Rotating sheets cover hundreds of brick-sized cells. Coarser
+  // bins reduce those writes while retaining the full box test.
+  this.horizontal=large?.75:1.55;this.vertical=large?1:2.4
 
   this.serial=0;this.seen=new Uint32Array(job.units.length)
   for(const u of job.units){
@@ -179,6 +196,8 @@ export class Contacts{
    else{
     const b=u.motion
     b.velocity.copy(u.body.linvel());b.spin.copy(u.body.angvel())
+    // Reacquire support contacts when switching from Rapier mid-collapse.
+    if(u.quiet&&!u.light&&!u.flat&&u.p.y-u.box.y>.21){u.quiet=false;job.active.add(u)}
     if(u.quiet){b.sleep();this.park(u)}
     else insert(this,u,1,this.occupied)
    }
@@ -197,7 +216,15 @@ export class Contacts{
   u.cells=null
   this.refit(u)
  }
+ // Resting piles form a directed chain down to the ground. A change
+ // below wakes only the fragments whose weight that surface carries.
+ unseat(u){
+  if(!u.restingOnTop?.size)return
+  for(const piece of u.restingOnTop)this.wake(piece)
+  u.restingOnTop.clear()
+ }
  removeFixed(u){
+  this.unseat(u)
   unlink(u.fixedCells,u)
   u.fixedCells=null
  }
@@ -212,10 +239,15 @@ export class Contacts{
  }
  park(u){
   if(u.flat)return
+  const support=u.motion.support
+  if(support)(support.restingOnTop??=new Set()).add(u)
   insert(this,u,2,null,u.parkedCells=[])
  }
  wake(u){
   if(u.quiet){
+   u.motion.support?.restingOnTop?.delete(u)
+   u.motion.support=null
+   this.unseat(u)
    unlink(u.parkedCells,u)
    u.parkedCells=null
    u.quiet=false
@@ -249,6 +281,13 @@ export class Contacts{
   }
  }
  query(t,i,velocity,callback){
+  // The first machine contact after a walk needs a full moving list,
+  // including paper, siding, glazing and other ground-only fragments.
+  if(this.walking){
+   this.walking=false
+   this.clearMoving()
+   for(const u of this.job.active)if(!u.flat)insert(this,u,1,this.occupied)
+  }
   this.visit(this.job.tools[i].box,(u,n)=>{
    callback(u,n)
    if(!u.live||this.job.lift?.u===u||velocity.lengthSq()<.000576)return
@@ -267,7 +306,12 @@ export class Contacts{
    u.q.slerp(u.target,.23);b.spin.setScalar(0);vel.set(0,-1.1,0);u.press--
   }
   vel.y-=9.81*dt
-  vel.multiplyScalar(1/(1+dt*(u.kind==='batt'?2.9:.39))).clampLength(0,13)
+  vel.multiplyScalar(1/(1+dt*(u.drag??.39)))
+  // A high fall can exceed the former 13 m/s cap. Limit horizontal
+  // motion separately so a sideways hit can't cancel gravity.
+  const lateral=vel.x*vel.x+vel.z*vel.z
+  if(lateral>169){const scale=13/sqrt(lateral);vel.x*=scale;vel.z*=scale}
+  vel.y=clamp(vel.y,-32,13)
   p.addScaledVector(vel,dt)
   b.spin.multiplyScalar(1/(1+dt*(u.light?1.57:.88))).clampLength(0,10)
   const speed=b.spin.length()
@@ -282,15 +326,22 @@ export class Contacts{
     if(lift>0){p.y+=lift;vel.y=Math.max(0,vel.y);b.spin.multiplyScalar(.63);vel.z*=.88;vel.x*=.88}
    }
   }else if(p.z< -11+a.z||p.z>13-a.z){vel.z*=-.15;p.z=clamp(p.z,-11+a.z,13-a.z)}
+  b.support=null
   b.grounded=floor(u,a,b)||u.tree&&p.z-a.z< -11.3&&Math.abs(vel.y)<.01
+ }
+ clearMoving(){
+  for(const cell of this.occupied)cell.length=0
+  this.occupied.length=0
  }
  step(){
   const job=this.job
-  for(const cell of this.occupied)cell.length=0
-  this.occupied.length=0
+  this.clearMoving()
+  // Fragments still integrate, bounce and score. Only machines can
+  // collide with the lightweight group, so skip its grid writes on foot.
+  const walking=this.walking=!!job.site?.p.foot
   for(const u of job.active){
    this.integrate(u)
-   if(!u.flat)insert(this,u,1,this.occupied)
+   if(!u.flat&&!(walking&&u.light))insert(this,u,1,this.occupied)
   }
   for(const u of job.active){
    const b=u.motion
@@ -314,7 +365,11 @@ export class Contacts{
      if(!other.live&&job.tick-u.since>9&&impact*u.mass>14&&!(u.mass>7&&b.velocity.y<-.68))
       job.damage(other,min(1.16,impact*u.mass/75),b.velocity)
      const mobile=other.live&&!other.quiet
-     const share=mobile?other.mass/(other.mass+u.mass):1
+     // For a quiet stack, transmit the small gravitational impulse to
+     // the support instead of repeatedly pushing its neighbour down.
+     const resting=mobile&&impact<.55
+     const braced=resting&&normal.y<-.92&&other.motion.grounded
+     const share=!mobile||braced?1:resting&&normal.y>.92&&b.grounded?0:other.mass/(other.mass+u.mass)
      // Release already seeded a velocity for a freshly detached part.
      // Resolve only the closing speed still present after that change.
      const closing=mobile?max(0,b.velocity.dot(normal)-other.motion.velocity.dot(normal)):impact
@@ -325,7 +380,12 @@ export class Contacts{
      }
      b.velocity.addScaledVector(normal,-closing*share)
      u.p.addScaledVector(normal,-correction*share)
+     if(mobile&&normal.y>.68&&!other.motion.grounded){
+      other.motion.grounded=true
+      other.motion.support=u
+     }
      if(normal.y<-.68){
+      if(!b.grounded)b.support=other
       b.grounded=true
       if(u.crosscut&&Math.abs(u.box.axes[4])>.12)supportedPost(u,b)
       else{b.velocity.x*=.9;b.velocity.z*=.9;b.spin.multiplyScalar(.8)}
@@ -340,7 +400,7 @@ export class Contacts{
    if(!u.light&&!u.flat&&job.lift?.u!==u&&floor(u,u.box,b))b.grounded=true
    if(b.grounded&&!u.press&&job.lift?.u!==u&&b.velocity.lengthSq()<.008&&b.spin.lengthSq()<.019)b.rest++
    else b.rest=0
-   if(b.rest>=24){
+   if(b.rest>=24&&(!b.support?.live||b.support.quiet)){
     b.sleep();u.quiet=true;job.active.delete(u);this.park(u)
    }
    job.updatePose(u)

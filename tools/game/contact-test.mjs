@@ -45,7 +45,7 @@ console.log('5,000 box pairs, wake impulse and query rollover passed')
 
 // A rotated box crossing the dense slab boundary must be visited just
 // once even if its cells are split between both stores.
-for(const position of [v(0,1,1),v(21.33,1,0),v(5,7.2,0),v(4,.1,-10.65),v(-5,12,4)]){
+for(const position of [v(0,1,1),v(64/1.55,1,0),v(5,36/2.4,0),v(4,.1,-32/1.55),v(-5,12,4)]){
  const u={i:0,kind:'stud',p:position,q:rotation(),s:[.3,.92,.5]}
  const grid=new Contacts({units:[u],bearings:[]})
  const probe=pose(shape([.2,.2,.2]),u.p.clone(),quat())
@@ -54,5 +54,21 @@ for(const position of [v(0,1,1),v(21.33,1,0),v(5,7.2,0),v(4,.1,-10.65),v(-5,12,4
  assert.equal(hits,1)
  grid.removeFixed(u)
  grid.visit(probe,()=>hits++)
+ assert.equal(hits,1)
+}
+
+// While walking, ground-only sheets need no moving buckets. A machine
+// must still hit one immediately, even on its first query after entry.
+{
+ const u={i:0,kind:'siding',p:v(4,3,0),q:quat(),s:[1,.1,1],mass:4,light:true}
+ const box=pose(shape([.3,.2,.3]),v(4,3,0),quat())
+ const job={units:[u],bearings:[],active:new Set(),site:{p:{foot:true}},tools:[{box}],resolve(){},updatePose(){}}
+ const grid=new Contacts(job)
+ grid.removeFixed(u);u.live=true;job.active.add(u)
+ grid.step()
+ assert.equal(grid.occupied.length,0)
+ job.site.p.foot=false
+ let hits=0
+ grid.query({name:'edge'},0,v(),()=>hits++)
  assert.equal(hits,1)
 }

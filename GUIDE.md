@@ -149,6 +149,12 @@ For another building, assign a supported kind to every structural node, then set
 
 The visible marks, depth pass and tool queries share piece-local coordinates. Crumpling and shallow indentation use shading. Torn edges use additional triangles. Small dust and chips are cosmetic. The structural solver uses box collision shapes for the cut pieces. It supports up to 2,048 additional pieces. Loose debris cannot be subdivided with a saw. This is a reduced-order game model without engineering validation.
 
+## Weight and settling
+
+The game advances gravity at 9.81 m/s² on a 60 Hz physics clock. Air resistance is lower for dense structural pieces than for insulation. The fast solver caps downward speed at 32 m/s and tracks which surface holds up each sleeping piece. Removing that support wakes the pieces above it. Light sheets collide with the ground and machines and skip pile contacts to save time.
+
+Walking against loose boards can push them aside. Heavy rubble resists the player's weight. Use the machines to move it. The solver approximates impact, friction, and tipping with rigid boxes.
+
 ## How the machines break the house
 
 A [Cat 320](https://www.cat.com/en_US/products/new/equipment/excavators/medium-excavators/126532.html) lists a 22.6 t operating mass and 141 kN ISO bucket digging force. The [D10](https://www.cat.com/en_US/products/new/equipment/dozers/large-dozers/115080.html) is a 70.3 t machine. These are scale references for original Sculta models. Digging force alone cannot predict the collapse of a wood-frame house.

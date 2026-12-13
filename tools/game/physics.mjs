@@ -62,7 +62,10 @@ export class Job {
    const col=world.createCollider(desc,body)
    this.index.set(col.handle,i)
    const score=this.contract?.decks?n.model==='slabTile':this.contract?.glazing?n.kind==='glass':!n.tree&&!['glass','loose','wrap','batt'].includes(n.kind)
-   const u={...n,box:pose(shape(s),p,q),light:mask===softMask,body,col,p,q,i,score,mask,children:[],left:n.links.length,seed:seed(i),wear:0,since:-1,live:false,quiet:false,flat:false}
+   // Lightweight surface sheets shed speed quickly. Dense masonry and
+   // large structural sections keep their downward momentum on long falls.
+   const drag=n.kind==='batt'?2.9:mask===heavyMask&&n.mass>=40?.035:.39
+   const u={...n,drag,box:pose(shape(s),p,q),light:mask===softMask,body,col,p,q,i,score,mask,children:[],left:n.links.length,seed:seed(i),wear:0,since:-1,live:false,quiet:false,flat:false}
    body.userData=u
    u.height=p.y+radius(u.s,q);u.above=this.weight(u)
    this.total+=u.above
@@ -213,16 +216,16 @@ export class Job {
   if(!this.fast){
    if(u.tree)u.col.setCollisionGroups(treeMask)
    b.setBodyType(R.RigidBodyType.Dynamic,true)
-   b.setLinearDamping(u.kind==='batt'?2.9:.39)
+   b.setLinearDamping(u.drag)
    b.setAngularDamping(u.mask===softMask?1.57:.88)
    b.enableCcd(u.mask===heavyMask&&!u.bed)
   }
-  const drift=seed(u.i+121)
-  const speed=v((u.seed-.5)*.19,0,(drift-.5)*.21)
+  const drift=seed(u.i+121),jitter=Math.min(1,18/u.mass)
+  const speed=v((u.seed-.5)*.19,0,(drift-.5)*.21).multiplyScalar(jitter)
   if(u.bed&&!velocity){speed.x*=4;speed.z*=4}
   if(velocity)speed.addScaledVector(velocity,.51+u.seed*.32).clampLength(0,7)
   b.setLinvel(speed,true)
-  b.setAngvel(v((drift-.5)*1.6,u.seed-.5,(u.seed-.5)*2).multiplyScalar(u.bed?4:1),true)
+  b.setAngvel(v((drift-.5)*1.6,u.seed-.5,(u.seed-.5)*2).multiplyScalar((u.bed?4:1)*jitter),true)
   tie(this,u)
   if((this.contract?.glazing||this.contract?.decks)&&u.score){
    this.left--;this.above-=u.above;u.score=false;u.above=0
