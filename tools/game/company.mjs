@@ -4,7 +4,9 @@ export const fittings=[
  ['stores','Salvage depot',13500,'Fit the workshop with lockers. Double material prices.'],
  ['crew','Cleanup crew',19000,'Hand off after 70% of the target for a 10% fee.'],
  ['haul','Transport fleet',34000,'Cut contract hire costs in half.'],
- ['plant','Recycling plant',58000,'Process brick and concrete on the recovery pad.']
+ ['plant','Recycling plant',58000,'Process brick and concrete on the recovery pad.'],
+ ['service','Fleet service centre',96000,'Reduce crew and running costs on client jobs by 45%.'],
+ ['broker','Regional office',185000,'Negotiate 15% higher fees on client jobs.']
 ]
 export const finishes=['Factory','Harbour','Oxide','Graphite']
 export const titles=['Apprentice','Handyman','Contractor','Site specialist','Industrial contractor','Major contractor','Demolition tycoon']
@@ -16,7 +18,8 @@ export function company(raw={}){
  const paint=count(raw?.paint)
  return {name:name||'LOWLINE',assets,skill,paint:paint<finishes.length?paint:0,
   head:['grab','rake'].includes(raw?.head)&&assets.includes(raw.head)?raw.head:'',
-  jobs:count(raw?.jobs),tonnes:count(raw?.tonnes),best:count(raw?.best),largest:count(raw?.largest),income:count(raw?.income)}
+  orders:count(raw?.orders),expenses:count(raw?.expenses),
+  reputation:Math.min(100,count(raw?.reputation??raw?.jobs)),jobs:count(raw?.jobs),tonnes:count(raw?.tonnes),best:count(raw?.best),largest:count(raw?.largest),income:count(raw?.income)}
 }
 export function invest(state,id){
  const item=fittings.find(f=>f[0]===id),c=company(state.company)
@@ -28,7 +31,7 @@ export function invest(state,id){
 }
 export function record(state,score,pay,used){
  const c=state.company=company(state.company)
- c.jobs++;c.income+=pay
+ c.jobs++;c.income+=pay;c.reputation=Math.min(100,c.reputation+1)
  c.best=Math.max(c.best,score?.chain?.best||0)
  c.largest=Math.max(c.largest,pay)
  c.tonnes+=score?.kg||0

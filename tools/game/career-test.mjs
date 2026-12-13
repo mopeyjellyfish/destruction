@@ -381,3 +381,50 @@ for(const job of jobs.filter(j=>j.glazing)){
  }
  console.log('Commercial fit, floor support, five strip-outs and preservation passed')
 }
+
+{
+ const {offer,sign,currentOffer,expenses,invoice}=await import('./offers.mjs')
+ const {invest}=await import('./company.mjs')
+ const s=fresh(),client=offer(s,0)
+ assert(!sign(s,offer(s,2)))
+ const rival=offer(s,1)
+ const run=sign(s,client)
+ assert.equal(sign(s,client),run)
+ assert(!sign(s,rival))
+ assert(!invoice(s,rival,run,80,{}))
+ assert.equal(currentOffer(s).seed,client.seed)
+ s.cash=100000
+ assert(invest(s,'service'))
+ assert.equal(currentOffer(s).offer.rate,client.offer.rate)
+ s.cash=0
+ assert.equal(expenses(client,3600),101)
+ assert(expenses(client,3600000)<=client.pay*.45)
+ const receipt=invoice(s,client,run,900,{preserved:true},['hammer'])
+ assert.equal(s.cash,receipt.pay)
+ assert.equal(s.company.orders,1)
+ assert.equal(s.company.reputation,4)
+ assert.equal(receipt.pay,client.pay+receipt.salvage+receipt.bonus-receipt.costs)
+ assert(!invoice(s,client,run,900,{preserved:true}))
+ assert(!sign(s,client))
+ const next=currentOffer(s)
+ assert.equal(next.scope,'vanity')
+ const penalty=invoice(s,next,sign(s,next),100000,{preserved:false})
+ assert.equal(penalty.change,-2)
+ assert.equal(penalty.bonus,0)
+ assert.equal(penalty.salvage,0)
+ for(let i=0;i<2;i++){
+  const t=offer(s,1)
+  assert(invoice(s,t,sign(s,t),100,{preserved:true}))
+ }
+ const large=offer(s,2)
+ assert.equal(s.company.reputation,10)
+ s.cash=400000
+ assert(large.offer.rate<450)
+ assert(invest(s,'haul')&&invest(s,'broker'))
+ const revised=offer(s,2)
+ assert(revised.pay>large.pay&&expenses(revised,3600)<expenses(large,3600))
+ assert(sign(s,revised))
+ assert.deepEqual(restore(backup(s)).company,s.company)
+ assert(!restore(backup(s)).runs.client)
+ console.log('Client choice, net invoice, reputation, operating costs and bid turnover passed')
+}

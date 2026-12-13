@@ -1,4 +1,5 @@
 import source from '../../assets/level.json' with {type:'json'}
+import {expenses,invoice} from './offers.mjs'
 import {hostCrew} from './crew.mjs'
 import {company,handoff,titles} from './company.mjs'
 import {rank} from './career.mjs'
@@ -17,7 +18,7 @@ import {Sound} from './audio.mjs'
 const params=new URLSearchParams(location.search)
 export function launch({free:practice,job,state,run,gpu,daily,beat,yard}){
 const task=yard?{name:'Company yard',address:'Workshop & practice lot',id:'yard'}:job||practice,ticket=job?.seed,index=ticket?jobs.findIndex(j=>j.id===job.site):jobs.indexOf(task)
-const slot=ticket?(job.district?'district':job.weekly?'weekly':'dispatch'):daily?'daily':job?.id
+const slot=ticket?(job.offer?'client':job.district?'district':job.weekly?'weekly':'dispatch'):daily?'daily':job?.id
 const firm=company(state?.company)
 const contract=yard?{...loadout(state,{}),yard:true,company:firm,photos:campaign.filter(j=>state.records[j.id]).map(j=>j.id),title:titles[rank(state)],goal:101,p:{x:4.8,y:0,z:-1.8,yaw:0,pitch:0}}:ticket?ticketKit(job):daily?daily.contract:job?loadout(state,job):null
 if(contract&&(!ticket||job.district)&&!daily){
@@ -114,7 +115,7 @@ if(yard||job&&save?.run!==run)save=null
 if(save&&level.shellSize===save.length&&level.shellSize<level.nodes.length)level.nodes.length=level.shellSize
 const fixture={desktopLCD:'monitor',archive:'filing unit',stall:'stall',pendant:'light',loungeSeat:'sofa'}[job?.scope]
 const title=task?.name||'Alder Lane'
-const desk=order=>{const url=new URL(location);url.searchParams.delete('yard');if(yard&&order==='workshop')url.searchParams.set('workshop','1');if(ticket){if(job.weekly)order='weekly';else url.searchParams.set('ticket',typeof order==='number'?order:ticket)}if(daily)order=slot;if(typeof order==='string')url.searchParams.set('order',order);for(const key of ['free','start','vehicle','classic','sandbox'])url.searchParams.delete(key);url.searchParams.set('office',practice?'free':'career');location.replace(url.href)}
+const desk=order=>{const url=new URL(location);url.searchParams.delete('yard');if(yard&&order==='workshop')url.searchParams.set('workshop','1');if(ticket){if(job.offer)order='offers';else if(job.weekly)order='weekly';else url.searchParams.set('ticket',typeof order==='number'?order:ticket)}if(daily)order=slot;if(typeof order==='string')url.searchParams.set('order',order);for(const key of ['free','start','vehicle','classic','sandbox'])url.searchParams.delete(key);url.searchParams.set('office',practice?'free':'career');location.replace(url.href)}
 if(task){
  document.title='LOWLINE · '+title
  $('message').textContent='Preparing '+title+'…'
@@ -160,7 +161,7 @@ if(yard){
  $('pauseDesk').onclick=()=>desk('workshop')
 }
 if(ticket){
- const label=(job.weekly?'Weekly project':'Dispatch')+'  /  № '+ticket
+ const label=job.offer?job.offer.client:(job.weekly?'Weekly project':'Dispatch')+'  /  № '+ticket
  document.querySelector('#start .tag').textContent=label
  document.querySelector('#complete .tag').textContent=label
 }
@@ -243,7 +244,7 @@ function pause(){
   $('challenge').textContent='Daily shift · '+shiftGoal(frame.score)
  }else if(ticket){
   $('challenge').hidden=false
-  $('challenge').textContent=job.brief
+  $('challenge').textContent=job.brief+(job.offer?' Running costs '+money(expenses(job,frame.tick))+' · '+money(job.offer.rate)+'/min':'')
  }else if(job){
   const [label,...permitted]=specialty[job.id]
   const valid=job.glazing?frame.score.preserved:frame.site.p.used.every(id=>permitted.includes(id))
@@ -641,11 +642,12 @@ worker.onmessage=({data})=>{
   if(daily){
    if(!punchCard())return
   }else if(ticket){
-   const current=load(),bill=closeOrder(current,job,run,frame.tick,frame.score,shiftDay(),frame.site?.p.used)
+   const current=load()
+   const bill=job.offer?invoice(current,job,run,frame.tick,frame.score,frame.site?.p.used):closeOrder(current,job,run,frame.tick,frame.score,shiftDay(),frame.site?.p.used)
    if(!bill||!write(current)){$('result').textContent='Could not close this ticket. Check your career in the office.';return}
    const pb=!bill.previous||bill.previous>frame.tick
    $('result').textContent=job.name+' · '+(pb?'Personal best':'Best '+fmt(bill.previous))+(beat?(frame.tick<beat?' · Challenge beaten':' · Rival '+fmt(beat)):'')
-   const row=(name,n)=>'<div>'+name+' <b>'+money(n)+'</b></div>'
+   const row=(name,n)=>'<div>'+name+' <b>'+(typeof n==='string'?n:money(n))+'</b></div>'
    $('receipt').hidden=false
    $('receipt').innerHTML=row('Fee',job.pay)+row('Time',bill.bonus)+(job.salvage?row('Preservation',bill.salvage):'')+(bill.milestone?row('Project',bill.milestone):'')+row('Balance',current.cash)
    $('after').textContent=bill.milestone?'Weekly project complete':job.weekly?'Stage paid in full':'Share this ticket and your finish time.'
@@ -657,7 +659,14 @@ worker.onmessage=({data})=>{
    }
    $('again').onclick=()=>desk(job.district?districtNumber(current):current.nextTicket)
    $('retry').hidden=false
-   if(!job.weekly&&!job.district){
+   if(job.offer){
+    $('result').textContent=job.offer.client+' · '+job.name
+    $('receipt').innerHTML=row('Fee',job.pay)+row('On time',bill.bonus)+(job.salvage?row('Preservation',bill.salvage):'')+
+     row('Setup & operations','−'+money(bill.costs))+row('Net income',money(bill.pay))+row('Balance',current.cash)
+    $('after').textContent='Reputation '+bill.reputation+' / 100 ('+(bill.change>=0?'+':'')+bill.change+') · Next round available'
+    $('again').textContent='Review offers'
+    $('retry').hidden=true
+   }else if(!job.weekly&&!job.district){
     const best=current.times[ticket]
     const table=scores(ticket,best)
     const place=table.entries.findIndex(([tag])=>tag===table.tag)

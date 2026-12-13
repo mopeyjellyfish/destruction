@@ -1,4 +1,5 @@
 import {commercialSeed,districtSeed,districtOpen,districtNumber,refitSeed,scores,order,takeOrder,validSeed,weeklyOrder,weeklyStage,share,nextTicket} from './orders.mjs'
+import {currentOffer,expenses,offer,sign} from './offers.mjs'
 import {company,invest,fittings,titles,finishes} from './company.mjs'
 import {hire,hireCost} from './career.mjs'
 import {office} from './office.mjs'
@@ -65,8 +66,9 @@ export function select(params,launch){
    <span id="shift"></span></div>
   <div id="darken"></div>
   <section id="listing" hidden>
-   <div class="officeTop">${back}<div id="count"></div><button id="dispatch">Dispatch</button><button id="project">Weekly</button><button id="daily"></button><button id="shopLink"></button></div>
+   <div class="officeTop">${back}<div id="count"></div><button id="offers">Offers</button><button id="dispatch">Dispatch</button><button id="project">Weekly</button><button id="daily"></button><button id="shopLink"></button></div>
    <div id="brief" aria-live="polite"></div>
+   <div id="quotes" hidden></div>
    <div id="dispatchRow" hidden><button id="district">Districts</button><button id="commercial">Commercial</button><button id="refits">Refits</button><button id="ticketLink">Copy challenge</button><button id="ticketBack">Work orders</button></div>
    <div id="jobs" aria-label="Work orders"></div>
    <div class="officeBottom"><button id="prev"><kbd>Q</kbd> Previous</button>
@@ -154,6 +156,12 @@ export function select(params,launch){
   if(page==='free')return leave({free:job})
   state=load()
   if(ticket){
+   if(ticket.offer){
+    const run=sign(state,ticket)
+    if(!run){ticket=currentOffer(state);workOrder();return}
+    if(persist())leave({job:ticket,state,run})
+    return
+   }
    if(ticket.weekly&&ticket.seed!==weeklyOrder(state,shiftDay()).seed){ticket=weeklyOrder(state,shiftDay());return workOrder()}
    if(ticket.district&&!districtOpen(state,ticket))return workOrder()
    if(!ticket.district&&!ticket.weekly&&state.runs.dispatch&&state.dispatchSeed!==ticket.seed&&!confirm('Replace the current dispatch checkpoint?'))return
@@ -188,11 +196,15 @@ export function select(params,launch){
    clock.onclick=null;clock.hidden=false
    clock.classList.add('travel')
    $('clockStamp').textContent=payload.free?'Free play':'Signed'
-   $('clockId').textContent=payload.yard?'Company yard':ticket?'№ '+ticket.seed:daily?'Daily shift':'№ '+serial(index).padStart(4,'0')
+   $('clockId').textContent=payload.yard?'Company yard':ticket?.offer?ticket.offer.client:ticket?'№ '+ticket.seed:daily?'Daily shift':'№ '+serial(index).padStart(4,'0')
    launch({...payload,gpu})
   },prefs.motion?370:0)
  }
  function pick(n){
+  if(ticket?.offer){
+   ticket=offer(state,(ticket.offer.index+n-index+3)%3)
+   sound.play('paper');return workOrder()
+  }
   if(ticket?.weekly||ticket?.district)return
   if(ticket){
    const seed=nextTicket(ticket.seed,n-index)
@@ -208,9 +220,14 @@ export function select(params,launch){
   if(run&&persist())leave({job:jobs[index],state,run})
   else paint()
  }
+ $('offers').onclick=()=>{
+  daily=null
+  ticket=ticket?.offer?null:currentOffer(state)
+  sound.play('paper');workOrder()
+ }
  $('dispatch').onclick=()=>{
   daily=null
-  ticket=ticket&&!ticket.weekly?null:order(state.runs.dispatch?state.dispatchSeed:state.nextTicket||12)
+  ticket=ticket&&!ticket.weekly&&!ticket.offer?null:order(state.runs.dispatch?state.dispatchSeed:state.nextTicket||12)
   sound.play('paper');workOrder()
  }
  $('project').onclick=()=>{
@@ -251,6 +268,33 @@ export function select(params,launch){
   $('accept').innerHTML='<kbd>↵</kbd>'+(active?'Continue shift':done?'Replay shift':'Take daily shift')
   for(const button of $('jobs').children)button.setAttribute('aria-pressed','false')
  }
+ function offerOrder(){
+  const j=ticket,c=company(state.company),bid=j.offer
+  const reserved=!!state.runs.client,active=reserved&&state.clientIndex===bid.index
+  const locked=c.reputation<bid.needs
+  const price=expenses(j,j.par*60),net=j.pay-price
+  $('count').textContent='Reputation '+c.reputation+' / 100'
+  const photo=photos[j.scope]||photos[j.site]
+  const kit=store.find(s=>s.id===j.gear||s.key===j.gear+1).name
+  $('brief').innerHTML=`<div class="snapshot"><img src="${image(photo)}" alt="${j.name}"><em>${j.address}</em>
+    <div class="punches"><strong>${active?'Crew reserved':'Choose one of three'} · ${kit} on loan</strong></div>
+   </div><div class="order dispatch bid">
+    <div class="printHead">${bid.client} <small>Round ${c.orders+1}</small></div>
+    <h1>${j.name}</h1><small>${money(bid.setup)} setup + ${money(bid.rate)}/min · Max 45%</small>
+    <div class="terms">Net at ${time(j.par)} · ${money(net)} before bonuses<br>On time +${money(Math.round(j.pay*.2))} · ${j.selective?'Protect +'+money(j.salvage):'Clear '+j.goal+'%'}</div>
+    <div class="pencil">${j.brief}</div>
+    <div class="fee">Fee &nbsp; ${money(j.pay)}</div></div>`
+  $('quotes').replaceChildren()
+  for(let i=0;i<3;i++){
+   const t=offer(state,i),button=document.createElement('button')
+   button.textContent=t.offer.client+' · '+(t.offer.needs>c.reputation?t.offer.needs+' rep':money(t.pay))
+   button.setAttribute('aria-pressed',String(i===bid.index))
+   button.onclick=()=>{ticket=t;workOrder()}
+   $('quotes').append(button)
+  }
+  $('accept').disabled=locked||reserved&&!active
+  $('accept').textContent=active?'Resume client job':reserved?'Crew already booked':locked?'Requires '+bid.needs+' reputation':'Sign with '+bid.client
+ }
  function ticketOrder(){
   const j=ticket,slot=j.district?'district':j.weekly?'weekly':'dispatch'
   const stage=weeklyStage(state,shiftDay()),active=state.runs[slot]&&state[slot+'Seed']===j.seed
@@ -284,10 +328,13 @@ export function select(params,launch){
   $('accept').textContent=locked?'Finish the tower to unlock':active?'Continue order':j.weekly&&stage===3?'Replay finale':'Sign work order'
  }
  function workOrder(){
+  if(ticket?.offer)ticket=offer(state,ticket.offer.index)
   const job=jobs[index],practice=page==='free',record=state.records[job.id]
-  for(const id of ['dispatch','project'])$(id).hidden=practice
+  for(const id of ['dispatch','project','offers'])$(id).hidden=practice
   $('jobs').hidden=!!ticket
-  $('dispatchRow').hidden=!ticket
+  $('offers').textContent=ticket?.offer?'Work orders':state.runs.client?'Client job':'Offers'
+  $('quotes').hidden=!ticket?.offer
+  $('dispatchRow').hidden=!ticket||!!ticket.offer
   $('prev').hidden=$('next').hidden=!!(ticket?.weekly||ticket?.district)
   $('district').hidden=!!ticket?.weekly
   $('district').textContent=ticket?.district?'Dispatch':'Districts'
@@ -307,6 +354,7 @@ export function select(params,launch){
   $('daily').hidden=practice
   $('daily').setAttribute('aria-pressed',String(!!daily))
   $('daily').textContent=daily?'Work orders':state.card?.day===shiftDay()?'✓ Daily shift':'Daily shift  +'+money(shiftPay)
+  if(ticket?.offer)return offerOrder()
   if(ticket)return ticketOrder()
   if(daily)return dailyOrder()
   if(!locked&&need){
@@ -351,6 +399,7 @@ export function select(params,launch){
     <div class="profile"><button id="rename"></button><button id="paint"></button></div>
     <div class="figures">${c.jobs} jobs · ${money(c.income)} billed · ${c.tonnes} kg recovered · ${c.best} best chain</div>
     <div id="inventory"></div>
+    <div class="figures">Rep ${c.reputation}/100 · ${c.orders} client jobs · ${money(c.expenses)} costs</div>
     <div class="figures">Mastery · ${mastery} jobs on one tool · Paint unlocks at 3 / 6 / 9</div>
    </div><div class="officeBottom"><button id="stock">Standard bucket</button><button id="walkYard">Visit workshop →</button></div>`
   $('rename').textContent=c.name+'  ✎'
@@ -430,7 +479,7 @@ export function select(params,launch){
      incoming.next=load().next
      state=incoming
      if(!persist())return
-     for(const slot of ['daily','weekly','district','dispatch'])localStorage.removeItem(checkpoint(slot))
+     for(const slot of ['daily','weekly','district','dispatch','client'])localStorage.removeItem(checkpoint(slot))
      daily=null
      for(const j of jobs)localStorage.removeItem(checkpoint(j.id))
      index=Math.min(rank(state),campaign.length-1)
@@ -501,6 +550,7 @@ export function select(params,launch){
   if(workshop)show('equipment')
   const targetIndex=jobs.findIndex(j=>j.id===params.get('order'))
   if(returning==='career'&&validSeed(linkSeed)){ticket=order(linkSeed);workOrder()}
+  if(returning==='career'&&params.get('order')==='offers'){ticket=currentOffer(state);workOrder()}
   if(returning==='career'&&params.get('order')==='weekly'){ticket=weeklyOrder(state,shiftDay());workOrder()}
   if(returning==='career'&&params.get('order')==='daily'){daily=dispatch();workOrder()}
   if(returning==='career'&&targetIndex>=0&&open(state,targetIndex)){

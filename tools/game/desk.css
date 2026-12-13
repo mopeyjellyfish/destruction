@@ -243,3 +243,11 @@ body{--office:url(TRAILER_IMAGE)}
 #driver footer{font:14px Mono;color:#efdeb8}
 #brief .times{display:grid;grid-template-columns:1fr 1fr;font:.81em Mono;letter-spacing:0;text-align:center;white-space:pre}
 .times .personal{color:#066658;font-weight:bold}
+#quotes{position:absolute;left:0;right:0;bottom:12%;display:flex;justify-content:center;gap:.7em}
+#board #quotes button{font:1.12em Title;background:#251d12eb;color:#ffda8a}
+#board #quotes button[aria-pressed=true]{background:#fdce62;color:#1e180f;transform:rotate(-2deg)}
+#board #workbench #inventory button{padding:.48em 0}
+#board #workbench .figures{padding:.64em 0}
+#board #workbench{max-height:76vh;overflow-y:auto}
+.bid .terms{font-size:.97em}
+@media(max-aspect-ratio:1/1){#quotes{gap:.3em}#board #quotes button{font-size:1em}}

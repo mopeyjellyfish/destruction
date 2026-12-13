@@ -49,6 +49,12 @@ Finish before the deadline to earn 20% extra. Running over time keeps the full b
 
 Choose **Copy challenge** to share a ticket and up to eight anonymous best times. Pass the updated link back after playing to compare runs. Times come from players' browsers and are unverified.
 
+### Competing offers
+
+Open **Career → Offers** and compare three clients with **Q / E**. Signing reserves one client job until you finish it. Regular work stays available and keeps a separate checkpoint. The quote shows the setup charge, running costs per simulation minute, and projected net income at the deadline before bonuses. Pausing stops the meter. Costs are capped at 45% of the base fee.
+
+A client finish earns four reputation points on time or two after the deadline. Losing the preservation bonus costs two reputation points instead. Other paid jobs build reputation too. Summit Group opens at ten points. Buy the fleet service centre to reduce running costs or the regional office to negotiate higher fees. Upgrades apply to future quotes.
+
 ### Running your company
 
 Visit **Equipment → Yard** to walk around your fleet and practice. Press **E** inside the workshop or choose **Equipment → Workshop** to name the company, buy upgrades and fit the excavator with a grapple or sorting rake. Finish 3, 6 and 9 jobs using the same tool or machine to unlock paint finishes.
