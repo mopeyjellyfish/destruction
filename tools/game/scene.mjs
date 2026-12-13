@@ -1,3 +1,4 @@
+import {cloudLayer,cloudUniforms} from './clouds.mjs'
 import {atmosphere} from './weather.mjs'
 import {collapseReplay} from './replay.mjs'
 import {extraPieces} from './section.mjs'
@@ -60,6 +61,7 @@ function surface(survey,grain,maps,glass=false,building=false,soot){
    s.vertexShader='uniform highp sampler2D burns; flat varying vec4 burn;\n'+s.vertexShader
    s.fragmentShader='flat varying vec4 burn;\n'+s.fragmentShader
   }
+  Object.assign(s.uniforms,maps.clouds.def)
   s.uniforms.wet=maps.wet
   s.uniforms.mapleBark={value:maps.maple_bark}
   s.uniforms.weathered_plank_siding={value:maps.weathered_plank_siding}
@@ -80,6 +82,7 @@ function surface(survey,grain,maps,glass=false,building=false,soot){
    `)
   s.fragmentShader=`
    uniform sampler2D grainMap,weathered_plank_siding,mapleBark;
+   ${cloudUniforms}
    uniform float wet,survey;varying float f;varying float mark;varying vec3 wp;varying vec3 lp;
    float noise(vec2 p){return texture2D(grainMap,p*(1./256.)).r;}
   `+s.fragmentShader.replace('#include <color_fragment>',`
@@ -183,6 +186,7 @@ function surface(survey,grain,maps,glass=false,building=false,soot){
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.017,.011,.008)+diffuseColor.rgb*.092,ash*.93);
    }`:''}
   `).replace('#include <opaque_fragment>',`
+    outgoingLight*=daylightAt(wp);
     if(survey>1.5&&mark<-.5)outgoingLight=mix(outgoingLight,vec3(.02,.8,.56),.65);
     else if(survey>0.5&&mark>0.5&&(survey>1.5||wp.y>1.104)){
       outgoingLight=mix(outgoingLight,vec3(1.,.184,.012),.38+.54*step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/10.)));
@@ -201,6 +205,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  const [[lot,model,kit,room,dozer,crane,operator,neighbors,arcade],maps,depot]=await Promise.all([
   Promise.all(files.map(load)),landscape(scene,scenery,level.environment),level.contract?.yard||level.contract?.head?load(DEPOT):null])
  maps.wet={value:0}
+ maps.clouds=cloudLayer(r,gpu?.device)
  const survey={value:0},grain=noiseMap(),mat=surface(survey,grain,maps)
  const drawScene=lighting(r,camera)
  scene.fog=new T.FogExp2(0xacbac3,.0066)

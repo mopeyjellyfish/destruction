@@ -53,7 +53,16 @@ const assert=require('node:assert/strict')
   assert.equal(await p.textContent('#brief h1'),'Glasshouse')
   assert(!requests.some(url=>/\.glb$|\/main-/.test(url)))
   await p.click('#accept')
-  await p.click('#begin',{timeout:55000})
+  await p.waitForSelector('#begin',{timeout:55000})
+  if(backend==='WebGPU'){
+   // The previous menu step selected Performance, which skips cloud work.
+   await p.evaluate(()=>{
+    const q=document.querySelector('#quality')
+    q.value='balanced';q.dispatchEvent(new Event('change'))
+   })
+   await p.waitForSelector('#game[data-clouds="WebGPU"]')
+  }else assert.equal(await p.getAttribute('#game','data-clouds'),null)
+  await p.click('#begin')
   await p.waitForFunction(()=>game.dataset.target==='glass')
   await p.keyboard.press('f')
   if(backend==='WebGPU')await p.waitForSelector('#game[data-survey="WebGPU"]')

@@ -147,7 +147,9 @@ export function office(board,backend,prefs,onReady,highlight){
   map.dispose()
   if(renderer.backend.isWebGPUBackend){
    renderer.setSize(1,1,false)
-   return (building,canvas,level)=>survey(renderer,building,canvas,level)
+   const draw=(building,canvas,level)=>survey(renderer,building,canvas,level)
+   draw.device=renderer.backend.device
+   return draw
   }
   renderer.dispose()
  }}

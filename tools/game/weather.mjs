@@ -105,7 +105,7 @@ export function atmosphere(scene,building,camera,sun,rim,hemi,maps,level){
  const shower=drizzle(scene,building)
  const sky=new T.Mesh(new T.SphereGeometry(169,36,18),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
-  uniforms:{panorama:{value:maps.daylight},lightDir:{value:new T.Vector3()},tone:{value:new T.Color()},clouds:{value:0},wind:{value:0},glow:{value:0}},
+  uniforms:{...maps.clouds.def,panorama:{value:maps.daylight},lightDir:{value:new T.Vector3()},tone:{value:new T.Color()},clouds:{value:0},wind:{value:0},glow:{value:0}},
   vertexShader:`
    varying vec3 direction;
    void main(){
@@ -114,7 +114,8 @@ export function atmosphere(scene,building,camera,sun,rim,hemi,maps,level){
    }`,
   fragmentShader:`
    varying vec3 direction;
-   uniform sampler2D panorama;
+   uniform sampler2D panorama,weatherMap;
+   uniform vec3 cloudOffset;
    uniform vec3 lightDir,tone;
    uniform float clouds,wind,glow;
    void main(){
@@ -126,6 +127,11 @@ export function atmosphere(scene,building,camera,sun,rim,hemi,maps,level){
     float disc=max(dot(d,lightDir),0.);
     sky=mix(sky,tone*(.43+.64*luma),glow*(1.-smoothstep(.02,.66,d.y))*.82);
     sky+=tone*(1.-clouds)*(.3*pow(disc,9.)+1.55*pow(disc,270.)+5.*smoothstep(.99981,.99994,disc));
+    vec2 sampleAt=(cameraPosition.xz+d.xz*(98.-cameraPosition.y)/max(.062,d.y))*.0022+vec2(cloudOffset.z,cloudOffset.z*.31);
+    vec2 vapor=texture2D(weatherMap,sampleAt).rg;
+    float coverage=vapor.r*smoothstep(.06,.23,d.y);
+    vec3 silver=mix(tone,vec3(.46,.55,.64),clouds)*(.35+.88*vapor.g);
+    sky=mix(sky,silver,coverage*.81);
     gl_FragColor=vec4(sky,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -158,6 +164,7 @@ export function atmosphere(scene,building,camera,sun,rim,hemi,maps,level){
   scene.environmentIntensity=.62-.14*warmth-.16*overcast
   scene.fog.color.copy(mist).lerp(amber,warmth).lerp(grey,overcast)
   scene.fog.density=(low?.0075:.0066)+.006*overcast
+  maps.clouds.update(time,u.lightDir.value,overcast,low)
   wet.value=film
   shower(time,survey?0:rain,low,cab)
   return moved

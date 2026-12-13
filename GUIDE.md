@@ -136,7 +136,7 @@ Hand tools have separate reach limits. Holes and saw cuts in thin panels expose 
 
 ## Laptop graphics
 
-The site office uses WebGPU when available, with WebGL 2 as a fallback. It draws on camera changes and stops when the view settles. On WebGPU the **F** survey uses an instanced model of the site, with amber pieces above the line and a cyan position marker. The detailed first-person renderer uses WebGL 2. Append `?renderer=webgl` to force the WebGL office and survey.
+The site office uses WebGPU when available, with WebGL 2 as a fallback. It draws on camera changes and stops when the view settles. On WebGPU the **F** survey uses an instanced model of the site, with amber pieces above the line and a cyan position marker. During play WebGPU renders a cloud layer whose density and light drive the sky and moving shadows. Performance mode skips that pass. The detailed scene uses WebGL 2. Append `?renderer=webgl` to use WebGL alone.
 
 Auto starts with the Balanced budget of 1.24 million rendered pixels and targets 60 FPS. It can reduce resolution, remove shadows and trim effects under sustained load. High enables the depth-based lighting pass and multisampling. Performance omits real-time shadows and grass and renders at most 610,000 pixels. All modes use the same physics settings and scoring. The game interface stays at the browser's native resolution.
 
