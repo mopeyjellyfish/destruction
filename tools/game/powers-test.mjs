@@ -26,6 +26,16 @@ function step(j,key,dx=0){
  j.step({keys:new Set(key?[key]:[]),dx})
  return j.fx.filter(e=>e[0]==='burst').length
 }
+// Resume an older checkpoint while an effect is still in flight.
+{
+ const legacy={id:5,hit:.74,kick:[1,2,3],spin:[4,5,6]}
+ const j=start(true,{powers:{waves:[[[legacy],[]]]}})
+ const packed=[[[5,.74,1,2,3,4,5,6],[]]]
+ assert.deepEqual(j.site.powers.waves,packed)
+ const restored=start(true,JSON.parse(JSON.stringify(j.site.state())))
+ assert.deepEqual(restored.site.powers.waves,packed)
+ j.free();restored.free()
+}
 const starter=start(true,null,{tools:[0],vehicles:[],p:{tool:0}})
 starter.site.choose(5);assert.equal(starter.site.p.tool,0)
 starter.free()

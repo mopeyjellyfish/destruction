@@ -4,7 +4,8 @@ import {person} from './scale.mjs'
 // Purely arcade damage, in the same unitless points as Job.damage.
 // Snapshot the expanding effect once. Pay for each affected part only once
 // even when debris moves back into a later band.
-const local=v(),inv=quat(),contact=v()
+const stride=8 // piece ID, damage, velocity xyz, rotation xyz
+const local=v(),inv=quat(),contact=v(),nearest=v(),direction=v()
 function wave(job,center,large,soot,changed){
  const radius=large?3.65:2.12,bands=Array.from({length:7},()=>[])
  for(const u of job.units){
@@ -12,40 +13,45 @@ function wave(job,center,large,soot,changed){
   const span=radius+(u.s[0]+u.s[1]+u.s[2])*.5
   if(u.p.distanceToSquared(center)>span*span)continue
   local.copy(center).sub(u.p).applyQuaternion(inv.copy(u.q).invert())
-  for(let k=0;k<3;k++){
-   const h=u.s[k]*.5
-   contact.setComponent(k,clamp(local.getComponent(k),-h,h))
-  }
+  const x=u.s[0]*.5,y=u.s[1]*.5,z=u.s[2]*.5
+  contact.set(clamp(local.x,-x,x),clamp(local.y,-y,y),clamp(local.z,-z,z))
   const d=contact.distanceTo(local)/radius
   if(d>=1)continue
   // Remember the nearest burn in local coordinates. A scorched board
   // keeps its mark even after the solver turns it over or drops it.
   const old=soot.get(u.i)
   if(d<.91&&(!old||old[4]>d)){
-   soot.set(u.i,[...local.toArray(),radius,d])
+   soot.set(u.i,[local.x,local.y,local.z,radius,d])
    changed.add(u.i)
   }
-  const point=contact.clone().applyQuaternion(u.q).add(u.p)
+  const point=nearest.copy(contact).applyQuaternion(u.q).add(u.p)
   const gain=(1-d)**1.45
-  const dir=u.p.clone().lerp(point,.55).sub(center)
+  const dir=direction.copy(u.p).lerp(point,.55).sub(center)
   dir.y+=.22
   const kick=dir.normalize().multiplyScalar((large?15:11)*Math.sqrt(gain)/(1+Math.sqrt(u.mass)*.14))
   const spin=point.sub(u.p).cross(kick).multiplyScalar(3).clampLength(0,9)
-  bands[Math.floor(d*7)].push({id:u.i,hit:(large?4.9:2.95)*gain,kick:kick.toArray(),spin:spin.toArray()})
+  // One flat array per tick avoids thousands of short-lived objects.
+  bands[Math.floor(d*7)].push(u.i,(large?4.9:2.95)*gain,kick.x,kick.y,kick.z,spin.x,spin.y,spin.z)
  }
  job.fx.unshift(['burst',...center.toArray(),large?2:1])
  return bands
 }
-function push(job,{id,hit,kick,spin}){
- const u=job.units[id]
+function loadBand(band){
+ // Early saves stored one object per piece.
+ if(!band.length||typeof band[0]==='number')return band
+ return band.flatMap(e=>[e.id,e.hit,...e.kick,...e.spin])
+}
+function push(job,band,i){
+ const u=job.units[band[i]]
  if(!u||u.flat||job.tips.has(u))return
- const dv=v(...kick),loose=u.live
- if(!loose)job.damage(u,hit,dv)
+ const dv=direction.fromArray(band,i+2),loose=u.live
+ if(!loose)job.damage(u,band[i+1],dv)
  if(!u.live)return
  if(job.fast)job.fast.wake(u)
  const body=u.body
  if(loose)body.setLinvel(dv.multiplyScalar(.65).add(body.linvel()).clampLength(0,10),true)
- body.setAngvel(v(...spin).add(body.angvel()).clampLength(0,12),true)
+ const spin=nearest.fromArray(band,i+5)
+ body.setAngvel(spin.add(body.angvel()).clampLength(0,12),true)
 }
 // Local face coordinates keep each game marker glued to its own piece.
 const zAxis=v(0,0,1),axis=v(),rotation=quat(),point=v()
@@ -55,7 +61,7 @@ export class Powers{
   this.soot=new Map(saved?.soot||[])
   this.changed=new Set()
   this.tokens=saved?.tokens||[]
-  this.waves=saved?.waves||[]
+  this.waves=saved?.waves?.map(bands=>bands.map(loadBand))||[]
   this.ready=saved?.ready||0
   this.sync()
  }
@@ -153,7 +159,8 @@ export class Powers{
   this.sync()
   for(let i=this.waves.length-1;i>=0;i--){
    const bands=this.waves[i]
-   for(const effect of bands.shift())push(job,effect)
+   const band=bands.shift()
+   for(let at=0;at<band.length;at+=stride)push(job,band,at)
    if(!bands.length)this.waves.splice(i,1)
   }
  }
