@@ -35,6 +35,7 @@ export class Job {
   const world=this.world=new R.World(v(0,-9.81,0))
   world.timestep=dt;world.numSolverIterations=4
   this.events=new R.EventQueue(true);this.index=new Map();this.tick=0;this.stable=0
+  this.chain={count:0,best:0,until:0}
   this.ties=new Set();this.hanging=new Set();this.live=[];this.queue=[];this.fx=[]
   this.active=new Set();this.tips=new Map();this.crowns=new Map()
   this.changed=new Set()
@@ -264,6 +265,13 @@ export class Job {
    if(this.top===u)this.top=null
   }
   this.live.push(u);this.active.add(u)
+  // Count on the physics clock. A slow display may skip several packets.
+  if(!this.restoring){
+   const chain=this.chain
+   chain.count=this.tick<chain.until?chain.count+1:1
+   chain.best=Math.max(chain.best,chain.count)
+   chain.until=this.tick+90
+  }
   if(this.fx.length<18)this.fx.push([u.kind,u.p.x,u.p.y,u.p.z,velocity?Math.min(mag(velocity),6):1])
   // Queue rather than recurse, since two parents may fail on the same solver tick.
   for(const child of u.children){
@@ -538,7 +546,7 @@ export class Job {
    for(const u of this.bearings[0])if(!u.live)posts++
   }
   const preserved=this.contract?.glazing&&this.bearings.every(group=>group.every(u=>!u.live))
-  this.score={left,posts,preserved,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,held:this.lift?.u.kind,count:this.live.length}
+  this.score={chain:this.chain,left,posts,preserved,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,held:this.lift?.u.kind,count:this.live.length}
  }
  step(input){
   if(this.won)return

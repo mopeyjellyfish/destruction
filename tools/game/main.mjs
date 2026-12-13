@@ -1,6 +1,6 @@
 import source from '../../assets/level.json' with {type:'json'}
 import {assemble} from './sites.mjs'
-import {specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
+import {accept,specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
 import {fov} from './scale.mjs'
 import {hz,stepMs} from './clock.mjs'
 import {initialQuality} from './quality.mjs'
@@ -15,6 +15,8 @@ const task=job||practice,index=jobs.indexOf(task)
 const contract=job?loadout(state,job):null
 const $=id=>document.getElementById(id),canvas=$('game')
 const audio=new Sound()
+const motion=preferences().motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+$('complete').classList.toggle('animate',motion)
 audio.enabled=preferences().sound
 const quality=$('quality')
 quality.value=initialQuality()
@@ -156,6 +158,8 @@ function capture(){
  try{canvas.requestPointerLock()?.catch(()=>{free=true})}catch{free=true}
 }
 function play(reset=false,state=null){
+ clearTimeout(stopSound)
+ if(reset){lastTier=0;lastCue=0;chainBar.hidden=true}
  pressed.clear()
  if(reset){
   view.clean=false;$('hud').style.visibility=''
@@ -211,6 +215,15 @@ $('home').onclick=()=>{
  change('start')
 }
 $('again').onclick=()=>play(true)
+$('retry').onclick=()=>{
+ const current=load()
+ if(current.runs[job.id])return desk(job.id)
+ const nextRun=accept(current,index)
+ if(!nextRun||!write(current))return desk(job.id)
+ run=nextRun
+ $('retry').hidden=true
+ play(true)
+}
 $('photo').onclick=()=>{change('hud');view.survey=false;scene.scan(false);view.mode=2;view.cut=true;message('Drag to orbit · Esc for results')}
 document.addEventListener('pointerlockchange',()=>{
  const locked=document.pointerLockElement===canvas
@@ -309,8 +322,26 @@ canvas.onwheel=e=>{
  if(looking())view.dist=clamp(view.dist*Math.exp(dy*.0016),5,27)
  else send('move',{dx:0,dy:0,wheel:dy})
 }
+const chainBar=$('collapse'),digits=chainBar.querySelector('b'),fuse=chainBar.querySelector('i')
+let lastTier=0,lastCue=0,stopSound
+function collapse({count,until},tick){
+ const left=until-tick
+ const tier=count>=500?6:count>=250?5:count>=100?4:count>=50?3:count>=20?2:count>=5?1:0
+ const hide=!tier||left<=-35||view.survey||frame.score.won
+ if(chainBar.hidden!==hide)chainBar.hidden=hide
+ if(hide){lastTier=0;return}
+ if(digits.textContent!==String(count))digits.textContent=count
+ fuse.style.transform='scaleX('+clamp(left/90,0,1)+')'
+ if(tier>lastTier){
+  chainBar.classList.toggle('big',tier>=3)
+  if(motion)digits.animate([{transform:'scale(1.26)'},{transform:'scale(1)'}],{duration:210,easing:'ease-out'})
+  if(!view.clean&&tick-lastCue>=10){audio.cue(tier);lastCue=tick}
+ }
+ lastTier=tier
+}
 function status(){
  const {m,score:s,tick}=frame
+ collapse(s.chain,tick)
  const gap=Math.max(0,.65+m.c-m.d)
  text('speed',(Math.abs(m.left+m.right)*1.8).toFixed(1)+' KM/H')
  text('jaw',m.vehicle==='crane'?(m.drop?'Free fall':m.a.toFixed(1)+' m line')+' · '+Math.round(1.09*(m.vx**2+m.vy**2+m.vz**2))+' kJ':
@@ -455,16 +486,20 @@ worker.onmessage=({data})=>{
  scene.apply(frame);recycle(frame)
  if(mode==='hud')audio.update(frame.m,frame.fx,frame.site?.p)
  if(frame.score.won){
-  change('complete');audio.stop()
+  change('complete')
+  audio.cue(0,true);stopSound=setTimeout(()=>audio.stop(),950)
+  const peak=frame.score.chain.best
+  $('highlights').innerHTML='<div><b>'+frame.score.count.toLocaleString()+'</b> Pieces released</div><div><b>'+peak.toLocaleString()+'</b> Biggest chain</div><div><b>'+fmt(frame.tick)+'</b> Time</div>'
   if(document.pointerLockElement)document.exitPointerLock()
   $('result').textContent='All tracked pieces stayed below the line for three seconds. You released '+frame.score.count.toLocaleString()+' pieces in '+fmt(frame.tick)+'.'
   if(job){
-   const current=load(),bill=settle(current,job,run,frame.tick,frame.score,frame.site?.p.used)
+   const current=load(),prevPeak=current.records[job.id]?.peak,bill=settle(current,job,run,frame.tick,frame.score,frame.site?.p.used)
    if(!bill){$('result').textContent='This contract was already closed.';return}
    const paid=write(current)
    const next=job.side?campaign.find(j=>!current.records[j.id]):campaign[index+1]
-   const best=bill.previous==null?'':frame.tick<bill.previous?' New best, '+fmt(bill.previous-frame.tick)+' faster.':' Best '+fmt(bill.previous)+'.'
-   $('result').textContent=frame.score.progress+'% cleared in '+fmt(frame.tick)+' · '+frame.score.count+' pieces released.'+best
+   const best=bill.previous==null?'':frame.tick<bill.previous?' New best, '+((bill.previous-frame.tick)/60).toFixed(2)+'s faster.':' Best '+fmt(bill.previous)+'.'
+   $('result').textContent=job.name+' · '+frame.score.progress+'% cleared.'+best
+   if(prevPeak&&peak>prevPeak)$('highlights').children[1].classList.add('record')
    const fresh=['Cleared','On time',specialty[job.id][0]].filter((_,i)=>bill.earned[i])
    $('earned').hidden=!fresh.length
    $('earned').innerHTML=fresh.map(label=>'<span>✓ '+label+'</span>').join('')
@@ -474,6 +509,7 @@ worker.onmessage=({data})=>{
     $('after').textContent='Unable to save payment. Free some browser storage and resume the job.'
     return
    }
+   $('retry').hidden=false
    $('after').textContent=job.side?'Side job paid in full.':bill.first?'All six contracts complete. Replay any job to collect the remaining stamps.':'Repeat job paid in full.'
    if(next){
     const shop=missing(current,next)

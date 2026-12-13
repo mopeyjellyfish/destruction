@@ -77,6 +77,27 @@ export class Sound {
    src.start(start,Math.random()*.86);src.stop(start+duration+.01)
   }
  }
+ // Short ratchet clicks mark larger collapses. A rising pair of notes
+ // and a low clunk close the job when the last piece settles.
+ cue(level,finish=false){
+  if(!this.enabled||!this.ctx)return
+  const c=this.ctx,t=c.currentTime
+  if(finish){
+   for(const gain of [...this.engine.map(x=>x.level),this.air]){
+    gain.gain.cancelScheduledValues(t);gain.gain.setTargetAtTime(0,t,.03)
+   }
+  }
+  const notes=finish?[[0,129,.54,.15,.48],[.064,440,.22,.31,1],[.187,659,.2,.57,1]]:
+   [[0,280+level*62,.18,.067,.61],[.037,670+level*118,.09,.09,.9]]
+  for(const [delay,hz,volume,length,ratio] of notes){
+   const tone=c.createOscillator(),amp=c.createGain(),at=t+delay
+   tone.type='triangle'
+   tone.frequency.setValueAtTime(hz,at);tone.frequency.exponentialRampToValueAtTime(hz*ratio,at+length)
+   amp.gain.setValueAtTime(.001,at);amp.gain.linearRampToValueAtTime(volume,at+.004)
+   amp.gain.exponentialRampToValueAtTime(.001,at+length)
+   tone.connect(amp);amp.connect(this.bus);tone.start(at);tone.stop(at+length)
+  }
+ }
  stop(){this.ctx?.suspend()}
  update(m,fx,p){
   if(!this.enabled||!this.ctx)return

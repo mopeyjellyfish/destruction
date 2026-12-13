@@ -43,7 +43,7 @@ function save(auto=false){
  const wear=job.units.filter(u=>u.wear&&!u.live).map(u=>[u.i,u.wear])
  const ties=Array.from(job.ties,({p,u,r,s,limit,wear})=>[p.i,u.i,r.toArray(),s.toArray(),limit,wear])
  const tips=Array.from(job.tips,([u,t])=>[u.i,t.dir.toArray(),t.edge,t.angle,t.speed])
- postMessage({type:'save',auto,state:{fast:!!job.fast,tips,site:job.site?.state(),pieces,ties,wear,m:job.m,tick:job.tick,length:level.nodes.length}})
+ postMessage({type:'save',auto,state:{chain:job.chain,fast:!!job.fast,tips,site:job.site?.state(),pieces,ties,wear,m:job.m,tick:job.tick,length:level.nodes.length}})
 }
 function start(state,vehicle){
  job?.free();job=new Job(level,vehicle)
@@ -79,6 +79,7 @@ function start(state,vehicle){
  if(resume){
   for(const [i,wear] of state.wear)job.units[i].wear=wear
   job.tick=state.tick
+  if(state.chain)job.chain=state.chain
   // Older snapshots have no complete equipment history.
   if(level.contract&&state.tick&&!state.site?.p?.used)job.site.use('unknown')
   job.restoring=true

@@ -146,3 +146,8 @@ for(const job of jobs.filter(j=>j.glazing)){
  assert.equal(stampCount(restore(backup(profile))),3)
  assert.equal(profile.records.shed.best,600)
 }
+{
+ const profile=fresh()
+ for(const best of [16,31,12])settle(profile,jobs[0],accept(profile,0),3000,{chain:{best}})
+ assert.equal(restore(backup(profile)).records.shed.peak,31)
+}

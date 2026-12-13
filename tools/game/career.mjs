@@ -67,6 +67,8 @@ export function settle(state,job,run,ticks,score,used=[]){
  state.cash+=job.pay+bonus+salvage
  const prev=state.records[job.id]
  state.records[job.id]={count:(prev?.count||0)+1,best:Math.min(prev?.best??ticks,ticks)}
+ const peak=Math.max(prev?.peak||0,score?.chain?.best||0)
+ if(peak)state.records[job.id].peak=peak
  const allowed=specialty[job.id].slice(1)
  const specialist=job.glazing?score?.preserved:used.length>0&&used.every(id=>allowed.includes(id))
  if(specialist||prev?.specialist)state.records[job.id].specialist=true
@@ -115,6 +117,7 @@ export function restore(text){
   const {count,best}=s.records[id]
   if(!natural(count)||!count||!natural(best))throw Error('Invalid record')
   state.records[id]={count,best}
+  if(natural(s.records[id].peak)&&s.records[id].peak)state.records[id].peak=s.records[id].peak
   if(s.records[id].specialist===true)state.records[id].specialist=true
  }
  return state

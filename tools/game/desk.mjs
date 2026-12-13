@@ -172,7 +172,7 @@ export function select(params,launch){
   const locked=!practice&&!open(state,index),need=!practice&&missing(state,job),active=state.runs[job.id]
   const gear=job.need?.map(id=>store.find(s=>s.id===id).name).join(' or ')
   const action=practice?'Enter free play':locked?'Locked':need?'Get equipment':active?'Continue job':record?'Sign again':'Sign work order'
-  const rule=practice?'All equipment included':locked?'Finish '+jobs[index-1].name+' to unlock':need?'Requires '+gear:active?'Job in progress':record?'Best '+time(record.best/60)+' · '+record.count+' cleared':gear||'Sledgehammer included'
+  const rule=practice?'All equipment included':locked?'Finish '+jobs[index-1].name+' to unlock':need?'Requires '+gear:active?'Job in progress':record?'Best '+time(record.best/60)+(record.peak?' · Best collapse '+record.peak:' · '+record.count+' cleared'):gear||'Sledgehammer included'
   const name=practice?'Free play':job.side?'Side job':'Work order'
   const earned=stamps(job,record)
   const checklist=['Cleared','On time',specialty[job.id][0]]

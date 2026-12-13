@@ -105,3 +105,17 @@ for(const fast of [true,false]){
  j.free()
  console.log('Sleeping pile woke when the supporting block was removed')
 }
+{
+ const blocks=[1,3,5].map(y=>block(100,y))
+ const j=setup(true,...blocks),copy=setup(false,...blocks)
+ drop(j,j.units[0]);j.tick+=89;drop(j,j.units[1])
+ assert.equal(j.chain.best,2)
+ copy.tick=j.tick;copy.chain={...j.chain};copy.restoring=true
+ for(const u of j.live)copy.restorePiece(j.pieceState(u))
+ copy.restoring=false
+ assert.deepEqual(copy.chain,j.chain)
+ copy.tick+=90;drop(copy,copy.units[2])
+ assert.equal(copy.chain.count,1)
+ assert.equal(copy.chain.best,2)
+ j.free();copy.free()
+}
