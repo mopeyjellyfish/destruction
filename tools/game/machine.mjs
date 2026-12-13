@@ -3,6 +3,7 @@ export const v=(x,y,z)=>new Vector3(x,y,z), quat=()=>new Quaternion()
 const up=v(0,1,0), axle=v(0,0,1)
 export const clamp=(n,a,b)=>Math.min(b,Math.max(a,n))
 const approach=(a,b,rate)=>a+clamp(b-a,-rate/60,rate/60)
+export const floorHeight=(x,z)=>x>7.675&&x<16.225&&z>-5.475&&z<9.075?.204:0
 const slab=(x,z)=>clamp(Math.min(x-7.12,16.78-x,z+6,9.6-z),0,1)*.207
 const yaw=a=>quat().setFromAxisAngle(up,a)
 const pitch=a=>quat().setFromAxisAngle(axle,a)

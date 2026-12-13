@@ -261,6 +261,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    let count=0
    for(const e of fx)if(e[0]==='burst')count++
    if(count)for(const [kind,x,y,z,power] of fx)if(kind==='burst')blast.erupt(x,y,z,power,tier.shadow===0,count)
+   for(const [kind,x,y,z,power] of fx)if(kind==='land')blast.land(x,y,z,power,tier.shadow===0)
   }
   building.cut(site?.changes,full,site?.splits)
   if(full){
@@ -270,7 +271,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   building.apply(data,full)
   if(full||data.length||site?.changes?.length)shadowDirty=true
   for(const [kind,x,y,z,power,mode,dx=0,dy=0,dz=0] of fx.slice(0,7)){
-   if(kind==='burst')continue
+   if(kind==='burst'||kind==='land')continue
    const fiber=kind==='fiber'||kind==='batt',chalk=kind==='chalk'||kind==='gypsum'||kind==='mortar',glass=kind==='glass',stone=kind==='stone'||kind==='brick'||kind==='tile'||kind==='ceramic'
    const metal=kind==='metal'||kind==='hardware'||kind==='appliance'
    const color=chalk?0xf1e8d9:glass?0xaad5e5:metal?0x86898b:stone?kind==='brick'||kind==='stone'?0xa35a43:0xe6dfd2:fiber?0xffb4a2:0xe6b779

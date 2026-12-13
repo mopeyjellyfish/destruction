@@ -5,7 +5,7 @@ import {tie,constrain} from './fasteners.mjs'
 import {dt,hz} from './clock.mjs'
 import R from '@dimforge/rapier3d-compat'
 import {response} from './resistance.mjs'
-import {spawn,attachments,drive,v,quat,clamp,ballMass,ballRadius} from './machine.mjs'
+import {spawn,attachments,drive,v,quat,clamp,floorHeight,ballMass,ballRadius} from './machine.mjs'
 export const init=()=>R.init()
 export const line=1.104
 const profiles={...response,brick:[1.8,1.35],appliance:[1.3,1.2],chair:[.58,.49],ceramic:[.64,.45],loose:[.15,.12]}
@@ -415,6 +415,14 @@ export class Job {
   if(this.fast)this.fast.wake(u)
   else u.body.wakeUp()
  }
+ // Keep the strongest floor strike in each short window. A whole roof
+ // coming down should sound like a succession of impacts, even on slow frames.
+ landing(u,speed){
+  const energy=.5*u.mass*speed*speed
+  if(energy<55||energy<=(this.strike?.energy||0))return
+  const {x,z}=u.p
+  this.strike={x,z,energy,kind:u.kind}
+ }
  debris(){
   this.events.drainContactForceEvents(e=>{
    let a=this.units[this.index.get(e.collider1())],b=this.units[this.index.get(e.collider2())]
@@ -441,6 +449,10 @@ export class Job {
     b.setLinvel(v(0,-1.1,0),true);u.press--
    }
    u.p.copy(b.translation());u.q.copy(b.rotation())
+   if(!u.light&&!u.flat&&u.beforeFall?.y< -1.9&&b.linvel().y>u.beforeFall.y*.55){
+    const y=floorHeight(u.p.x,u.p.z)
+    if(u.p.y-radius(u.s,u.q)*.912<y+.045)this.landing(u,-u.beforeFall.y)
+   }
    if(u.p.y<-.1||u.p.x< -11.5||u.p.x>21.3||u.p.z<(u.tree?-18:-11.65)||u.p.z>13.5){
     u.p.set(clamp(u.p.x,-8.45,18.7),1.78,clamp(u.p.z,-9.4,10.96))
     b.setTranslation(u.p,true);b.setLinvel(v(),true)
@@ -528,6 +540,11 @@ export class Job {
    // event is drained. Preserve its incoming velocity for fracture work.
    for(const u of this.active)if(u.mass>7&&!u.flat)(u.beforeFall??=v()).copy(u.body.linvel())
    this.world.step(this.events);this.debris()
+  }
+  if(this.strike&&this.tick%3===0){
+   const {x,z,energy,kind}=this.strike
+   this.fx.push(['land',x,floorHeight(x,z),z,clamp(Math.log2(energy/32)/7,.15,1),kind])
+   this.strike=null
   }
   this.grade()
   this.tick++

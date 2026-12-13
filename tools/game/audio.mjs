@@ -5,7 +5,10 @@ export class Sound {
   if(!this.enabled||!window.AudioContext)return
   if(this.ctx){this.ctx.resume();return}
   const c=this.ctx=new AudioContext()
-  this.bus=c.createGain();this.bus.gain.value=.34;this.bus.connect(c.destination)
+  this.bus=c.createGain();this.bus.gain.value=.34;const limiter=c.createDynamicsCompressor()
+  limiter.threshold.value=-6;limiter.knee.value=5;limiter.ratio.value=12
+  limiter.attack.value=.002;limiter.release.value=.16
+  this.bus.connect(limiter);limiter.connect(c.destination)
   this.noise=c.createBuffer(1,c.sampleRate,c.sampleRate)
   const samples=this.noise.getChannelData(0)
   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
@@ -20,12 +23,43 @@ export class Sound {
   air.buffer=this.noise;air.loop=true;air.start();f.type='bandpass';f.frequency.value=670
   this.air=c.createGain();this.air.gain.value=0;air.connect(f);f.connect(this.air);this.air.connect(this.bus)
  }
+ spatial(e,p,level,reach){
+  const c=this.ctx,bus=c.createGain()
+  let out=this.bus
+  if(p?.foot){
+   const dx=e[1]-p.x,dz=e[3]-p.z,d=Math.max(1,Math.hypot(dx,e[2]-p.y-1.6,dz))
+   level*=Math.min(1,reach/d)
+   if(c.createStereoPanner){
+    out=c.createStereoPanner()
+    out.pan.value=.82*(dx*Math.sin(p.yaw)+dz*Math.cos(p.yaw))/d
+    out.connect(this.bus)
+   }
+  }
+  bus.gain.value=level;bus.connect(out)
+  return bus
+ }
+ land(e,p){
+  const c=this.ctx,t=c.currentTime,power=e[4]
+  if(t-this.lastLand<.075)return
+  this.lastLand=t
+  const hard=['brick','tile','stone','ceramic','appliance','metal'].includes(e[5])
+  const bus=this.spatial(e,p,.14+.6*power,8)
+  const tone=c.createOscillator(),body=c.createGain()
+  const hz=(hard?163:122)*(1.15-.49*power)*(.92+.16*Math.random())
+  tone.frequency.setValueAtTime(hz,t);tone.frequency.exponentialRampToValueAtTime(hz*.44,t+.109)
+  body.gain.setValueAtTime(.001,t);body.gain.linearRampToValueAtTime(.63,t+.005)
+  body.gain.exponentialRampToValueAtTime(.001,t+.14+.24*power)
+  tone.connect(body);body.connect(bus);tone.start(t);tone.stop(t+.4)
+  const grit=c.createBufferSource(),filter=c.createBiquadFilter(),amp=c.createGain()
+  grit.buffer=this.noise;filter.type='lowpass'
+  filter.frequency.setValueAtTime(hard?5100:1530,t);filter.frequency.exponentialRampToValueAtTime(210,t+.19)
+  amp.gain.setValueAtTime(.83,t);amp.gain.exponentialRampToValueAtTime(.001,t+.13+.22*power)
+  grit.connect(filter);filter.connect(amp);amp.connect(bus)
+  grit.start(t,Math.random()*.54);grit.stop(t+.38)
+ }
  burst(e,p){
   const c=this.ctx,t=c.currentTime
-  const distance=p?.foot?Math.hypot(p.x-e[1],p.y-e[2],p.z-e[3]):8
-  const amount=(e[4]===2?1:.72)*Math.min(1,13/Math.max(1,distance))
-  const bus=c.createGain()
-  bus.gain.value=amount;bus.connect(this.bus)
+  const bus=this.spatial(e,p,e[4]===2?1:.72,13)
   // A fast pressure thump, a torn noise transient and two dark yard echoes.
   const bass=c.createOscillator(),env=c.createGain()
   bass.frequency.setValueAtTime(123,t);bass.frequency.exponentialRampToValueAtTime(33,t+.24)
@@ -84,8 +118,13 @@ export class Sound {
   if(!foot||p.swing<10||p.motor.age>=0)this.wind=false
   // Coincident events share one low end and one set of yard echoes.
   // Starting identical oscillators in phase would clip the mix.
-  let group=0,center
-  for(const e of fx)if(e[0]==='burst'){
+  let group=0,center,landing,first
+  for(const e of fx){
+   if(e[0]==='land'){
+    if(!landing||landing[4]<e[4])landing=e
+    continue
+   }
+   if(e[0]!=='burst'){first??=e;continue}
    if(!group)center=e.slice()
    else{
     for(let i=1;i<=3;i++)center[i]+=(e[i]-center[i])/(group+1)
@@ -94,16 +133,17 @@ export class Sound {
    group++
   }
   if(group)this.burst(center,p)
-  if(!fx.length||t-this.last<.043||fx[0][0]==='burst')return
+  if(landing)this.land(landing,p)
+  if(!first||group||t-this.last<.043)return
   this.last=t
-  const kind=fx.some(e=>e[5]==='chip')?'breaker':fx.some(e=>e[0]==='hardware')?'hardware':fx[0][0]
+  const kind=fx.some(e=>e[5]==='chip')?'breaker':fx.some(e=>e[0]==='hardware')?'hardware':first[0]
   const glass=kind==='glass',rock=kind==='brick'||kind==='stone'
   const [fundamental,cutoff,decay]=({
    breaker:[318,3370,.058],chalk:[97,2820,.26],paper:[228,3800,.093],wood:[158,1140,.24],strand:[176,1900,.28],
    glass:[2670,4700,.39],fiber:[63,394,.13],tile:[788,3600,.24],hardware:[764,2150,.34],
    metal:[332,2340,.43],mortar:[128,3800,.15],brick:[159,1560,.18],stone:[204,2100,.21],batt:[61,480,.14]
   })[kind]||[rock?73:139,rock?490:1680,.23]
-  const amount=fx[0][5]==='cut'?.14:fx[0][5]==='break'?.97:fx[0][5]==='hit'?Math.min(.96,.5+.24*fx[0][4]):.72
+  const amount=first[5]==='cut'?.14:first[5]==='break'?.97:first[5]==='hit'?Math.min(.96,.5+.24*first[4]):.72
   // A low, short body impulse under the sharper material sound.
   if(foot&&!tool&&fx.some(e=>e[5]==='hit'||e[5]==='break')){
    const thud=c.createOscillator(),level=c.createGain()

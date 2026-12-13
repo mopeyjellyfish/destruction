@@ -47,6 +47,11 @@ for(const fast of [true,false]){
  for(let t=0;t<100;t++){j.step(idle);bounce=Math.max(bounce,u.body.linvel().y)}
  console.log(name,"landing height and rebound",u.p.y.toFixed(3),bounce.toFixed(3))
  assert(u.p.y<.27&&bounce<2)
+ const impacts=j.fx.filter(e=>e[0]==='land')
+ assert.equal(impacts.length,1)
+ assert.equal(impacts[0][2],0)
+ assert.equal(impacts[0][4],1)
+ assert.equal(impacts[0][5],'timber')
  j.free()
 }
 {

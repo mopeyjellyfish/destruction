@@ -1,7 +1,7 @@
 // Fixed-rate fallback for expensive WASM frames. The same oriented boxes, tool
 // pins, structural graph and grading IDs stay in use. Ground-only fragments use
 // a closed-form contact response. Heavy pieces also exchange normal impulses.
-import {v,quat,clamp} from './machine.mjs'
+import {v,quat,clamp,floorHeight} from './machine.mjs'
 import {dt} from './clock.mjs'
 const {abs,min,max,sqrt}=Math
 const up=v(0,1,0)
@@ -124,8 +124,7 @@ class Motion{
 const dq=quat(),axis=v(),tangent=v(),delta=v()
 function floor(u,a,b){
  const p=u.p,vel=b.velocity
- const slab=p.x>7.675&&p.x<16.225&&p.z>-5.475&&p.z<9.075
- const y=(slab?.204:0)+a.y
+ const ground=floorHeight(p.x,p.z),y=ground+a.y
  if(p.y>y+.0005)return false
  b.support=null
  p.y=y
@@ -154,7 +153,7 @@ function floor(u,a,b){
   if(other*tilt<vertical*(1-tilt*tilt))return true
  }
  u.q.slerp(dq,strength)
- pose(a,p,u.q);p.y=(slab?.204:0)+a.y
+ pose(a,p,u.q);p.y=ground+a.y
  return true
 }
 // Use the bottom edge as a pivot while a sawn post bears on a footing.
@@ -327,7 +326,9 @@ export class Contacts{
    }
   }else if(p.z< -11+a.z||p.z>13-a.z){vel.z*=-.15;p.z=clamp(p.z,-11+a.z,13-a.z)}
   b.support=null
-  b.grounded=floor(u,a,b)||u.tree&&p.z-a.z< -11.3&&Math.abs(vel.y)<.01
+  const incoming=-vel.y,hit=floor(u,a,b)
+  if(hit&&incoming>1.9&&!u.light&&!u.flat)this.job.landing?.(u,incoming)
+  b.grounded=hit||u.tree&&p.z-a.z< -11.3&&Math.abs(vel.y)<.01
  }
  clearMoving(){
   for(const cell of this.occupied)cell.length=0

@@ -48,7 +48,7 @@ Both controller modes are included in Free Play. In Career, buy them once in Equ
 | 5 | Pulse grenade | $800 | Click a highlighted building piece for a single burst. |
 | 6 | TNT cubes | $2,600 | Left click to add up to four markers. X removes the highlighted marker or undoes the last one. Q switches between Cascade and Together. Right click to trigger. |
 
-Markers follow moving pieces. A checkpoint remembers them, including a chain reaction that has already started. The worker applies a fictional damage curve over several fixed steps. Material resistance, remaining supports, mass and the contact solver determine what breaks loose. The fire, sparks, soot and smoke are visual effects. The game does not model combustion or real explosive behavior.
+Markers follow moving pieces. A checkpoint remembers them, including a chain reaction that has already started. The worker applies a fictional damage curve over several fixed steps. Material resistance, remaining supports, mass and the contact solver determine what breaks loose. The flash lights the site, dust spreads across the ground and smoke rolls upward. Falling debris kicks up dust when it lands. You can hear the direction of the impact on foot, with a different sound for timber and masonry. Fire, sparks, soot and smoke are visual effects. The game does not model combustion or real explosive behavior.
 
 Press **H** during play to hide or restore the HUD and first-person tools. **High** adds a quarter-resolution highlight pass, color grading and ambient shading. Disable camera motion at the office radio to turn off impact shake.
 
