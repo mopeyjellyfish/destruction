@@ -251,3 +251,17 @@ body{--office:url(TRAILER_IMAGE)}
 #board #workbench{max-height:76vh;overflow-y:auto}
 .bid .terms{font-size:.97em}
 @media(max-aspect-ratio:1/1){#quotes{gap:.3em}#board #quotes button{font-size:1em}}
+#awards{width:calc(72 * var(--u));max-height:78vh;overflow-y:auto}
+#awards .season{display:grid;grid-template-columns:2fr 3fr;align-items:center;gap:1em;color:#fff1c2;background:#223f3d;padding:1em 1.5em;margin:1.2em 0;font:1.12em Sans}
+#awards strong{font:1.6em Title;display:block}
+#awards small{font:.85em Mono}
+#awards .season b{float:right;font-family:Mono;font-weight:400}
+#awards .season em{display:block;font:1.35em Pencil;color:#ffd677;margin:.5em 0}
+#awards i{height:.28em;margin:.33em 0 .53em;display:block;background:linear-gradient(90deg,#317766 var(--earned),#48200027 var(--earned))}
+#awards .season i{background:linear-gradient(90deg,#ffd677 var(--earned),#fff3 var(--earned))}
+#awards .stamps{display:grid;grid-template-columns:repeat(4,1fr);gap:.62em}
+#awards .stamps>div{border:1px dashed #826b4f9e;padding:.76em 1em;position:relative}
+#awards span{display:block;border:0;padding:0;text-transform:none;font:1em Sans;margin:.35em 0 .7em}
+#awards .earned{background:#dfc98c52;border-style:solid}
+#awards .earned em{font:1.12em Mono;text-transform:uppercase;display:inline-block;transform:rotate(-6deg);padding:.13em .4em;color:#266659;border:3px double currentColor}
+@media(max-aspect-ratio:1/1){#board #awards{width:92vw;font-size:1.89vw}#awards .stamps{grid-template-columns:repeat(3,1fr)}}

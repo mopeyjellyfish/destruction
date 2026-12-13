@@ -1,4 +1,5 @@
 import source from '../../assets/level.json' with {type:'json'}
+import {achievements,seasonalCard} from './honours.mjs'
 import {expenses,invoice} from './offers.mjs'
 import {hostCrew} from './crew.mjs'
 import {company,handoff,titles} from './company.mjs'
@@ -639,6 +640,7 @@ worker.onmessage=({data})=>{
   $('highlights').innerHTML='<div><b>'+frame.score.count.toLocaleString()+'</b> Pieces released</div><div><b>'+peak.toLocaleString()+'</b> Biggest chain</div><div><b>'+fmt(frame.tick)+'</b> Time</div>'
   if(document.pointerLockElement)document.exitPointerLock()
   $('result').textContent='All tracked pieces stayed below the line for three seconds.'
+  const previousCareer=job?load():null
   if(daily){
    if(!punchCard())return
   }else if(ticket){
@@ -706,6 +708,21 @@ worker.onmessage=({data})=>{
     $('after').textContent='New district commissioned · Six phases · $50,000 completion bonus'
     $('again').hidden=false;$('again').textContent='Enter district'
     $('again').onclick=()=>location.replace(location.pathname+'?office=career&ticket='+districtNumber(current))
+   }
+  }
+  if(previousCareer){
+   const current=load(),old=achievements(previousCareer)
+   const awards=achievements(current).filter((a,i)=>a.done&&!old[i].done).map(a=>a.name)
+   if((current.company?.seasons||0)>(previousCareer.company?.seasons||0))awards.push(seasonalCard(current.company).paint+' paint unlocked')
+   if(awards.length){
+    const tray=$('earned')
+    if(tray.hidden)tray.replaceChildren()
+    tray.hidden=false
+    for(const award of awards){
+     const stamp=document.createElement('span')
+     stamp.textContent='★ '+award
+     tray.append(stamp)
+    }
    }
   }
   try{localStorage.removeItem(checkpoint)}catch{}

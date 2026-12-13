@@ -59,6 +59,8 @@ A client finish earns four reputation points on time or two after the deadline. 
 
 Visit **Equipment → Yard** to walk around your fleet and practice. Press **E** inside the workshop or choose **Equipment → Workshop** to name the company, buy upgrades and fit the excavator with a grapple or sorting rake. Finish 3, 6 and 9 jobs using the same tool or machine to unlock paint finishes.
 
+**Equipment → Awards** tracks twelve career stamps and the current seasonal challenge. Finish all three seasonal goals to unlock a permanent fleet paint in the workshop. Challenges change on the first of March, June, September and December at midnight UTC. Progress and paint travel with your local career backup.
+
 On standard clearance jobs with machines, move loose material onto the green recovery pad and let it settle. Recovery pays up to 35% of the fee. Near the target, press **P** to hire a cleanup crew for a cut of the fee. Handing off earns clearance but skips the time and specialist stamps. On the results slip, **Watch collapse** replays the biggest fall from another angle. The replay uses recorded positions with the final surface damage and lasts for the current session.
 
 ### Two-player co-op

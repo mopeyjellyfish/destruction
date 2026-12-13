@@ -428,3 +428,29 @@ for(const job of jobs.filter(j=>j.glazing)){
  assert(!restore(backup(s)).runs.client)
  console.log('Client choice, net invoice, reputation, operating costs and bid turnover passed')
 }
+
+{
+ const {advanceSeason,achievements,finishesFor,seasonalCard,quarter}=await import('./honours.mjs')
+ const {company,record}=await import('./company.mjs')
+ const s=fresh()
+ const dec=quarter(new Date('2026-12-01T00:00Z'))
+ assert.equal(dec,quarter(new Date('2027-02-28T23:59Z')))
+ assert.equal(dec+1,quarter(new Date('2027-03-01T00:00Z')))
+ const c=s.company=company()
+ for(const [i,tool] of ['hammer','recip','crane','sds'].entries()){
+  for(let k=0;k<8;k++)advanceSeason(c,{chain:{best:30}},[tool],dec+i)
+  assert.equal(c.seasons,i+1)
+  assert(seasonalCard(c,dec+i).done)
+  assert(!seasonalCard(c,dec+i+1).done)
+ }
+ assert.equal(company({paint:6}).paint,0)
+ assert.deepEqual(finishesFor(c),[0,4,5,6,7])
+ c.paint=6
+ const restored=restore(backup(s))
+ assert.equal(restored.company.colors,15)
+ assert.equal(restored.company.paint,6)
+ for(let i=0;i<5;i++)record(restored,{preserved:true,kg:250,chain:{best:100}},1000,['hammer'])
+ assert.equal(achievements(restored).filter(a=>a.done).length,5)
+ assert.deepEqual(finishesFor(restored.company),[0,1,4,5,6,7])
+ console.log('Season boundaries, all four paints, achievement progress and career transfer passed')
+}

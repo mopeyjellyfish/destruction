@@ -1,4 +1,5 @@
 import {commercialSeed,districtSeed,districtOpen,districtNumber,refitSeed,scores,order,takeOrder,validSeed,weeklyOrder,weeklyStage,share,nextTicket} from './orders.mjs'
+import {achievements,finishesFor,seasonalCard} from './honours.mjs'
 import {currentOffer,expenses,offer,sign} from './offers.mjs'
 import {company,invest,fittings,titles,finishes} from './company.mjs'
 import {hire,hireCost} from './career.mjs'
@@ -39,7 +40,7 @@ export function select(params,launch){
  const abort=new AbortController(),opts={signal:abort.signal}
  const photos=OFFICE_PHOTOS,clock=$('loading'),start=performance.now(),date=new Date()
  let state=load(),index=Math.min(rank(state),campaign.length-1),page='home',focus=0,prior='home'
- let workshop=params.has('workshop'),daily=null,ticket=null
+ let awards=params.has('awards'),workshop=params.has('workshop'),daily=null,ticket=null
  const linkSeed=Number(params.get('ticket')),beat=Number(params.get('beat'))
  const rival=job=>job.seed===linkSeed&&Number.isSafeInteger(beat)&&beat>0?beat:0
  let timer,entrance,leaving=false,stamped=false
@@ -127,6 +128,7 @@ export function select(params,launch){
   if(leaving)return
   if(name==='home'||name==='free'){daily=null;ticket=null}
   if(name==='equipment')prior=page
+  if(page==='equipment'&&name!=='equipment')awards=false
   if(name==='career'&&page!=='equipment'){
    const current=jobs.findIndex(j=>state.runs[j.id])
    index=current<0?Math.min(rank(state),campaign.length-1):current
@@ -393,7 +395,7 @@ export function select(params,launch){
  function workbench(){
   const c=company(state.company)
   const mastery=Math.max(0,...Object.values(c.skill))
-  $('shop').innerHTML=`<div class="officeTop">${back}<button id="supply">Equipment</button><button id="yard">Walk the yard →</button></div>
+  $('shop').innerHTML=`<div class="officeTop">${back}<button id="supply">Equipment</button><button id="honours">Awards</button><button id="yard">Walk the yard →</button></div>
    <div class="ledger" id="workbench">
     <div class="printHead">${titles[rank(state)]} <small>Workshop &nbsp; ${money(state.cash)}</small></div>
     <div class="profile"><button id="rename"></button><button id="paint"></button></div>
@@ -410,8 +412,9 @@ export function select(params,launch){
   }
   $('paint').textContent='Fleet paint · '+finishes[c.paint]
   $('paint').onclick=()=>{
-   if(mastery<3)return notify('Complete three jobs using the same tool')
-   c.paint=(c.paint+1)%Math.min(4,1+Math.floor(mastery/3))
+   const available=finishesFor(c)
+   if(available.length<2)return notify('Complete three jobs using the same tool or finish the season')
+   c.paint=available[(available.indexOf(c.paint)+1)%available.length]
    state.company=c;persist();paint()
   }
   for(const [id,name,price,note] of fittings){
@@ -431,16 +434,37 @@ export function select(params,launch){
   }
   $('stock').disabled=!c.head
   $('stock').onclick=()=>{c.head='';state.company=c;persist();paint()}
+  $('honours').onclick=()=>{awards=true;paint()}
   $('supply').onclick=()=>{workshop=false;paint()}
   $('yard').onclick=$('walkYard').onclick=visit
  }
  function visit(){leave({yard:true,state:load()})}
+ function honours(){
+  const c=company(state.company),badges=achievements(state),card=seasonalCard(c)
+  const progress=(n,target)=>`<i style="--earned:${100*Math.min(1,n/target)}%"></i>`
+  $('shop').innerHTML=`<div class="officeTop">${back}<button id="supply">Equipment</button><button id="bench">Workshop</button></div>
+   <div class="ledger" id="awards">
+    <div class="printHead">Company awards <small>${badges.filter(b=>b.done).length} / ${badges.length} stamps</small></div>
+    <div class="season">
+     <div><strong>${card.name} challenge</strong><small>Through ${card.until} UTC</small>
+      <em>${card.done?card.paint+' paint unlocked':'Earn '+card.paint+' fleet paint'}</em></div>
+     <div>${card.goals.map(([goal,n,target])=>`<div>${goal} <b>${Math.min(n,target)}/${target}</b>${progress(n,target)}</div>`).join('')}</div>
+    </div>
+    <div class="stamps">${badges.map(b=>`<div class="${b.done?'earned':''}">
+     <strong>${b.name}</strong><span>${b.description}</span>
+     ${b.done?'<em>✓ Earned</em>':progress(b.n,b.goal)+'<small>'+b.n.toLocaleString()+' / '+b.goal.toLocaleString()+'</small>'}
+    </div>`).join('')}</div>
+   </div>`
+  $('supply').onclick=()=>{awards=workshop=false;paint()}
+  $('bench').onclick=()=>{awards=false;workshop=true;paint()}
+ }
  function shop(){
+  if(awards)return honours()
   if(workshop)return workbench()
   const c=company(state.company)
   const job=jobs[index]
   const required=!daily&&open(state,index)&&missing(state,job)?job.need:[]
-  $('shop').innerHTML=`<div class="officeTop">${back}<span>Equipment &nbsp; / &nbsp; ${money(state.cash)}</span><button id="bench">Workshop</button><button id="yard">Yard</button><button id="toJobs">${prior==='free'?'Free play':'Work orders'} →</button></div>
+  $('shop').innerHTML=`<div class="officeTop">${back}<span>Equipment &nbsp; / &nbsp; ${money(state.cash)}</span><button id="honours">Awards</button><button id="bench">Workshop</button><button id="yard">Yard</button><button id="toJobs">${prior==='free'?'Free play':'Work orders'} →</button></div>
    <div class="ledger"><div class="printHead">LOWLINE <small>Inventory &nbsp; ${state.owned.length} / ${store.length}</small></div>
    <div id="inventory"></div></div>
    <div class="officeBottom"><button id="export">Export career</button><button id="import">Import career</button><input hidden type="file" accept=".json" id="file"></div>`
@@ -458,6 +482,7 @@ export function select(params,launch){
     }
     $('inventory').append(b)
    })
+   $('honours').onclick=()=>{awards=true;paint()}
    $('bench').onclick=()=>{workshop=true;paint()}
    $('yard').onclick=visit
    $('toJobs').onclick=()=>show(prior==='free'?'free':'career')
@@ -547,7 +572,7 @@ export function select(params,launch){
  highlight(0)
  if(returning==='career'||returning==='free'){
   show(returning)
-  if(workshop)show('equipment')
+  if(workshop||awards)show('equipment')
   const targetIndex=jobs.findIndex(j=>j.id===params.get('order'))
   if(returning==='career'&&validSeed(linkSeed)){ticket=order(linkSeed);workOrder()}
   if(returning==='career'&&params.get('order')==='offers'){ticket=currentOffer(state);workOrder()}
@@ -558,6 +583,6 @@ export function select(params,launch){
    if(missing(state,jobs[index])&&!state.hire?.[jobs[index].id])show('equipment')
    else paint()
   }
-  const url=new URL(location);url.searchParams.delete('workshop');url.searchParams.delete('scores');url.searchParams.delete('ticket');url.searchParams.delete('beat');url.searchParams.delete('office');url.searchParams.delete('order');history.replaceState(null,'',url)
+  const url=new URL(location);url.searchParams.delete('awards');url.searchParams.delete('workshop');url.searchParams.delete('scores');url.searchParams.delete('ticket');url.searchParams.delete('beat');url.searchParams.delete('office');url.searchParams.delete('order');history.replaceState(null,'',url)
  }
 }

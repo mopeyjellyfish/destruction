@@ -1,3 +1,4 @@
+import {season,advanceSeason,seasonalPaints,finishesFor} from './honours.mjs'
 export const fittings=[
  ['grab','Salvage grapple',6200,'Lift pieces up to 220 kg with a reinforced grip.'],
  ['rake','Sorting rake',8700,'A 2 m edge for sweeping rubble. Reduced breaking force.'],
@@ -8,15 +9,16 @@ export const fittings=[
  ['service','Fleet service centre',96000,'Reduce crew and running costs on client jobs by 45%.'],
  ['broker','Regional office',185000,'Negotiate 15% higher fees on client jobs.']
 ]
-export const finishes=['Factory','Harbour','Oxide','Graphite']
+export const finishes=['Factory','Harbour','Oxide','Graphite',...seasonalPaints]
 export const titles=['Apprentice','Handyman','Contractor','Site specialist','Industrial contractor','Major contractor','Demolition tycoon']
 export function company(raw={}){
  const assets=fittings.map(a=>a[0]).filter(k=>Array.isArray(raw?.assets)&&raw.assets.includes(k))
  const count=n=>Number.isSafeInteger(n)&&n>0?n:0
  const skill=Object.fromEntries(Object.entries(raw?.skill||{}).filter(([k,n])=>/^[a-z]{2,12}$/.test(k)&&count(n)))
  const name=typeof raw?.name==='string'?raw.name.replace(/[^a-z0-9 &.'-]/gi,'').trim().slice(0,22):''
- const paint=count(raw?.paint)
- return {name:name||'LOWLINE',assets,skill,paint:paint<finishes.length?paint:0,
+ const paint=count(raw?.paint),colors=count(raw?.colors)&15
+ return {name:name||'LOWLINE',assets,skill,paint:finishesFor({skill,colors}).includes(paint)?paint:0,
+  saved:count(raw?.saved),season:season(raw?.season),seasons:count(raw?.seasons),colors,
   head:['grab','rake'].includes(raw?.head)&&assets.includes(raw.head)?raw.head:'',
   orders:count(raw?.orders),expenses:count(raw?.expenses),
   reputation:Math.min(100,count(raw?.reputation??raw?.jobs)),jobs:count(raw?.jobs),tonnes:count(raw?.tonnes),best:count(raw?.best),largest:count(raw?.largest),income:count(raw?.income)}
@@ -35,6 +37,8 @@ export function record(state,score,pay,used){
  c.best=Math.max(c.best,score?.chain?.best||0)
  c.largest=Math.max(c.largest,pay)
  c.tonnes+=score?.kg||0
+ if(score?.preserved)c.saved++
+ advanceSeason(c,score,used)
  for(const id of new Set(used))if(id!=='unknown')c.skill[id]=(c.skill[id]||0)+1
 }
 export function handoff(goal,assets=[]){

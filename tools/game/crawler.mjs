@@ -1,9 +1,10 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+import {paintColors} from './honours.mjs'
 import {sheave} from './machine.mjs'
 export function crawler(scene,model,dozer,crane,only,paint,fitting,livery){
- const tint=livery?new T.Color([0,0x287f83,0xc9472d,0x414850][livery]):null
+ const tint=livery?new T.Color(paintColors[livery]):null
  const shoes=[]
  const base=new T.Group(),cab=new T.Group();
  scene.add(base);base.add(cab)
