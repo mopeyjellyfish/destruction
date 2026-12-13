@@ -207,10 +207,23 @@ export class Job {
   }
   source.remaining-=impactWorkOn(this,target,Math.min(source.remaining,.5*source.mass*speed*speed),velocity)
  }
+ // A connection that is still carrying load gives a warning as its
+ // fasteners yield. Bound feedback across a whole failing storey.
+ strain(u,before){
+  if(before>=.46||u.wear<.46||u.wear>=1||this.tick<(this.nextCreak||0)||!this.site)return
+  if(!u.post&&!u.bearing&&!['timber','stud','plate','rafter','osb'].includes(u.kind))return
+  this.nextCreak=this.tick+8
+  const child=u.children.find(c=>!c.live&&!c.bed&&!c.fitting)
+  const joint=child||u
+  this.fx.push(['strain',...joint.p.toArray(),Math.min(1,.4+joint.mass/150),u.mass>200?'stone':'wood'])
+  if(child)this.site.flex(child,u.p,v(0,-1,0),.021)
+ }
  damage(u,work,velocity,pull=false){
   if(u.live)return
+  const before=u.wear
   const threshold=profiles[u.kind][pull?0:1]*(.81+.38*u.seed)
   u.wear+=work/threshold*(u.links.length?Math.min(2,u.links.length/Math.max(1,u.left)):1)
+  this.strain(u,before)
   if(u.wear>=1)this.release(u,velocity)
  }
  // Keep the original nine pose fields so existing checkpoints remain valid.
@@ -306,7 +319,9 @@ export class Job {
    for(const u of group)if(!u.live)intact++
    if(!intact||intact>group.length*(group.length===4?.5:.42))continue
    for(const u of group)if(!u.live){
+    const before=u.wear
     u.wear+=.016+.025*u.seed
+    this.strain(u,before)
     if(u.wear>=1)this.release(u)
    }
   }
@@ -402,7 +417,8 @@ export class Job {
     const speed=ballVelocity.dot(n)
     if(speed<=0)continue
     const kinetic=.5*ballMass*speed*speed
-    const threshold=profiles[u.kind][1]*(.81+.38*u.seed)
+    const before=u.wear
+  const threshold=profiles[u.kind][1]*(.81+.38*u.seed)
     const joules=1000*kn*length
     const used=Math.min(kinetic,(1-u.wear)*threshold*joules)
     this.damage(u,used/joules+1e-9,ballVelocity)

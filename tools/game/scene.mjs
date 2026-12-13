@@ -1,3 +1,4 @@
+import {collapseReplay} from './replay.mjs'
 import {extraPieces} from './section.mjs'
 import {markers} from './markers.mjs'
 import {cutGuide} from './guide.mjs'
@@ -210,6 +211,9 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  const soot=new T.DataTexture(marks,256,rows,T.RGBAFormat,T.FloatType)
  soot.needsUpdate=true
  const building=house(scene,level,models,bake,(glass,part)=>surface(survey,grain,maps,glass,part,soot))
+ const replay=collapseReplay()
+ const movement=preferences().motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+ let lastCount=0,rumble=0
  const tactical=gpu?.(building,canvas,level)
  const blast=bursts(scene,maps.plumes,rng,preferences().motion)
  const guide=cutGuide(),drawMarkers=markers()
@@ -250,7 +254,14 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  splinters.frustumCulled=false;scene.add(splinters)
  const chips=Array.from({length:splinters.count},()=>({p:v(),vel:v(),t:2,color:new T.Color(),size:v()}))
  let ci=0,mi=0
- function apply({m,data,fx,full,site,tick}){
+ function apply(frame){
+  const {m,data,fx,full,site,tick}=frame
+  if(movement){
+   const delta=frame.score.count-lastCount
+   if(!full&&delta>=5)rumble=Math.max(rumble,Math.min(1,delta/34))
+   if(full)rumble=0
+   lastCount=frame.score.count
+  }
   if(full||site?.soot?.length){
    if(full)marks.fill(0)
    for(const [i,a] of site?.soot||[])marks.set(a.slice(0,4),i*4)
@@ -270,6 +281,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    motes.forEach(o=>o.t=2);chips.forEach(o=>o.t=2)
   }
   building.apply(data,full)
+  if(!level.contract?.yard)replay.push(frame,building.next)
   if(full||data.length||site?.changes?.length)shadowDirty=true
   for(const [kind,x,y,z,power,mode,dx=0,dy=0,dz=0] of fx.slice(0,7)){
    if(kind==='burst'||kind==='land')continue
@@ -281,6 +293,10 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    o.p.set(x,y,z);o.power=(mode?.21:.51)+power*.089
    o.color.setHex(chalk?0xf9f6ed:stone?0xd5b399:0xe6d6b8)
    o.density=mode==='bruise'?.028:glass||metal||fiber?.045:chalk?.49:mode?.19:.29
+   if(kind==='strain'){
+    o.vel.set(.06,-.56,0);o.density=.28;o.power=.41
+    continue
+   }
    const count=mode==='bruise'?1:mode==='grain'?8:mode==='chip'?6:fiber?(mode==='break'?18:4):mode?(mode==='cut'?5:mode==='break'||glass?23:metal?2:Math.round(4+5*power)):3
    for(let i=0;i<count;i++){
     const c=chips[ci++%chips.length],speed=mode?.59+.34*power:1.65
@@ -328,7 +344,10 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  const point=v(),focus=v(),desired=v(),projected=v()
  let initial=true
  function draw(dt,m,view,stat,alpha){
-  building.blend(alpha)
+  if(view.clip){
+   building.replay(view.clip)
+   shadowDirty=true
+  }else building.blend(alpha)
   if(view.survey)drawMarkers(null,camera)
   if(tactical){
    const result=tactical(view,stat,m)
@@ -384,7 +403,14 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    if(view.mode===2){elev=1.02;yaw=heading+view.orbit-.56;dist*=1.29}
   }
   desired.set(-Math.cos(yaw)*Math.cos(elev),Math.sin(elev),Math.sin(yaw)*Math.cos(elev)).multiplyScalar(dist).add(point)
-  if(stat.won&&level.preview){
+  if(view.clip){
+   const k=view.clip.progress
+   const size=level.highRise?31:level.preview?clamp(12-level.preview[0],9,21):18
+   const y=level.highRise?10:level.preview?.[3]??2
+   point.set(11.95,Math.max(.7,y*(1-k*.76)),1.8)
+   const a=-.77+k*1.01
+   desired.set(-Math.cos(a),.28+.36*k,Math.sin(a)).multiplyScalar(size*wide*(1.26-.23*k)).add(point)
+  }else if(stat.won&&level.preview){
    point.set(11.95,.28,1.8)
    desired.set(-Math.cos(yaw)*Math.cos(elev),Math.sin(elev),Math.sin(yaw)*Math.cos(elev)).multiplyScalar(dist).add(point)
   }else if(view.menu&&level.preview){
@@ -407,6 +433,11 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    }
    equip.first(m,view.player??p,view,now,alpha,projected,dt)
   }
+  if(rumble>.001&&!view.survey&&!stat.won){
+   camera.rotateX(.008*rumble*Math.sin(now*.067))
+   camera.rotateZ(.004*rumble*Math.cos(now*.041))
+   rumble*=Math.exp(-dt*5.7)
+  }
   const flash=blast.draw(camera,dt,view.survey)
   equip.flash(flash)
   if(!view.survey)drawMarkers(fp&&!view.clean?view.site:null,camera)
@@ -420,5 +451,5 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    return [clamp((projected.x+1)*innerWidth/2,85,innerWidth-85),clamp((1-projected.y)*innerHeight/2,118,innerHeight-95)]
   }
  }
- return {draw,apply,scan,resize,r,auto}
+ return {draw,apply,scan,resize,r,auto,replay,restore(){building.replay(null);shadowDirty=true}}
 }

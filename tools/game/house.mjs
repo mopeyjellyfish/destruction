@@ -332,7 +332,21 @@ export function house(scene,level,models,bake,surface){
   if(t>=1)count=0
  }
  return {
-  blend,buffer,nodes,
+  blend,buffer,nodes,next,
+  replay(clip){
+   count=0
+   if(!clip)buffer.set(next)
+   else{
+    const a=clip.a.sample,b=clip.b.sample,t=clip.t
+    for(let i=0;i<nodes.length;i++){
+     if(!nodes[i])continue
+     const o=i*8
+     for(let j=o;j<o+3;j++)buffer[j]=a[j]+(b[j]-a[j])*t
+     T.Quaternion.slerpFlat(buffer,o+4,a,o+4,b,o+4,t)
+    }
+   }
+   poses.needsUpdate=true
+  },
   cut(changes,full,splits){
    if(full){clearMarks();marks.fill(0);cuts.clearUpdateRanges()}
    if(full||splits?.length)splitParts(splits,full)
@@ -368,7 +382,7 @@ export function house(scene,level,models,bake,surface){
     const first=spawned.delete(i)
     for(let k=0;k<8;k++)prev[o+k]=first&&k!==3?data[j+(k<3?k+1:k)]:next[o+k]
     next[o]=data[j+1];next[o+1]=data[j+2];next[o+2]=data[j+3]
-    buffer[o+3]=nodes[i].scored&&data[j+8]>(level.contract?.selective?0:1.104)?1:0
+    next[o+3]=buffer[o+3]=nodes[i].scored&&data[j+8]>(level.contract?.selective?0:1.104)?1:0
     next[o+4]=data[j+4];next[o+5]=data[j+5];next[o+6]=data[j+6];next[o+7]=data[j+7]
    }
    if(full)blend(1)

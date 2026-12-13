@@ -279,6 +279,16 @@ $('retry').onclick=()=>{
  $('retry').hidden=true
  play(true)
 }
+$('reel').onclick=()=>{
+ if(!scene.replay.ready)return
+ scene.replay.start();view.cut=true;view.survey=false;scene.scan(false)
+ $('endReel').hidden=false;change('cinema')
+}
+function endReel(){
+ view.clip=null;view.cut=true;scene.restore()
+ $('endReel').hidden=true;change('complete')
+}
+$('endReel').onclick=endReel
 $('photo').onclick=()=>{change('hud');view.survey=false;scene.scan(false);view.mode=2;view.cut=true;message('Drag to orbit · Esc for results')}
 document.addEventListener('pointerlockchange',()=>{
  const locked=document.pointerLockElement===canvas
@@ -292,6 +302,7 @@ function hold(key){pressed.add(key);send('down',{key})}
 function release(key){if(pressed.delete(key))send('up',{key})}
 window.addEventListener('keydown',e=>{
  const key=e.key.toLowerCase()
+ if(mode==='cinema'){if(key==='escape'||key===' ')endReel();return}
  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
  if(walk&&/^[1-6]$/.test(key)&&frame?.site?.p.foot&&['start','hud'].includes(mode)){
   if(contract&&!contract.tools.includes(+key-1))message(names[+key-1]+(daily?' · Unavailable this shift':' · Available in the equipment shop'))
@@ -484,7 +495,7 @@ function render(t){
  // A 120 Hz display should not submit every 60 Hz simulation pose twice.
  if(mode==='hud'&&t-prev<11&&prev){requestAnimationFrame(render);return}
  const dt=clamp((t-prev)*.001,0,.095);prev=t
- const still=mode!=='hud'&&lastMode===mode&&!dirty&&lastDraw>0&&t-lastDraw<260
+ const still=mode!=='hud'&&mode!=='cinema'&&lastMode===mode&&!dirty&&lastDraw>0&&t-lastDraw<260
  lastMode=mode;dirty=false
  if(still){requestAnimationFrame(render);return}
  lastDraw=t
@@ -496,7 +507,17 @@ function render(t){
  const alpha=running&&previous?clamp(phase+(now-lastPacket)/stepMs,0,1):1
  view.site=frame.site
  view.player=samplePose(previous&&previousPlayer,frame.site?.p,alpha)
- const projected=scene.draw(running?dt:0,mixMachine(previous,frame.m,alpha),view,frame.score,alpha)
+ let machine=mixMachine(previous,frame.m,alpha)
+ if(mode==='cinema'){
+  const clip=scene.replay.advance(dt)
+  if(!clip)endReel()
+  else{
+   view.clip=clip
+   machine=mixMachine(clip.a.m,clip.b.m,clip.t)
+   view.site=frame.site?{...frame.site,others:clip.a.others}:null
+  }
+ }
+ const projected=scene.draw(running||view.clip?dt:0,machine,view,frame.score,alpha)
  if(mode==='hud'){
   if(!frame.score.won&&!view.survey&&quality.value==='auto')scene.auto.sample(t)
   if(stats)meter(t)
@@ -585,6 +606,7 @@ worker.onmessage=({data})=>{
  if(mode==='hud')audio.update(frame.m,frame.fx,frame.site?.p)
  if(frame.score.won){
   change('complete')
+  $('reel').hidden=!scene.replay.ready
   audio.cue(0,true);stopSound=setTimeout(()=>audio.stop(),950)
   const peak=frame.score.chain.best
   $('highlights').innerHTML='<div><b>'+frame.score.count.toLocaleString()+'</b> Pieces released</div><div><b>'+peak.toLocaleString()+'</b> Biggest chain</div><div><b>'+fmt(frame.tick)+'</b> Time</div>'

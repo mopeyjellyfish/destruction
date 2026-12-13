@@ -99,6 +99,26 @@ export class Sound {
   }
  }
  stop(){this.ctx?.suspend()}
+ strain(e,p,t){
+  if(t<(this.nextCreak||0))return
+  this.nextCreak=t+.12
+  const c=this.ctx,bus=this.spatial(e,p,.24,8)
+  for(const partial of [1,1.93,3.15]){
+   const source=c.createOscillator(),amp=c.createGain()
+   const f=partial*(e[5]==='stone'?66:185)
+   source.type='triangle'
+   source.frequency.setValueAtTime(f,t)
+   source.frequency.exponentialRampToValueAtTime(f*1.31,t+.12)
+   source.frequency.exponentialRampToValueAtTime(f*.72,t+.32)
+   amp.gain.setValueAtTime(.001,t)
+   for(let i=0;i<5;i++){
+    amp.gain.linearRampToValueAtTime(.19/partial,t+i*.047+.017)
+    amp.gain.linearRampToValueAtTime(.045/partial,t+i*.047+.044)
+   }
+   amp.gain.exponentialRampToValueAtTime(.001,t+.37)
+   source.connect(amp);amp.connect(bus);source.start(t);source.stop(t+.39)
+  }
+ }
  update(m,fx,p){
   if(!this.enabled||!this.ctx)return
   const c=this.ctx,t=c.currentTime
@@ -141,6 +161,7 @@ export class Sound {
   // Starting identical oscillators in phase would clip the mix.
   let group=0,center,landing,first
   for(const e of fx){
+   if(e[0]==='strain'){this.strain(e,p,t);continue}
    if(e[0]==='land'){
     if(!landing||landing[4]<e[4])landing=e
     continue
