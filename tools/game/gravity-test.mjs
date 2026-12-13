@@ -36,6 +36,30 @@ for(const fast of [true,false]){
   }else assert(dx>.03)
   j.free()
  }
+ // Compare a spinning airborne piece after a save with an uninterrupted fall.
+ const original=setup(fast,block(90,12)),copy=setup(false,block(90,12))
+ const [piece]=original.units
+ drop(original,piece)
+ piece.body.setLinvel(v(.3,-4,.71),true)
+ piece.body.setAngvel(v(.8,.6,-1.1),true)
+ for(let t=0;t<24;t++)original.step(idle)
+ copy.tick=original.tick
+ const row=JSON.parse(JSON.stringify(original.pieceState(piece)))
+ const restored=copy.restorePiece(row)
+ assert.equal(restored.since,piece.since)
+ if(fast)copy.useFast()
+ for(let t=0;t<28;t++){original.step(idle);copy.step(idle)}
+ assert(restored.p.distanceTo(piece.p)<.001)
+ assert(Math.abs(restored.q.dot(piece.q))>.99999)
+ assert(Math.abs(restored.body.linvel().y-piece.body.linvel().y)<.001)
+ original.free();copy.free()
+ const legacy=setup(false,block(90,12))
+ const still=legacy.restorePiece(row.slice(0,9))
+ assert.equal(still.body.linvel().y,0)
+ legacy.step(idle)
+ assert(still.body.linvel().y<0)
+ legacy.free()
+ console.log(name,'checkpoint retained fall speed and rotation')
  const j=setup(fast,block(1240,22,[2.4,.39,2.4]))
  const [u]=j.units
  drop(j,u)
@@ -60,6 +84,20 @@ for(const fast of [true,false]){
  drop(j,lower);drop(j,upper)
  for(let t=0;t<235;t++)j.step(idle)
  assert(!base.live&&lower.quiet&&upper.quiet&&upper.p.y>3)
+ const copy=setup(false,block(120,.912,[2,2,2]),block(65,2.28),block(65,3.192))
+ copy.tick=j.tick
+ for(const piece of j.live){
+  const row=j.pieceState(piece)
+  assert.equal(row.length,10)
+  copy.restorePiece(row)
+ }
+ copy.useFast()
+ for(let t=0;t<60;t++)copy.step(idle)
+ assert(copy.units[1].quiet&&copy.units[2].quiet)
+ drop(copy,copy.units[0]);copy.units[0].p.x=14
+ for(let t=0;t<80;t++)copy.step(idle)
+ assert(copy.units[2].p.y<2)
+ copy.free()
  drop(j,base);base.p.x=14
  assert(j.active.has(lower)&&j.active.has(upper))
  for(let t=0;t<80;t++)j.step(idle)

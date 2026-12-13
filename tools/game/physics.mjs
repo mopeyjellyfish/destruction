@@ -117,7 +117,7 @@ export class Job {
  // the free end. The new fixed end inherits the surviving attachments.
  divide(u,parts,op){
   const p=u.p.clone(),mass=u.mass,normal=v(...op.plane.n)
-  const base={...u,id:u.id+'_'+op.base,i:op.base,p:p.clone(),q:u.q.clone(),
+  const base={...u,restingOnTop:null,fixedCells:null,id:u.id+'_'+op.base,i:op.base,p:p.clone(),q:u.q.clone(),
    links:u.links.slice(),children:[],wear:0,height:0,above:0}
   if(u.tree)base.tree=false
   this.units.push(base)
@@ -205,6 +205,38 @@ export class Job {
   const threshold=profiles[u.kind][pull?0:1]*(.81+.38*u.seed)
   u.wear+=work/threshold*(u.links.length?Math.min(2,u.links.length/Math.max(1,u.left)):1)
   if(u.wear>=1)this.release(u,velocity)
+ }
+ // Keep the original nine pose fields so existing checkpoints remain valid.
+ // Settled pieces omit the velocity tail to keep large piles cheap to save.
+ pieceState(u){
+  const row=[u.i,...u.p.toArray(),...u.q.toArray(),u.flat,u.since]
+  if(!u.quiet){
+   const a=u.body.linvel(),b=u.body.angvel()
+   for(const n of [a.x,a.y,a.z,b.x,b.y,b.z])row.push(Math.round(n*10000)/10000)
+   if(u.press)row.push(u.press)
+  }
+  return row
+ }
+ restorePiece(row){
+  const u=this.units[row[0]],b=u.body
+  this.release(u)
+  u.since=row[9]??this.tick
+  u.p.fromArray(row,1);u.q.fromArray(row,4)
+  b.setTranslation(u.p,true);b.setRotation(u.q,true)
+  pose(u.box,u.p,u.q)
+  if(row[8]){
+   this.press(u)
+   u.press=row[16]??0
+  }
+  const moving=row.length>=16
+  b.setLinvel(moving?v().fromArray(row,10):v(),true)
+  b.setAngvel(moving?v().fromArray(row,13):v(),true)
+  // Airborne or stacked pieces must reacquire their supports on resume.
+  if(row.length===10&&u.p.y-u.box.y<=floorHeight(u.p.x,u.p.z)+.015){
+   b.sleep();u.quiet=true;this.active.delete(u)
+  }
+  this.updatePose(u)
+  return u
  }
  release(u,velocity){
   if(u.live)return

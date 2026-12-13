@@ -37,7 +37,7 @@ Finish before the deadline to earn 20% extra. Running over time keeps the full b
 
 The garage begins beside the sectional door. Aim low on the white posts. Hold left mouse and sweep along the ghost line. If you begin in the middle, drag to both ends. Later contracts start next to an owned machine. On commercial sites, each pier carries a slab and the column above. After the frame falls, use the tracks to bring down the remaining piles. The six buildings use one shared suburban lot. The commercial interiors are open structural shells. Load transfer, pricing, deadlines and payouts are gameplay approximations.
 
-Career progress, purchases and best times use local browser storage. The game checkpoints each job about every 30 seconds of simulation and on pause. Press **P**, then **Job board**, to leave a site. Select **Continue job** and **Resume job** to reload it. Restarting a job keeps your purchases. A contract can only pay out once per accepted run.
+Career progress, purchases and best times use local browser storage. The game checkpoints each job about every 30 seconds of simulation and on pause. New checkpoints preserve the speed and spin of falling debris. Pieces in older checkpoints start at rest. Press **P**, then **Job board**, to leave a site. Select **Continue job** and **Resume job** to reload it. Restarting a job keeps your purchases. A contract can only pay out once per accepted run.
 
 ## Arcade demolition
 

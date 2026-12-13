@@ -39,11 +39,11 @@ function send(full=false){
  peak=0
 }
 function save(auto=false){
- const pieces=job.live.map(u=>[u.i,...u.p.toArray(),...u.q.toArray(),u.flat])
+ const pieces=job.live.map(u=>job.pieceState(u))
  const wear=job.units.filter(u=>u.wear&&!u.live).map(u=>[u.i,u.wear])
  const ties=Array.from(job.ties,({p,u,r,s,limit,wear})=>[p.i,u.i,r.toArray(),s.toArray(),limit,wear])
  const tips=Array.from(job.tips,([u,t])=>[u.i,t.dir.toArray(),t.edge,t.angle,t.speed])
- postMessage({type:'save',auto,state:{tips,site:job.site?.state(),pieces,ties,wear,m:job.m,tick:job.tick,length:level.nodes.length}})
+ postMessage({type:'save',auto,state:{fast:!!job.fast,tips,site:job.site?.state(),pieces,ties,wear,m:job.m,tick:job.tick,length:level.nodes.length}})
 }
 function start(state,vehicle){
  job?.free();job=new Job(level,vehicle)
@@ -83,13 +83,8 @@ function start(state,vehicle){
   if(level.contract&&state.tick&&!state.site?.p?.used)job.site.use('unknown')
   job.restoring=true
   for(const a of state.pieces){
-   const u=job.units[a[0]]
-   job.release(u)
+   const u=job.restorePiece(a)
    if(u.kind==='stud'&&(u.detail||job.site?.cuts.get(u.i)?.some(m=>m[5]===4&&m[7]>=1&&Math.abs(m[4])!==2)))u.crosscut=true
-   u.p.fromArray(a,1);u.q.fromArray(a,4)
-   u.body.setTranslation(u.p,true);u.body.setRotation(u.q,true)
-   u.body.setLinvel({x:0,y:0,z:0},true);u.body.setAngvel({x:0,y:0,z:0},true)
-   if(a[8])job.press(u)
   }
   for(const [p,u,r,s,limit,wear] of state.ties||[]){
    job.ties.add({p:job.units[p],u:job.units[u],r:v(...r),s:v(...s),limit,wear})
@@ -97,9 +92,11 @@ function start(state,vehicle){
   for(const [id,dir,edge,angle,speed] of state.tips||[])
    job.tip(job.units[id],v(...dir),edge,{angle,speed})
   job.restoring=false
-  job.resolve();job.world.step(job.events);job.debris();job.grade();job.fx=[]
+  // Rebuilding a paused snapshot must not advance gravity or resolve an
+  // impact off the clock. The first play tick owns the next physics step.
+  job.resolve();job.grade();job.fx=[]
  }
- if(mode==='fast')job.useFast()
+ if(mode==='fast'||mode==='auto'&&resume&&state.fast)job.useFast()
  send(true)
 }
 self.onmessage=async({data:d})=>{

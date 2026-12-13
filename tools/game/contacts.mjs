@@ -196,7 +196,7 @@ export class Contacts{
     const b=u.motion
     b.velocity.copy(u.body.linvel());b.spin.copy(u.body.angvel())
     // Reacquire support contacts when switching from Rapier mid-collapse.
-    if(u.quiet&&!u.light&&!u.flat&&u.p.y-u.box.y>.21){u.quiet=false;job.active.add(u)}
+    if(u.quiet&&!u.light&&!u.flat&&u.p.y-u.box.y>floorHeight(u.p.x,u.p.z)+.015){u.quiet=false;job.active.add(u)}
     if(u.quiet){b.sleep();this.park(u)}
     else insert(this,u,1,this.occupied)
    }
@@ -228,6 +228,8 @@ export class Contacts{
   u.fixedCells=null
  }
  refit(u){
+  // A door can move out from under a piece without crossing a grid boundary.
+  this.unseat(u)
   // Only moving fixed fittings need to migrate between broad-phase cells.
   const {horizontal:h,vertical:v}=this,{p,x,z,y}=u.box
   const key=[Math.floor(h*(p.x-x)),Math.floor(h*(p.x+x)),Math.floor(h*(p.z-z)),Math.floor(h*(p.z+z)),Math.floor(v*(p.y-y)),Math.floor(v*(p.y+y))].join(',')
