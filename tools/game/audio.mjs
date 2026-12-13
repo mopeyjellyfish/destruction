@@ -1,4 +1,4 @@
-// A pulse train, filtered noise and damped resonances keep the sound self-contained.
+import {field} from './acoustics.mjs'
 export class Sound {
  enabled=true
  start(){
@@ -8,10 +8,11 @@ export class Sound {
   this.bus=c.createGain();this.bus.gain.value=.34;const limiter=c.createDynamicsCompressor()
   limiter.threshold.value=-6;limiter.knee.value=5;limiter.ratio.value=12
   limiter.attack.value=.002;limiter.release.value=.16
-  this.bus.connect(limiter);limiter.connect(c.destination);this.output=limiter
+  limiter.connect(c.destination);this.output=limiter
   this.noise=c.createBuffer(1,c.sampleRate,c.sampleRate)
   const samples=this.noise.getChannelData(0)
   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+  this.field=field(c,this.bus,limiter,this.noise,RECORDINGS)
   this.engine=[1,2.04,3.09,4.125,6.1].map((k,i)=>{
    const tone=c.createOscillator(),volume=c.createGain()
    tone.frequency.value=29*k;tone.type=i===0?'triangle':'sine'
@@ -44,6 +45,7 @@ export class Sound {
   this.lastLand=t
   const hard=['brick','tile','stone','ceramic','appliance','metal'].includes(e[5])
   const bus=this.spatial(e,p,.14+.6*power,8)
+  this.field.impact(e[5],bus,power*.62)
   const tone=c.createOscillator(),body=c.createGain()
   const hz=(hard?163:122)*(1.15-.49*power)*(.92+.16*Math.random())
   tone.frequency.setValueAtTime(hz,t);tone.frequency.exponentialRampToValueAtTime(hz*.44,t+.109)
@@ -135,10 +137,11 @@ export class Sound {
   this.bus.gain.setTargetAtTime(.34,t,.06)
   const idle=m.vehicle==='dozer'?22:m.vehicle==='crane'?26:29
   this.engine.forEach(({level,k})=>{
-   const volume=foot?(tool?.135*power/k:0):.195/k
+   const volume=foot?(tool?.135*power/k:0):.092/k
    level.gain.setTargetAtTime(volume,t,.04)
   })
   const rev=(Math.abs(m.left)+Math.abs(m.right))*.18+m.load*.7
+  this.field.update(t,this.environment,m,foot,rev)
   this.engine.forEach(({tone,k})=>tone.frequency.setTargetAtTime(k*(tool===3?34+power*47:tool===2?44+power*106+Math.sin(37*t)*4:tool===1?23+power*55+Math.sin(53*t)*3:idle+rev*12+Math.sin(t*3)*.68),t,.14))
   this.air.gain.setTargetAtTime(foot?(tool?.19*power:.003*p.move):Math.min(.31,(Math.abs(m.ta-m.a)+Math.abs(m.ts-m.swing)+Math.abs(m.tb-m.b))*1.3+rev*.13),t,.087)
   if(m.vehicle==='crane'&&this.vy< -3&&m.vy>=-.6){
@@ -194,6 +197,8 @@ export class Sound {
    metal:[332,2340,.43],mortar:[128,3800,.15],brick:[159,1560,.18],stone:[204,2100,.21],batt:[61,480,.14]
   })[kind]||[rock?73:139,rock?490:1680,.23]
   const amount=first[5]==='cut'?.14:first[5]==='break'?.97:['hit','grain','bruise'].includes(first[5])?Math.min(.96,.5+.24*first[4]):.72
+  const location=this.spatial(first,p,1,6)
+  if(first[5]!=='cut')this.field.impact(kind,location,amount)
   // A low, short body impulse under the sharper material sound.
   if(foot&&!tool&&fx.some(e=>['hit','break','bruise','grain'].includes(e[5]))){
    const thud=c.createOscillator(),level=c.createGain()
@@ -216,7 +221,7 @@ export class Sound {
    }
    vol.gain.setValueAtTime((!i?.96:glass?.07:.24)*amount*Math.min(1,.64+fx.length*.1),start)
    vol.gain.exponentialRampToValueAtTime(.0001,start+decay)
-   vol.connect(this.bus);source.start(start);source.stop(start+decay+.03)
+   vol.connect(location);source.start(start);source.stop(start+decay+.03)
   }
  }
 }

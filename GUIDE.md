@@ -225,6 +225,10 @@ The ground shader samples 2048 × 2048 base colors and packed 1024 × 1024 surfa
 
 The 60 street and garden trees use a custom Three.js implementation inspired by [Andrea Gargaro’s octahedral impostor project](https://github.com/agargaro/octahedral-impostor). The baker renders three crown shapes from two glTF sources. Each atlas has a 9 × 9 grid of 256 px square orthographic views, including 32 horizon angles. A vertex shader maps the camera to the upper half of an octahedron and projects into the three neighboring frames. The fragment shader blends by coverage and direction. Each tree uses two triangles and each shape is one instanced draw. Lighting is baked into the views. Some fine branches can soften as angles change. Shrubs and the outermost tree line use simpler cutouts.
 
+### Sound
+
+Engine loops vary with track speed and load. Short reflections change with overhead cover as the building opens up. Cab views filter engine and track noise. [Recording credits and CC0 sources](assets/audio/CREDITS.txt) include a bulldozer, backhoe, tractor, hammer on timber and shattering glass. The loops are mixed with procedural sound and do not represent exact vehicle models.
+
 ### Art and lighting
 
 The office projects a Nano Banana illustration onto a Sculta model of the trailer. The build packs the geometry into one mesh. Run `python3 tools/office.py` to regenerate it. The work order photos come from the game. Run `node tools/game/site-photos.cjs` after building `play.html` to recapture them with Chromium and ImageMagick, then rebuild. The office uses Alfa Slab One and Permanent Marker. Their licenses are in `assets/office/`.

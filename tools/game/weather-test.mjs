@@ -35,3 +35,15 @@ for(const id of ['warehouse','barn','office','garage']){
  }
 }
 console.log('Forecast clock, changing showers, roof slopes, shelter and openings passed')
+
+{
+ const {coverAt}=await import('./acoustics.mjs')
+ const mask=new Uint8Array(4096).fill(18)
+ assert.equal(coverAt(mask,12,1.6,2),1)
+ assert.equal(coverAt(mask,12,5,2),0)
+ mask[32*64+32]=0
+ assert.equal(coverAt(mask,12,1.6,2),2/3)
+ mask.fill(0)
+ assert.equal(coverAt(mask,12,1.6,2),0)
+ console.log('Acoustic cover follows roof height and openings')
+}

@@ -552,6 +552,7 @@ function render(t){
  view.seconds=(view.clip?view.clip.a.tick+(view.clip.b.tick-view.clip.a.tick)*view.clip.t:frame.tick)/hz
  view.weather=weather.value
  const projected=scene.draw(running?dt:view.clip?.step||0,machine,view,frame.score,alpha)
+ if(running||view.clip)audio.environment=scene.listen(view.seconds,!!frame.site&&!frame.site.p.foot&&view.mode===3&&!view.clip)
  if(mode==='hud'){
   if(!frame.score.won&&!view.survey&&quality.value==='auto')scene.auto.sample(t)
   if(stats)meter(t)

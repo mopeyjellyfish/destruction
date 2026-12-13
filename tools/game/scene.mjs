@@ -1,3 +1,4 @@
+import {listener} from './acoustics.mjs'
 import {cloudLayer,cloudUniforms} from './clouds.mjs'
 import {atmosphere} from './weather.mjs'
 import {collapseReplay} from './replay.mjs'
@@ -229,6 +230,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  const soot=new T.DataTexture(marks,256,rows,T.RGBAFormat,T.FloatType)
  soot.needsUpdate=true
  const building=house(scene,level,models,bake,(glass,part)=>surface(survey,grain,maps,glass,part,soot))
+ const listen=listener(building)
  const climate=atmosphere(scene,building,camera,sun,rim,hemi,maps,level)
  const replay=collapseReplay()
  const movement=preferences().motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -502,5 +504,5 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    return [clamp((projected.x+1)*innerWidth/2,85,innerWidth-85),clamp((1-projected.y)*innerHeight/2,118,innerHeight-95)]
   }
  }
- return {draw,apply,scan,resize,r,auto,replay,restore(){effects(replay.final(),[],true);building.replay(null);shadowDirty=true}}
+ return {draw,apply,scan,resize,r,auto,replay,listen:(time,cab)=>listen(camera.position,cab,time,maps.wet.value**2),restore(){effects(replay.final(),[],true);building.replay(null);shadowDirty=true}}
 }
