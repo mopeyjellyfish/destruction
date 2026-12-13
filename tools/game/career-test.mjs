@@ -105,7 +105,14 @@ for(let i=6;i<jobs.length;i++){
  if(task.glazing)assert.equal(j.left,task.panes)
  if(task.decks){assert.equal(j.left,48);assert.equal(j.site.p.near,'excavator')}
  const keys=new Set(['left'])
+ // Solid posts should flex and dent before their joints give way.
+ const post=task.id==='pergola'||task.id==='twins'
  for(let n=0;n<180;n++)j.step({keys,dx:0})
+ if(post){
+  assert.equal(j.live.length,0)
+  assert([...j.site.cuts.values()].some(list=>list.some(m=>m[5]===5)))
+  for(let n=0;n<100&&!j.live.length;n++)j.step({keys,dx:0})
+ }
  if(task.id!=='parking')assert(j.live.length>0)
  if(task.glazing)assert(j.left<task.panes)
  // Remove the remaining supports to check propagation and the win test.

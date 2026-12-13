@@ -157,16 +157,16 @@ export class Sound {
   if(landing)this.land(landing,p)
   if(!first||group||t-this.last<.043)return
   this.last=t
-  const kind=fx.some(e=>e[5]==='chip')?'breaker':fx.some(e=>e[0]==='hardware')?'hardware':first[0]
+  const kind=first[5]==='bruise'||first[5]==='grain'?first[5]:fx.some(e=>e[5]==='chip')?'breaker':fx.some(e=>e[0]==='hardware')?'hardware':first[0]
   const glass=kind==='glass',rock=kind==='brick'||kind==='stone'
   const [fundamental,cutoff,decay]=({
-   breaker:[318,3370,.058],chalk:[97,2820,.26],paper:[228,3800,.093],wood:[158,1140,.24],strand:[176,1900,.28],
+   bruise:[126,790,.19],grain:[174,2600,.21],breaker:[318,3370,.058],chalk:[97,2820,.26],paper:[228,3800,.093],wood:[158,1140,.24],strand:[176,1900,.28],
    glass:[2670,4700,.39],fiber:[63,394,.13],tile:[788,3600,.24],hardware:[764,2150,.34],
    metal:[332,2340,.43],mortar:[128,3800,.15],brick:[159,1560,.18],stone:[204,2100,.21],batt:[61,480,.14]
   })[kind]||[rock?73:139,rock?490:1680,.23]
-  const amount=first[5]==='cut'?.14:first[5]==='break'?.97:first[5]==='hit'?Math.min(.96,.5+.24*first[4]):.72
+  const amount=first[5]==='cut'?.14:first[5]==='break'?.97:['hit','grain','bruise'].includes(first[5])?Math.min(.96,.5+.24*first[4]):.72
   // A low, short body impulse under the sharper material sound.
-  if(foot&&!tool&&fx.some(e=>e[5]==='hit'||e[5]==='break')){
+  if(foot&&!tool&&fx.some(e=>['hit','break','bruise','grain'].includes(e[5]))){
    const thud=c.createOscillator(),level=c.createGain()
    thud.frequency.setValueAtTime(134,t);thud.frequency.exponentialRampToValueAtTime(47,t+.088)
    level.gain.setValueAtTime(.001,t);level.gain.linearRampToValueAtTime((kind==='fiber'?.09:.46)*amount,t+.004)

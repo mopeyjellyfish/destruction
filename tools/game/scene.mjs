@@ -279,11 +279,11 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    o.t=0;o.vel.set((rng()-.5)*.36-dx*.36,.22+rng()*.32,(rng()-.5)*.36-dz*.36)
    o.p.set(x,y,z);o.power=(mode?.21:.51)+power*.089
    o.color.setHex(chalk?0xf9f6ed:stone?0xd5b399:0xe6d6b8)
-   o.density=glass||metal||fiber?.045:chalk?.49:mode?.19:.29
-   const count=mode==='chip'?6:fiber?(mode==='break'?18:4):mode?(mode==='cut'?5:mode==='break'||glass?23:metal?2:Math.round(4+5*power)):3
+   o.density=mode==='bruise'?.028:glass||metal||fiber?.045:chalk?.49:mode?.19:.29
+   const count=mode==='bruise'?1:mode==='grain'?8:mode==='chip'?6:fiber?(mode==='break'?18:4):mode?(mode==='cut'?5:mode==='break'||glass?23:metal?2:Math.round(4+5*power)):3
    for(let i=0;i<count;i++){
     const c=chips[ci++%chips.length],speed=mode?.59+.34*power:1.65
-    const scale=(.004+rng()**2*.029)*(mode==='chip'?.38:mode==='cut'?.31:mode==='hit'&&!glass?.5:1)
+    const scale=(.004+rng()**2*.029)*(mode==='bruise'?.22:mode==='grain'?.59:mode==='chip'?.38:mode==='cut'?.31:mode==='hit'&&!glass?.5:1)
     c.t=0;c.p.set(x,y,z);c.vel.set((rng()-.5)*3*speed-dx*rng()*2,rng()*2.5*speed-dy,(rng()-.5)*3*speed-dz*rng()*2)
     c.color.setHex(color).multiplyScalar(.65+rng()*.62)
     c.size.set(scale*(chalk||stone?1:1.87),scale*(glass?.1:chalk?.39:.28),scale*(glass||chalk||stone?.86:.33))

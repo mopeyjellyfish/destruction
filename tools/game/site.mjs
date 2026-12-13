@@ -11,6 +11,7 @@ import {v,quat,spawn,fleet,attachments,clamp} from './machine.mjs'
 import {pose,shape,contact} from './contacts.mjs'
 import {capacity,axes,spansSection,cutBasis,cuttingWork,materialFor,impactWork,accumulate,perforated,restoreMark} from './materials.mjs'
 import {motor,carry,swingStep,sawStep} from './tool-motion.mjs'
+import {timberMount,knockTimber} from './timber.mjs'
 import {SwingDoor} from './hinges.mjs'
 function ground(x,z){
  if(x>7.65&&x<16.24&&z>-5.48&&z<9.09)return .225
@@ -43,6 +44,7 @@ export class Site{
   this.cuts=new Map((saved?.cuts||[]).map(([i,marks])=>[i,marks.map(restoreMark)]))
   this.updates=new Set(this.cuts.keys())
   this.springs=new Map()
+  this.slips=new Map()
   this.doors=new Map()
   for(const u of job.units)if(u.fitting?.type==='swing')this.doors.set(u.i,new SwingDoor(job,u,saved?.doors?.[u.i]))
   // A static grid for tool queries. Each cell includes the object's full
@@ -63,6 +65,12 @@ export class Site{
   }
   this.splits=[];this.sentSplits=0
   for(const op of saved?.splits||[])this.divide(job.units[op.id],null,op)
+  for(const [i,offset] of saved?.slips||[]){
+   const u=job.units[i],shift=v().fromArray(offset)
+   this.slips.set(i,shift)
+   u.p.add(shift)
+   this.moveFixed(u)
+  }
   this.notch=new Notch(this,saved?.notch)
   this.powers=new Powers(this,saved?.powers)
   this.choose(this.tools.includes(this.p.tool)?this.p.tool:this.tools[0]);this.p.vx=this.p.vz=0
@@ -90,6 +98,8 @@ export class Site{
   const base=job.divide(u,parts,op)
   // Include the new end in the tool query, even after the old end moves.
   this.fittings.add(base)
+  const slip=this.slips.get(u.i)
+  if(slip)this.slips.set(base.i,slip.clone())
   if(door){
    const item=door.parts.find(([part])=>part===u)
    if(item){
@@ -117,11 +127,17 @@ export class Site{
   this.splits.push(op)
   return true
  }
- state(){return {powers:this.powers.state(),notch:this.notch.plan,splits:this.splits,p:this.p,cars:this.cars,cuts:[...this.cuts],doors:Object.fromEntries([...this.doors].map(([i,d])=>[i,{...d.state,speed:0}]))}}
+ state(){return {slips:Array.from(this.slips,([i,d])=>[i,d.toArray()]),powers:this.powers.state(),notch:this.notch.plan,splits:this.splits,p:this.p,cars:this.cars,cuts:[...this.cuts],doors:Object.fromEntries([...this.doors].map(([i,d])=>[i,{...d.state,speed:0}]))}}
  choose(id){
   if(!this.tools.includes(id))return
   this.stroke=null;this.pass=null;this.notch.held=false;this.notch.locked=false
   Object.assign(this.p,{tool:id,draw:0,cast:0,secondary:false,swapDown:false,undoDown:false,focusMark:0,target:null,unsuitable:false,guide:null,swing:0,kick:0,running:false,motor:motor(),connected:false,held:false,queued:false,burst:0})
+ }
+ moveFixed(u){
+  pose(u.box,u.p,u.q)
+  if(this.job.fast)this.job.fast.refit(u)
+  else{u.body.setTranslation(u.p,true);u.body.setRotation(u.q,true)}
+  this.job.updatePose(u)
  }
  advance(){
   this.powers.advance()
@@ -130,24 +146,45 @@ export class Site{
    if(u.live){this.springs.delete(u);continue}
    const t=++spring.t
    // Angular as well as linear compliance around the remaining fasteners.
-   const wave=t>=28?0:Math.sin(t*spring.rate)*Math.exp(-t*.15)
+   const wave=t>=28?0:Math.sin(t*spring.rate)*Math.exp(-t*spring.damping)
    u.p.copy(spring.base).addScaledVector(spring.direction,wave*spring.amount)
    u.q.copy(spring.q)
-   if(spring.turn)u.q.premultiply(quat().setFromAxisAngle(spring.axis,wave*spring.turn))
-   pose(u.box,u.p,u.q)
-   if(!this.job.fast){u.body.setTranslation(u.p,true);u.body.setRotation(u.q,true)}
-   this.job.updatePose(u)
+   if(spring.turn){
+    spring.rotation.setFromAxisAngle(spring.axis,wave*spring.turn)
+    u.q.premultiply(spring.rotation)
+    if(spring.pivot)u.p.add(spring.pivot).sub(delta.copy(spring.pivot).applyQuaternion(spring.rotation))
+   }
+   this.moveFixed(u)
    if(t>=28)this.springs.delete(u)
   }
  }
- flex(u,point,direction,amount){
+ flex(u,point,direction,amount,mount=null){
   if(u.live||u.fitting||u.material==='panel')return
   const old=this.springs.get(u)
   const base=old?.base||u.p.clone(),q=old?.q||u.q.clone()
+  if(mount){
+   const {cross,grain,along,length,pivot}=mount
+   const strength=amount*mount.transverse
+   const axis=grain.clone().cross(cross).normalize()
+   const turn=clamp((along-pivot)*strength*1.65/length,-.072,.072)
+   const anchor=pivot?grain.multiplyScalar(length*pivot):null
+   // Worn fasteners retain a small offset after the oscillation dies out.
+   if(u.wear>.32&&strength>.001){
+    const slip=this.slips.get(u.i)||v()
+    base.sub(slip)
+    slip.addScaledVector(cross,amount*(u.wear-.32)*.23).clampLength(0,.014)
+    base.add(slip)
+    this.slips.set(u.i,slip)
+   }
+   this.springs.set(u,{base,q,axis,turn,pivot:anchor,rotation:quat(),t:0,
+    direction:cross,amount:amount*(pivot?.16:1),damping:.145+.055*u.wear,
+    rate:clamp(1.5/Math.sqrt(u.mass+1),.27,.62)})
+   return
+  }
   const arm=point.clone().sub(base),span=Math.max(.19,...u.s)
   const axis=arm.cross(direction),leverage=axis.length()/span
   const turn=clamp(amount*leverage*3/span,0,.076)
-  this.springs.set(u,{base,q,direction,amount,axis:axis.normalize(),turn,t:0,rate:.39+.19/(.5+u.mass*.08)})
+  this.springs.set(u,{base,q,direction,amount,rotation:quat(),damping:.15,axis:axis.normalize(),turn,t:0,rate:.39+.19/(.5+u.mass*.08)})
  }
  frame(full){
   const changes=full?[...this.cuts]:Array.from(this.updates,i=>[i,this.cuts.get(i)])
@@ -392,7 +429,14 @@ export class Site{
    hit.angle=cutBasis(hit,direction.clone().applyQuaternion(inv.copy(u.q).invert()),up.applyQuaternion(inv))
   }
   const load=tool?cuttingWork(hit,tool,p.motor.power):impactWork(hit,dir.copy(direction).applyQuaternion(inv.copy(u.q).invert()),backed,p.motor.hitSpeed)
-  if(u.live){
+  const wood=!p.tool&&framing(u)
+  const mount=wood&&!u.live?timberMount(j,hit,direction):null
+  if(wood&&u.live){
+   const share=knockTimber(j,hit,direction,p.motor.hitSpeed)
+   if(!share){p.kick=0;return}
+   load.local*=share
+   load.energy*=share
+  }else if(u.live){
    const impulse=direction.multiplyScalar(Math.min(4*p.motor.hitSpeed,u.mass*3.85))
    if(j.fast){
     j.fast.wake(u);u.motion.velocity.addScaledVector(impulse,1/u.mass)
@@ -409,6 +453,7 @@ export class Site{
   if(breaker&&u.kind==='brick'){
    load.local*=1.55;load.joint*=1.28
   }
+  if(mount)load.joint*=mount.fatigue
   if(pass&&!pass.advance(p,load.local))return
   const record=pass?pass.record(list,tool,load.local):accumulate(list,hit,tool,load.local,mat)
   if(record){
@@ -431,10 +476,12 @@ export class Site{
   if(!tool){
    p.kick=open?.09:Math.min(.96,mat.bounce+(backed?.22:0))
    p.kick*=Math.min(1,load.energy/80)
+   if(wood)p.kick*=u.live?.44:1-.54*Math.min(1,u.wear+load.joint)
   }
   if(!tool||j.tick%4===0||record?.opened){
    const intensity=tool?.21+.18*p.motor.load:clamp(load.energy/97,.31,1.68)
-   j.fx.push([hit.joint?'mortar':mat.sound,...point.toArray(),open?1.68:intensity,open?'break':breaker?'chip':tool?'cut':'hit',...ray.toArray()])
+   j.fx.push([hit.joint?'mortar':mat.sound,...point.toArray(),open?1.68:intensity,open?'break':breaker?'chip':tool?'cut':wood?(record?.mark[5]===5?'grain':'bruise'):'hit',...ray.toArray()])
+   if(wood&&u.live)return
   }
   // A hammer face spanning a joint damages both sides of the bond.
   if(hit.joint){
@@ -460,7 +507,8 @@ export class Site{
    }
   }
   const weakened=u.links.length?Math.min(2,u.links.length/Math.max(1,u.left)):1
-  u.wear+=load.joint*weakened
+  const cracked=wood&&record?.mark[5]===5
+  u.wear+=load.joint*weakened*(cracked?1.34:1)
   // Partial cuts weaken a board for subsequent blows, but accumulating
   // time in unrelated kerfs cannot consume the uncut bridge between them.
   const sliceable=mat.sound==='wood'&&!u.fitting&&
@@ -481,7 +529,7 @@ export class Site{
    if(!u.live)u.wear=Math.min(u.wear,.96)
   }else{
    const sever=record?.opened&&tool&&load.across>(pass?.25:.56)&&spansSection(u,list,record.mark)
-   const split=record?.opened&&!tool&&mat.sound==='wood'&&!mat.skin
+   const split=record?.opened&&!tool&&!wood&&mat.sound==='wood'&&!mat.skin
    if(sever||split||u.wear>=1||mat.sound==='glass'&&load.local>=1){
     const force=Math.min(3.9,load.energy*.32/Math.max(2,u.mass))
     if(sever&&sliceable&&!this.divide(u,record.mark))return
@@ -508,13 +556,18 @@ export class Site{
       }
      }
     }
-    if(!tool){
+    if(wood){
+     // Release seeds generic debris motion. Replace it with the actual strike.
+     u.body.setLinvel(v(),true);u.body.setAngvel(v(),true)
+     knockTimber(j,hit,ray,p.motor.hitSpeed)
+     j.fx.unshift(['wood',...point.toArray(),1.12,'break',...ray.toArray()])
+    }else if(!tool){
      const torque=delta.copy(point).sub(u.p).cross(ray).multiplyScalar(2.4*force).clampLength(0,4)
      u.body.setAngvel(torque,true)
     }
    }else if(!tool){
-    const deflection=mat.travel*(backed?.42:1)*Math.min(load.energy/80,1.18)
-    this.flex(u,point,direction,deflection)
+    const deflection=mount?Math.min(.087,mount.travel*Math.min(1.15,load.energy/105)):mat.travel*(backed?.42:1)*Math.min(load.energy/80,1.18)
+    this.flex(u,point,direction,deflection,mount)
     if(u.material==='panel'){
      const parent=this.doors.get(u.links[0])
      if(parent)parent.flex(u,deflection*Math.sign(direction.dot(v(0,0,1).applyQuaternion(u.q))))

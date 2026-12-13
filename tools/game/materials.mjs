@@ -131,10 +131,21 @@ export function accumulate(list,hit,tool,amount,mat){
    mark[3]*=hit.backed?.63:1
    mark[6]=.86+.19*u.seed
   }
+ }else if(wood){
+  // Crushed fibres spread slowly. Deep checks are easier to start near
+  // the long edges of a narrow face than in the middle of a heavy post.
+  const grain=u.grainAxis??u.s.indexOf(Math.max(...u.s))
+  const width=grain===b?a:b
+  const margin=u.s[width]*.5-Math.abs(p.getComponent(width))
+  const threshold=.65+.19*Math.min(1,Math.max(0,margin)/.05)
+  mark[5]=d>threshold&&grain!==Math.abs(side)-1?5:1
+  mark[3]=.026+Math.sqrt(Math.min(1,d))*.014
+  mark[6]=grain===b?1.14:.88
+  mark[8]=1 // wood compression, encoded as mode 8 in the surface shader
  }else{
-  mark[5]=wood&&d>.52?5:!wood&&mat.sound!=='metal'&&d>.22?2:1
+  mark[5]=mat.sound!=='metal'&&d>.22?2:1
   mark[3]=.038+Math.min(1,d)*.027
-  mark[6]=wood&&u.s[b]>u.s[a]?1.38:.92
+  mark[6]=.92
  }
  return {mark,opened:was<1&&d>=1}
 }

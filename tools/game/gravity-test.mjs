@@ -119,3 +119,66 @@ for(const fast of [true,false]){
  assert.equal(copy.chain.best,2)
  j.free();copy.free()
 }
+
+// The same head speed gives a translating centre hit and a turning end
+// hit. Both must leave a dent on a loose timber, in its own coordinates.
+for(const fast of [true,false]){
+ function strike(mass,offset){
+  const j=setup(fast,block(mass,1.64,[.16,.18,2.4]))
+  const {site}=j,[beam]=j.units
+  drop(j,beam)
+  // Rapier updates the mass properties when it processes the new body.
+  j.step(idle)
+  Object.assign(site.p,{z:beam.p.z+offset,pitch:0,y:beam.p.y-1.64})
+  beam.body.setLinvel(v(),true)
+  const hit=site.aim()
+  assert.equal(hit?.u,beam)
+  site.p.motor.hitSpeed=8
+  site.strike(hit)
+  const mark=site.cuts.get(beam.i)[0]
+  assert.equal(mark[5],1)
+  assert(Math.abs(mark[2]-offset)<.001)
+  const result=[beam.body.linvel().x,beam.body.angvel().y,mark[7]]
+  j.free()
+  return result
+ }
+ const center=strike(20,0),end=strike(20,1),heavy=strike(200,0)
+ console.log(fast?'Fast':'Rapier','loose timber centre / end / heavy',...[center,end,heavy].map(r=>r.map(n=>n.toFixed(3))))
+ assert(center[0]>end[0]&&end[0]>heavy[0]&&heavy[0]>0)
+ assert(Math.abs(center[1])<.001&&end[1]>.5)
+ assert(heavy[2]>center[2]&&center[2]>end[2])
+}
+
+// A tall member seated on the ground swings farther at its free end.
+// Worn joints retain some of the movement and the scar follows on reload.
+for(const fast of [true,false]){
+ function hitPost(offset){
+  const spec=block(23,1.2,[.18,2.4,.18]),j=setup(fast,spec)
+  const [u]=j.units,site=j.site,rest=u.p.clone()
+  site.p.pitch=Math.atan2(offset+1.2-1.64,.86)
+  const hit=site.aim()
+  assert.equal(hit?.u,u)
+  site.p.motor.hitSpeed=8
+  u.wear=.4
+  site.strike(hit)
+  assert(!u.live)
+  for(let t=0;t<4;t++)j.step(idle)
+  const swing=hit.local.clone().applyQuaternion(u.q).add(u.p).distanceTo(hit.point)
+  for(let t=0;t<30;t++)j.step(idle)
+  const saved=JSON.parse(JSON.stringify(site.state()))
+  assert(u.p.distanceTo(rest)<.015)
+  if(offset>0){
+   assert(u.p.distanceTo(rest)>.001)
+   const copy=setup(false,spec)
+   copy.site=new Site(copy,saved)
+   assert(u.p.distanceTo(copy.units[0].p)<.0001)
+   assert.deepEqual(site.cuts.get(0),copy.site.cuts.get(0))
+   copy.free()
+  }
+  j.free()
+  return swing
+ }
+ const end=hitPost(.74),foot=hitPost(-.48)
+ assert(end>foot*2)
+ console.log(fast?'Fast':'Rapier','post travel near free end / foot',end.toFixed(3),foot.toFixed(3))
+}

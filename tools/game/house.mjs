@@ -60,6 +60,34 @@ function deform(s,poses,cuts){
     vec2 p=uv/vec2(r,r*info.z);
     float d=length(p);
     if(d>2.35&&mode!=5)continue;
+    if(mode==8||mode==5){
+     // A rounded, flat-faced impression with a raised rim and compressed
+     // grain. Evaluate it only on the struck side, even on thin stock.
+     if(abs(depth)>.009)continue;
+     vec2 fiber=info.z>1.?uv:uv.yx;
+     float strand=fiber.x*703.+.53*sin(87.*fiber.y)+.87*sin(208.*fiber.x);
+     float grain=sin(strand)*sin(strand*2.14+.6)+.42*sin(1.54*strand);
+     float crush=smoothstep(.0,.85,info.w);
+     float load=.38+.62*crush;
+     vec2 box=abs(p+vec2(.084*p.y,-.073*p.x))-vec2(.39,.37);
+     float rim=length(max(box,0.))+min(max(box.x,box.y),0.)-.49+.046*grain+.043*sin(8.*p.x+4.*p.y);
+     float inset=1.-smoothstep(-.25,.06,rim);
+     float lip=1.-smoothstep(.0,.14,abs(rim-.09));
+     float wall=1.-smoothstep(.01,.26,abs(rim+.10));
+     vec2 slope=sign(p)*max(box,0.)*(wall*1.65-lip*.59)*load;
+     bruise+=axis==1.?vec3(0.,slope.y,slope.x):axis==2.?vec3(slope.x,0.,slope.y):vec3(slope,0.);
+     float scuff=smoothstep(.1,.86,grain)*crush;
+     core=max(core,load*((.23+.56*scuff)*inset+(.69+.17*grain)*lip));
+     scar=max(scar,load*(inset*(.47+.105*grain)+.29*wall));
+     if(mode==5){
+      float split=abs(fiber.x+.0028*sin(fiber.y*55.)+.001*sin(fiber.y*278.));
+      float splinter=abs(fiber.x-.008*sin(fiber.y*22.)-.002*sin(fiber.y*98.));
+      float extent=1.-smoothstep(.027,.072+.14*max(0.,info.w-.68),abs(fiber.y));
+      fracture=max(fracture,(1.-smoothstep(.0004,.0028,min(split,splinter+.0008)))*extent);
+      core=max(core,(1.-smoothstep(.001,.006,split))*extent);
+     }
+     continue;
+    }
     float jag=.086*sin(a*137.+b*181.)*sin(a*87.-b*96.)+.046*sin(b*315.+a*384.);
     float rho=d-jag;
     if(mode==3&&rho<1.)discard;
@@ -98,14 +126,6 @@ function deform(s,poses,cuts){
      float angle=atan(b,a);
      float crack=abs(sin(5.*angle+.75*sin(3.*angle)+.72*sin(8.*d)*.21+jag));
      fracture=max(fracture,(1.-smoothstep(.008,.077,crack))*(1.-smoothstep(.9,2.23,rho)));
-    }
-    if(mode==5){
-     vec2 fiber=info.z>1.?uv:uv.yx;
-     float split=abs(fiber.x+.0028*sin(fiber.y*55.)+.001*sin(fiber.y*278.));
-     float splinter=abs(fiber.x-.008*sin(fiber.y*22.)-.002*sin(fiber.y*98.));
-     float extent=1.-smoothstep(.042,.11+.17*min(1.,info.w),abs(fiber.y));
-     fracture=max(fracture,(1.-smoothstep(.0004,.0028,min(split,splinter+.0008)))*extent);
-     core=max(core,(1.-smoothstep(.001,.006,split))*extent);
     }
    }
  `).replace('#include <color_fragment>',`
@@ -325,6 +345,7 @@ export function house(scene,level,models,bake,surface){
     list.forEach((a,k)=>{
      const offset=id*stride+k*8
      for(let n=0;n<8;n++)marks[offset+n]=a[n]
+     if(a[5]===1&&a[8]===1)marks[offset+5]=8
      // Pack tilt in the unused fractional bits of the mode texel.
      if(a[5]===4){
       if(a[7]<1&&a[11])marks[offset+7]=-a[11]
