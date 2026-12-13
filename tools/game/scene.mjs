@@ -192,10 +192,10 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.18
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.055,210)
  const [[lot,model,kit,room,dozer,crane,operator,neighbors,arcade],maps,depot]=await Promise.all([
-  Promise.all(files.map(load)),landscape(scene,scenery),level.contract?.yard||level.contract?.head?load(DEPOT):null])
+  Promise.all(files.map(load)),landscape(scene,scenery,level.environment),level.contract?.yard||level.contract?.head?load(DEPOT):null])
  const survey={value:0},grain=noiseMap(),mat=surface(survey,grain,maps)
  const drawScene=lighting(r,camera)
- scene.fog=new T.FogExp2(0xeadcca,.0105)
+ scene.fog=new T.FogExp2(0xacbac3,.0066)
  const sun=new T.DirectionalLight(0xffdbab,3.72)
  sun.position.set(-4.6,13.4,-12.1);sun.target.position.set(7,0,1.5);sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-18,right:18,bottom:-16,top:16,near:.5,far:56})
@@ -335,8 +335,8 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   const ratio=Math.min(tier.scale,devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight)))
   r.setDrawingBufferSize(innerWidth,innerHeight,ratio)
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
-  grass.count=tier.grass;grass.visible=!!tier.grass
-  scene.fog.density=name==='high'?.0106:.0115;maps.detail(name==='performance')
+  grass.count=tier.grass;grass.visible=!!tier.grass&&level.environment!=='estate'
+  scene.fog.density=name==='high'?.0066:.0075;maps.detail(name==='performance')
   if(sun.shadow.mapSize.x!==tier.shadow){
    sun.shadow.map?.dispose()
    sun.shadow.map=null

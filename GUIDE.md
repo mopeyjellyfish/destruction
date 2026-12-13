@@ -43,6 +43,8 @@ Finish before the deadline to earn 20% extra. Running over time keeps the full b
 
 **Career → Dispatch** offers numbered work orders with equipment on loan. Use **Q / E** to browse and **F** on site to find the parts to remove. On selective jobs, protect the parts named on the order for a 40% bonus. Under **Renovations**, try removing the kitchen cabinets while keeping the appliances, then take the reverse job.
 
+**Dispatch → Estates** has six contracts. Start at the freight terminal on ticket 3000 or visit Dry Creek barn on 3003. Pick a full clearance, or strip the shutters, break down the crates, remove barn doors or take out the glazing.
+
 **Dispatch → Commercial** starts you inside the building for five ground-floor strip-outs. Clear computer monitors, filing units, stalls, lighting or hotel furniture. In selective jobs the aiming ring turns amber over a target and green over a protected part. Press **F** for a cutaway survey.
 
 **Weekly** offers a three-stage project with a $20,000 completion bonus. Clearing the campaign tower unlocks **Dispatch → Districts**. Clear six sites from the covered market to Summit Plaza to earn $50,000 extra and open the next district. The weekly project, district and daily shift have separate saves. Regular dispatch tickets share one checkpoint.

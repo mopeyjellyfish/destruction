@@ -1,4 +1,4 @@
-import {commercialSeed,districtSeed,districtOpen,districtNumber,refitSeed,scores,order,takeOrder,validSeed,weeklyOrder,weeklyStage,share,nextTicket} from './orders.mjs'
+import {estatesSeed,commercialSeed,districtSeed,districtOpen,districtNumber,refitSeed,scores,order,takeOrder,validSeed,weeklyOrder,weeklyStage,share,nextTicket} from './orders.mjs'
 import {achievements,finishesFor,seasonalCard} from './honours.mjs'
 import {currentOffer,expenses,offer,sign} from './offers.mjs'
 import {company,invest,fittings,titles,finishes} from './company.mjs'
@@ -70,7 +70,7 @@ export function select(params,launch){
    <div class="officeTop">${back}<div id="count"></div><button id="offers">Offers</button><button id="dispatch">Dispatch</button><button id="project">Weekly</button><button id="daily"></button><button id="shopLink"></button></div>
    <div id="brief" aria-live="polite"></div>
    <div id="quotes" hidden></div>
-   <div id="dispatchRow" hidden><button id="district">Districts</button><button id="commercial">Commercial</button><button id="refits">Refits</button><button id="ticketLink">Copy challenge</button><button id="ticketBack">Work orders</button></div>
+   <div id="dispatchRow" hidden><button id="district">Districts</button><button id="estates">Estates</button><button id="commercial">Commercial</button><button id="refits">Refits</button><button id="ticketLink">Copy challenge</button><button id="ticketBack">Work orders</button></div>
    <div id="jobs" aria-label="Work orders"></div>
    <div class="officeBottom"><button id="prev"><kbd>Q</kbd> Previous</button>
     <div class="actions"><button id="hire" hidden></button><button id="accept"></button></div><button id="next">Next <kbd>E</kbd></button></div>
@@ -238,8 +238,9 @@ export function select(params,launch){
  }
  $('ticketBack').onclick=()=>{ticket=null;workOrder()}
  $('district').onclick=()=>{ticket=order(ticket.district?12:districtNumber(state));workOrder()}
+ $('estates').onclick=()=>{ticket=order(ticket.estate?12:estatesSeed);workOrder()}
  $('commercial').onclick=()=>{ticket=order(ticket.commercial?12:commercialSeed);workOrder()}
- $('refits').onclick=()=>{ticket=order(ticket.start&&!ticket.commercial?12:refitSeed);workOrder()}
+ $('refits').onclick=()=>{ticket=order(ticket.start&&!ticket.commercial&&!ticket.estate?12:refitSeed);workOrder()}
  $('ticketLink').onclick=()=>share(ticket,state.times?.[ticket.seed],notify)
  $('daily').onclick=()=>{
   ticket=null
@@ -305,7 +306,7 @@ export function select(params,launch){
   const label=j.district?'District '+(1+Math.floor((j.seed-districtSeed)/6))+' · '+(1+j.stage)+' / 6':j.weekly?'Weekly project   /   '+(stage===3?'Complete':(stage+1)+' of 3'):'Dispatch   /   № '+j.seed
   const kit=store.find(s=>s.id===j.gear||s.key===j.gear+1).name
   $('count').textContent=label
-  const photo=j.district?'district'+j.stage:j.start?j.scope:j.site
+  const photo=j.estate?j.site:j.district?'district'+j.stage:j.start?j.scope:j.site
   $('brief').innerHTML=`<div class="snapshot"><img alt="${j.name}" src="${image(photos[photo]||photos[j.site])}"><em>${j.address}</em>
     <div class="punches">${j.weekly?'<strong>Finish all three · +$20,000</strong>':'<strong>'+(best?'Best '+time(best/60):'Open contract')+(target?' · Beat '+time(target/60):'')+'</strong>'}</div></div>
    <div class="order dispatch"><div class="printHead">LOWLINE <small>${label}</small></div>
@@ -340,9 +341,10 @@ export function select(params,launch){
   $('prev').hidden=$('next').hidden=!!(ticket?.weekly||ticket?.district)
   $('district').hidden=!!ticket?.weekly
   $('district').textContent=ticket?.district?'Dispatch':'Districts'
-  $('ticketLink').hidden=$('commercial').hidden=$('refits').hidden=!!(ticket?.weekly||ticket?.district)
+  $('estates').textContent=ticket?.estate?'Construction':'Estates'
+  $('ticketLink').hidden=$('estates').hidden=$('commercial').hidden=$('refits').hidden=!!(ticket?.weekly||ticket?.district)
   $('commercial').textContent=ticket?.commercial?'Construction':'Commercial'
-  $('refits').textContent=ticket?.start&&!ticket.commercial?'Construction':'Renovations'
+  $('refits').textContent=ticket?.start&&!ticket.commercial&&!ticket.estate?'Construction':'Renovations'
   $('hire').hidden=true
   const locked=!practice&&!open(state,index),need=!practice&&missing(state,job)&&!state.hire?.[job.id],active=state.runs[job.id]
   const gear=job.need?.map(id=>store.find(s=>s.id===id).name).join(' or ')

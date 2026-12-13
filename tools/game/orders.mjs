@@ -58,7 +58,16 @@ export const maxSeed=99999999
 export const validSeed=n=>Number.isSafeInteger(n)&&n>0&&n<=maxSeed
 export const weekSeed=(day,stage)=>9999996+weekOf(day)*120+[1,6,11][stage]
 // Walk the same route whether browsing with Q/E or finishing a job.
-const routes=[[23,refitSeed],[refitSeed+refits.length-1,commercialSeed],[commercialSeed+commercial.length-1,24]]
+export const estatesSeed=3000
+const estates=[
+ ['warehouse','Freight terminal','clear','crane',17400,350,'Remove the steel shed and freight from the old transfer yard.','6 Foundry Way'],
+ ['warehouse','Dock overhaul','millShutter',0,2150,125,'Remove both shutters and keep the steel columns standing.','18 Foundry Way',[7.27,.6,0,-.12]],
+ ['warehouse','Unclaimed goods','shippingCrate',0,3200,185,'Break down ten crates without damaging the windows.','24 Rail Spur',[10.79,-.03,1.57,-.26]],
+ ['barn','Dry Creek barn','clear','excavator',11500,290,'Clear the hay barn and both rows of stacked crates.','402 County Line'],
+ ['barn','Barn conversion','barnDoor',0,1750,110,'Take down both timber doors. Leave the jambs intact.','14 Meadow Lane',[7.15,.6,0,-.29]],
+ ['barn','Daylight retrofit','glass',0,2500,150,'Remove eight panes along the long walls. Keep the posts.','63 Willow Farm',[11.08,-4.25,-1.57,.45]]
+]
+const routes=[[23,refitSeed],[refitSeed+refits.length-1,commercialSeed],[commercialSeed+commercial.length-1,estatesSeed],[estatesSeed+estates.length-1,24]]
 export function nextTicket(seed,step=1){
  for(const [from,to] of routes){
   if(step===1&&seed===from)return to
@@ -68,6 +77,14 @@ export function nextTicket(seed,step=1){
 }
 export function order(seed,weekly=false){
  if(!validSeed(seed))throw Error('Invalid ticket')
+ const estate=!weekly&&estates[seed-estatesSeed]
+ if(estate){
+  const [site,name,scope,gear,pay,par,brief,address,start]=estate
+  const selective=scope!=='clear'
+  return {id:'ticket'+seed,side:true,estate:true,seed,site,scope,gear,name,pay,par,brief,address,start,layout:{},
+   selective,goal:selective?100:88,salvage:selective?Math.round(pay*.4):0,
+   hint:selective?'F highlights the remaining targets.':'E · Enter your machine at the road.'}
+ }
  const shop=!weekly&&seed>=commercialSeed&&seed<commercialSeed+commercial.length?commercial[seed-commercialSeed]:null
  const refit=!weekly&&seed>=refitSeed&&seed<10000?refits[(seed-refitSeed)%refits.length]:null
  const [site,name,scope,gear,fee,seconds,brief,start,shape]=shop?['office',...shop]:refit?['bungalow',...refit]:catalogue[seed%catalogue.length]
@@ -100,6 +117,11 @@ export function markOrder(level,job){
  const twins=job.site==='twins'
  const front=Math.min(...level.nodes.filter(n=>n.kind==='glass').map(n=>n.p[0]))
  for(const n of level.nodes){
+  if(job.estate){
+   n.target=scope==='glass'?n.kind==='glass':n.model===scope
+   n.protect=job.selective&&(scope==='shippingCrate'?n.kind==='glass':!!n.post)
+   continue
+  }
   if(job.commercial){
    n.target=n.storey===0&&n.model===scope
    n.protect=scope==='desktopLCD'?n.storey===0&&n.model==='workDesk':

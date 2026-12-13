@@ -44,3 +44,21 @@ for(const [x,z,s] of cars){
  assert(homes.some(h=>Math.abs(z-h.garage)<1.3&&s*(x-h.r)>8.8&&s*(h.front-x)>4.96))
 }
 console.log(cars.length,'parked cars,',bounds.length,'buildings, minimum roof clearance',min.toFixed(2),'m,',trees.length,'trees checked')
+
+for(const kind of ['estate','town','farm']){
+ const plan=blockPlan(kind),occupied=[]
+ for(const {model,front,z,s,width} of plan.homes){
+  const shell=kit.getObjectByName(model).clone()
+  shell.position.set(front,0,z)
+  if(s<0)shell.rotation.y=Math.PI
+  const box=new Box3().setFromObject(shell,true)
+  assert(occupied.every(previous=>!previous.intersectsBox(box)))
+  for(const road of roads)assert(road+6.1<box.min.x||road-6.1>box.max.x)
+  for(const [x,z,h,k] of plan.trees)assert(box.distanceToPoint(new Vector3(x,1,z))>h*widths[k]*.5)
+  for(const [x,z] of plan.cars)assert(box.distanceToPoint(new Vector3(x,1,z))>2.9)
+  assert(width>2)
+  occupied.push(box)
+ }
+ for(const {cuts} of plan.curbs)for(let i=1;i<cuts.length;i++)assert(cuts[i][0]-cuts[i][1]>cuts[i-1][0]+cuts[i-1][1])
+ console.log(kind,occupied.length,'buildings,',plan.trees.length,'trees checked')
+}

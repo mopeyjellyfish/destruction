@@ -25,7 +25,7 @@ let html=read('tools/game/game.html').replace('</style>',read('tools/game/desk.c
 // Let esbuild split the runtime at the dynamic import. Keep the same
 // module identities in both chunks (in particular the job catalogue).
 const officeArt=asset('assets/office/trailer.webp')
-const cards=[...jobs.map(j=>j.id),'kitchen','appliances','vanity','bedroom','screen','desktopLCD','archive','stall','pendant','loungeSeat',...Array.from({length:6},(_,i)=>'district'+i)]
+const cards=[...jobs.map(j=>j.id),'barn','warehouse','kitchen','appliances','vanity','bedroom','screen','desktopLCD','archive','stall','pendant','loungeSeat',...Array.from({length:6},(_,i)=>'district'+i)]
 const photos=Object.fromEntries(cards.map(id=>[id,asset('assets/office/'+id+'.webp')]))
 const define={DEPOT:JSON.stringify(asset('assets/depot.glb')),OFFICE_ART:JSON.stringify(officeArt),OFFICE_PHOTOS:JSON.stringify(photos),OFFICE_MESH:JSON.stringify(await bakeOffice()),WORKER_SRC:JSON.stringify(worker),SCENERY_DATA:JSON.stringify(scenery),MODEL_DATA:JSON.stringify(models)}
 const result=await build({entryPoints:['tools/game/entry.mjs'],define,bundle:true,minify:true,legalComments:'none',

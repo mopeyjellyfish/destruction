@@ -175,3 +175,58 @@ def build(m,unit,b,cut):
   b('cloth',x,.343,.064,.53,.177,.526,.041)
   b('cobalt',x,.55,-.242,.53,.605,.163,.043)
  b('oat',.355,.569,-.086,.274,.288,.142,.04,(12,0,0))
+ # Two portal-frame buildings occupy the same slab. Coordinates for the
+ # roof run from the ridge outwards, with a 1:4 pitch and 180 mm overhang.
+ for prefix,wood in [('mill',False),('hay',True)]:
+  skin='barn' if wood else 'alloy'
+  frame='fir' if wood else 'steel'
+  trim='ivory' if wood else 'cobalt'
+  unit(prefix+'Column','stud' if wood else 'appliance')
+  if wood:b(frame,0,2,0,.22,4,.22)
+  else:
+   b(frame,0,2,0,.025,4,.21)
+   for d in [-.106,.106]:b(frame,0,2,d,.214,4,.024)
+  for y in [.12,3.89]:
+   b('zinc',0,y,0,.237,.21,.242)
+   for x in [-.076,.076]:m.cy('edge',(x,0,y),.022,.265,'y',6)
+  unit(prefix+'Sheet','siding' if wood else 'appliance')
+  b(skin,0,.499,0,2.397,.997,.046)
+  for j in range(10):
+   b('cedar' if wood else 'edge',-1.08+j*.24,.499,.031,.036,.994,.027)
+  for y in [.088,.904]:b(frame,0,y,-.045,2.393,.064,.052)
+  unit(prefix+'Gable','siding' if wood else 'appliance')
+  cut(skin,0,.063,[(-4.8,0),(4.8,0),(0,1.2)])
+  for s in [-1,1]:
+   m.bar(trim,-.066,(0,1.2),(s*4.94,-.035),.092,.138)
+   m.bar(trim,-.044,(0,0),(s*2.9,.475),.046,.081)
+  b(trim,0,.6,.05,.17,1.18,.094)
+  b(trim,0,.042,.06,9.62,.084,.091)
+  unit(prefix+'Pitch','deck' if wood else 'appliance','',atan(.25))
+  rot=(degrees(atan(.25)),0,0)
+  def slope(mat,x,y,z,w,h,d):b(mat,x,y-z*.25,z,w,h,d*hypot(1,.25),0,rot)
+  slope('zinc' if wood else 'spandrel',0,.056,2.49,2.396,.069,4.98)
+  for j in range(8):slope('edge',-1.05+.3*j,.106,2.49,.026,.04,4.98)
+  for x in [-1.105,1.105]:slope(frame,x,-.092,2.41,.084,.213,4.82)
+  b(trim,0,-1.22,4.98,2.396,.213,.075)
+ unit('barnDoor','timber')
+ b('barn',0,1.987,0,2.365,3.968,.064)
+ for i in range(12):b('cedar',-1.083+.197*i,1.99,.038,.026,3.95,.02)
+ for s in [-1,1]:
+  m.bar('ivory',-.075,(-1.09,2+s*1.86),(1.09,2-s*1.86),.062,.124)
+  b('ivory',s*1.111,1.99,.069,.134,3.955,.08)
+  b('ivory',0,2+s*1.906,.069,2.356,.12,.08)
+  for y in [.42,3.54]:b('graphite',s*.963,y,.134,.333,.072,.041)
+ unit('millShutter','appliance')
+ b('cobalt',0,.493,0,2.391,.985,.071)
+ for i in range(7):b('blue',0,.077+i*.14,.045,2.383,.104,.032)
+ for s in [-1,1]:b('zinc',s*1.156,.495,.072,.069,.99,.084)
+ unit('shippingCrate','cabinet')
+ b('oak',0,.607,0,1.127,.951,1.027)
+ for x in [-.51,0,.51]:b('fir',x,.066,0,.109,.124,1.083)
+ for d in [-1,1]:
+  for y in [.17,1.047]:b('pine',0,y,d*.543,1.14,.088,.046)
+  for x in [-.309,.309]:
+   b('zinc',x,.605,d*.531,.032,.937,.02)
+   b('zinc',x,1.088,0,.032,.014,1.073)
+  b('ivory',.042,.711,d*.526,.328,.21,.024)
+  for j in range(3):b('graphite',.012,.662+j*.042,d*.542,.214,.012,.008)

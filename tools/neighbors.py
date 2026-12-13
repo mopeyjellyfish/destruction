@@ -100,4 +100,59 @@ for s in [-1,1]:
  auto('tail',-2.28,s*.71,.981,.174,.397,.185,.045)
  auto('lamp',2.282,s*.69,.958,.146,.411,.155,.042)
  auto('seal',0,s*.945,.573,2.29,.035,.075)
+# Distant businesses, a dairy farm and masonry apartments. All three
+# frontages face local -X, as do the original neighbourhood modules.
+m.palette.update(steelblue='456474',quarry='A49D8F',brickred='8D4932',tin='A9B1B1')
+m.group='works'
+box('quarry',7,0,3.5,14,19,7)
+box('steelblue',7,0,6.63,14.3,19.3,.8)
+for z in [-6,0,6]:
+ box('screen',-.05,z,2.55,.22,5,5.1)
+ box('tin',-.18,z,2.41,.08,4.6,4.79)
+ for j in range(8):box('flashing',-.24,z,.28+j*.575,.06,4.6,.048)
+ for s in [-1,1]:
+  box('accent',-.51,z+2.4*s,.64,.22,.22,1.28)
+  box('steelblue',6.85,z+3*s,3.42,14.15,.2,6.84)
+ box('roof',-.55,z,5.31,1.78,5.75,.165)
+ box('tin',7,z,7.56,3.1,2.15,1.04)
+for s in [-1,1]:
+ for i in range(5):
+  box('screen',1.79+i*2.62,s*9.53,4.86,2.22,.08,1.25)
+  box('soffit',1.79+i*2.62,s*9.53,4.86,.08,.1,1.25)
+m.group='flats'
+box('mason',6,0,6.28,12,18,12.56)
+box('foundation',6,0,.66,12.16,18.16,1.32)
+box('roof',6,0,12.66,12.47,18.47,.28)
+box('quarry',8,-3,13.45,3.1,4.75,1.54)
+for i in range(4):
+ y=1.86+i*3.04
+ for col in range(6):
+  z=(col-2.5)*2.9
+  box('screen',-.064,z,y,.16,1.99,1.85)
+  box('soffit',-.166,z,y,.078,.076,1.85)
+  box('quarry',-.17,z,y-.936,.48,2.13,.103)
+  if col in (1,4):
+   box('quarry',-.67,z,y-1.31,1.45,2.7,.16)
+   box('steelblue',-1.36,z,y-.81,.089,2.65,.94)
+ for s in [-1,1]:
+  for x in [1.9,4.73,7.33,10.05]:box('screen',x,s*9.05,y,1.71,.13,1.84)
+m.group='dairy'
+box('brickred',7,0,2.58,14,12,5.16)
+for s in [-1,1]:
+ m.box('tiles',(7,-3.06*s,6.81),(14.84,7.16,.188),0,(29.4*s,0,0))
+ for x in [0,14]:
+  box('soffit',x,s*5.96,2.58,.2,.22,5.16)
+ for x in [2,5,8,11]:box('screen',x,s*6.036,2.7,1.39,.121,1.58)
+for x in [0,14]:
+ m.part("extrude2d([(0,-6),(3.37,0),(0,6)],-0.08,0.08)","brickred",(x,0,5.14),(0,-90,0))
+ box('soffit',x,0,4.98,.24,12.22,.165)
+box('soffit',-.09,0,2.14,.24,4.8,4.28)
+box('entry',-.268,0,2,.12,4.39,4)
+for s in [-1,1]:m.box('soffit',(-.38,0,2),(.085,5.81,.16),0,(42*s,0,0))
+m.cy('tin',(8,-9,5.5),2.12,11,'z',20)
+for i in range(9):m.cy('flashing',(8,-9,.9+i*1.24),2.16,.086,'z',20)
+for i in range(6):m.cy('steelblue',(8,-9,11.12+i*.249),2.23-.32*i,.25,'z',20)
+m.group='paddock'
+for i in range(8):box('wood',0,i*2.45-8.575,.66,.154,.154,1.32)
+for y in [.43,1.03]:box('pine',0,0,y,.1,19.6,.139)
 m.save('neighbors')

@@ -1,7 +1,8 @@
 // A parcel has a single frontage, one driveway on the garage side, and a
 // pedestrian connection. No rendering randomness can move buildings or trees.
 export const spacing=26,roads=[-10.5,56.5,-77.5]
-export function blockPlan(){
+export function blockPlan(kind='suburb'){
+ if(kind!=='suburb')return district(kind)
  const homes=[],plants=[],curbs=[],trees=[],cars=[]
  let state=729
  const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
@@ -37,4 +38,41 @@ export function blockPlan(){
  // One extra canopy between the two rear gardens at each lot line.
  for(const x of [-44,23])for(let i=-3;i<3;i++)trees.push([x,spacing*i+13.95,8.1,2])
  return {homes,plants,curbs,trees,cars}
+}
+
+// Reserve the central lot and its street access on every map. Rows are
+// aligned to the same road grid, including the loading apron cut-outs.
+function district(kind){
+ const farm=kind==='farm',urban=kind==='town'
+ const homes=[],plants=[],curbs=[],trees=[],cars=[],fences=[]
+ for(const [k,r] of roads.entries())for(const s of [-1,1]){
+  const cuts=[]
+  curbs.push({r,s,cuts})
+  for(let i=-3;i<=3;i++){
+   const z=1+26*i,front=r+s*17.4
+   if(!k&&s===1&&!i){cuts.push([0,4]);continue}
+   if(farm&&(i%3!==0||k===0&&s<0&&i===0)){
+    fences.push([r+s*8.2,z])
+    for(let j=0;j<4;j++){
+     trees.push([r+s*(26+j%2*1.7),z+6*j-9,6+Math.cos(i*8+j),2])
+     plants.push([r+s*9,z-8+5*j,1.7])
+    }
+    continue
+   }
+   const model=farm?'dairy':urban&&(k===0||i%2===0)?'flats':'works'
+   const width=model==='works'?9:3.6
+   homes.push({model,r,s,z,front,width})
+   cuts.push([z,width])
+   if(k!==2&&!farm){
+    cars.push([r+s*10,z+4*s,s,(i+3+k)%7])
+    if(urban)cars.push([r+s*10,z-5*s,s,(i+4+k)%7])
+    else plants.push([r+s*8,z+11.1,1.8])
+   }
+   if(urban||farm){
+    trees.push([r+s*11.8,z+9,5.2,2])
+    for(let j=0;j<4;j++)plants.push([front-s*2.56,z-9+j*1.21,1.3])
+   }
+  }
+ }
+ return {kind,homes,plants,curbs,trees,cars,fences}
 }

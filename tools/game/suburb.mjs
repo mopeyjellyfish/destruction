@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {roads} from './block.mjs'
 // Shade in world metres so concrete grain, edges and tool joints stay
 // consistent across the independently sized sidewalk and driveway slabs.
-function finish(map,detail,kind,scale,contact){
+function finish(map,detail,kind,scale,contact,estate){
  const m=new T.MeshStandardMaterial({map,roughness:.91,vertexColors:true,envMapIntensity:.19})
  m.customProgramCacheKey=()=>kind
  m.onBeforeCompile=s=>{
@@ -89,6 +89,14 @@ function finish(map,detail,kind,scale,contact){
      base*=1.37-.63*aa(crack,.007);
     }
     if(road<3.66)base*=.77+.24*smoothstep(0.,.085,world.y);
+    ${estate&&kind==='paving'?`
+    if(p.x>-3.9&&p.x<7.5&&abs(p.y-1.8)<3.48){
+     float edge=abs(p.y-1.8);
+     float line=aa(edge-3.39,.052);
+     float chevron=aa(fract((p.x+edge)*.86)-.5,.19);
+     float stripe=max(line,step(2.77,edge)*chevron);
+     base=mix(base,vec3(.83,.46,.038),stripe*smoothstep(.16,.55,albedo.g));
+    }`:''}
    `}
    diffuseColor.rgb*=base*mix(texture2D(contactMap,vec2(p.x,-p.y)/128.+.5).r,1.,smoothstep(58.,64.,max(abs(p.x),abs(p.y))));
   `).replace('#include <roughnessmap_fragment>',`
@@ -112,7 +120,7 @@ function shadeMap(plan){
   g.fillStyle=gradient;g.fillRect(-1,-1,2,2);g.restore()
  }
  for(const {front,z,s,variant} of plan.homes){
-  const l=variant===1?4.6:2.72
+  const l=variant==null?4:variant===1?4.6:2.72
   g.save();g.translate(front,z)
   g.fillStyle='#868686';g.shadowColor='#888';g.shadowBlur=12
   g.beginPath()
@@ -148,8 +156,16 @@ export function street(scene,kit,plan,bake,maps){
  // small hardware, frame strips and moldings that subtend only a pixel.
  const distant=modules.map(list=>bake(list.filter(m=>['clap','tiles','mason','garage','screen','entry','foundation'].includes(m.material.name))))
  const car=bake(kit.getObjectByName('wagon').children)
- const blocks=[]
- for(const {front,z,s,variant,color} of plan.homes){
+ const blocks=[],library=new Map()
+ function place(name,x,z,s){
+  if(!library.has(name))library.set(name,bake(kit.getObjectByName(name).children))
+  const g=library.get(name).clone()
+  if(s===-1)g.rotateY(Math.PI)
+  blocks.push(g.translate(x,0,z))
+ }
+ for(const [x,z] of plan.fences||[])place('paddock',x,z,1)
+ for(const {front,z,s,variant,color,model} of plan.homes){
+  if(model){place(model,front,z,s);continue}
   const distance=Math.hypot(front-6,z)
   const geo=(distance>49?distant:shells)[variant].clone()
   const {position,finish,color:rgb}=geo.attributes,c=new T.Color(palette[color])
@@ -186,7 +202,7 @@ export function street(scene,kit,plan,bake,maps){
  for(const r of roads)rect(surfaces.road,r,0,7,218,.001)
  for(const {r,s,cuts} of plan.curbs){
   // Continuous 1.48 m sidewalk. Leave a planting strip for poles and mail.
-  concrete(r+s*5.65,0,1.48,210,.028)
+  if(plan.kind!=='farm')concrete(r+s*5.65,0,1.48,210,.028)
   concrete(r+s*3.355,0,.27,210,.009,.81)
   let last=-105
   for(const [z,half] of [...cuts,[105,0]]){
@@ -206,9 +222,17 @@ export function street(scene,kit,plan,bake,maps){
   const n=Math.ceil(Math.abs(a-b)/max),step=(b-a)/n
   for(let i=0;i<n;i++)concrete(a+step*(i+.5),z,Math.abs(step)-.007,width,.027,light+.022*Math.cos(i*9))
  }
- path(-4.11,7.67,4.8,1.36,1.36,1.06)
- for(const {r,s,front,garage,path:z} of plan.homes){
+ if(plan.kind==='estate'){
+  for(let row=-2;row<=2;row++)path(-4.11,19.6,1.03+row*4.55,4.536,3.4,.83)
+ }else path(-4.11,7.67,4.8,1.36,1.36,1.06)
+ for(const {r,s,front,garage,path:z,model,z:center,width} of plan.homes){
   const x=r+s*6.39
+  if(model){
+   const start=r+s*4.91
+   if(model==='dairy')rect(surfaces.drive,(start+front)/2,center,Math.abs(start-front),width*2,.002)
+   else path(x,front,center,2*width,3.6,.88)
+   continue
+  }
   path(x,front-s*2.26,garage,5.06,3.7,.88)
   path(x,front-s*2.48,z,1.28,1.51,1.04)
  }
@@ -219,7 +243,7 @@ export function street(scene,kit,plan,bake,maps){
   for(const dx of [-.2,0,.2])rect(iron,x+dx,z,.026,.83,.034,.85,.012)
  }
  for(const [kind,a,d,scale] of [['drive','gravel','gravel_road_detail',4.1],['paving','slab','brushed_concrete_detail',2.56],['road','road','asphalt_02_detail',5.68],['lawn','lawn','grass_ground_detail',2.55]]){
-  const m=finish(maps[a],maps[d],kind,scale,contact)
+  const m=finish(maps[a],maps[d],kind,scale,contact,plan.kind==='estate')
   const mesh=new T.Mesh(mergeGeometries(surfaces[kind]),m)
   mesh.receiveShadow=true;mesh.renderOrder=kind==='lawn'?3:2;scene.add(mesh)
  }

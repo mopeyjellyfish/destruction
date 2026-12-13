@@ -2,9 +2,9 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {blockPlan} from './block.mjs'
 import {forest} from './trees.mjs'
-export async function landscape(scene,files){
+export async function landscape(scene,files,environment){
  const loader=new T.TextureLoader()
- const maps={},plan=blockPlan()
+ const maps={},plan=blockPlan(environment)
  await Promise.all(Object.entries(files).map(async ([id,file])=>{
   const map=maps[id]=await loader.loadAsync(file.startsWith('./')?file:'data:image/webp;base64,'+file)
   map.colorSpace=id.endsWith('_detail')||id==='plumes'?T.NoColorSpace:T.SRGBColorSpace
@@ -48,10 +48,10 @@ export async function landscape(scene,files){
   tree(offset,edge,14+rand()*11,(i+1)%4,side>0?Math.PI:0,-.48,.59)
  }
  for(const [x,z,h] of plan.plants)bush(x,z,h,Math.floor(rand()*2),x>0?-Math.PI/2:Math.PI/2,-.03)
- for(const [x,z] of [[6.6,-4.65],[6.67,-3.55],[6.7,7.85],[6.85,6.88],[9,-6.3],[10,-6.3],[11,-6.3],[18,8],[18,9],[18,10]]){
+ if(environment!=='estate')for(const [x,z] of [[6.6,-4.65],[6.67,-3.55],[6.7,7.85],[6.85,6.88],[9,-6.3],[10,-6.3],[11,-6.3],[18,8],[18,9],[18,10]]){
   for(let a=0;a<3;a++)bush(x,z,1.07+rand()*.4,(a+Math.round(x))%2,a*1.06,-.043)
  }
- for(let i=0;i<225;i++){
+ for(let i=0;environment!=='estate'&&i<225;i++){
   const x=rand()*27-6,z=rand()*24-11
   if(x< -3.93||x<7.6&&Math.abs(z)<6.55||x>7&&x<16.6&&z>-5.9&&z<9.6)continue
   const h=.11+rand()*.21

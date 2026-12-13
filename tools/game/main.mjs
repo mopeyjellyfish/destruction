@@ -77,8 +77,12 @@ const level=assemble(source,yard?'shed':job?.site||task?.id,job?.layout)
 if(yard)for(const n of level.nodes)if(!n.tree)n.p[2]+=4.15
 if(ticket)markOrder(level,job)
 level.contract=contract
+level.environment=job?.site==='barn'?'farm':job?.site==='warehouse'||job?.site==='parking'?'estate':
+ job?.district||job?.commercial||['office','tower'].includes(job?.site||task?.id)?'town':'suburb'
+
 level.highRise=(job?.site||task?.id)==='tower'
 if(yard)level.preview=[1.5,3.45,-6,1.87]
+else if(job?.estate)level.preview=[-3.1,5.45,-10.65,2.48]
 else if(task)level.preview=[
  [4.4,3.05,-3.75,1.46],[1.25,3.5,-5.8,1.59],[-2.2,4.85,-14,1.91],
  [-3.4,5.54,-14.3,3.25],[-3.8,6,-12.6,4.66],[-18.5,13.68,-19.95,12.45],

@@ -115,6 +115,55 @@ export function assemble(source,id,layout={}){
     for(let n=-1;n<=1;n++)place('hutCap',cx+n*1.2,base+2.55,cz+row*.52,0,[pin(n,row)])
    }
   }
+ }else if(id==='warehouse'||id==='barn'){
+  const barn=id==='barn',type=barn?'hay':'mill'
+  // End walls have a 4.8 m opening with a jamb on either side.
+  // The two long elevations carry opposing halves of each roof bay.
+  const ends=[[],[]]
+  for(const side of [-1,1]){
+   const posts=[],z=cz+4.58*side,yaw=side>0?0:Math.PI
+   for(let i=0;i<=3;i++){
+    const pin=place(type+'Column',cx+2.24*(i-1.5),base,z,0,[],{mass:barn?106:226,post:true})
+    posts.push(pin)
+    if(i===0||i===3)ends[i/3].push(pin)
+   }
+   support.push(...posts)
+   for(let i=0;i<3;i++){
+    const x=cx+(i-1)*2.4,pair=posts.slice(i,i+2)
+    place(type+'Pitch',x,base+5.4,cz,yaw,pair,{mass:barn?130:162})
+    for(let row=0;row<4;row++){
+     const at=cz+side*4.8
+     if(row===2&&i===1){
+      for(const offset of [-.6,.6])for(const h of [2,2.48]){
+       place('bayFrame',x+offset,base+h,at,yaw,pair)
+       place('bayGlass',x+offset,base+h,at,yaw,pair,{mass:7})
+      }
+     }else place(type+'Sheet',x,base+row,at,yaw,pair,{mass:barn?29:21})
+    }
+   }
+  }
+  for(const side of [-1,1]){
+   const x=cx+3.6*side,yaw=side*half,pins=ends[side>0?1:0]
+   for(const s of [-1,1]){
+    const jamb=place(type+'Column',x-.24*side,base,cz+2.4*s,0,[],{mass:barn?106:226,post:true})
+    support.push(jamb)
+    const pair=[pins[s<0?0:1],jamb]
+    for(let h=0;h<4;h++)place(type+'Sheet',x,base+h,cz+3.6*s,yaw,pair,{mass:barn?29:21})
+    if(side>0){
+     for(let h=0;h<4;h++)place(type+'Sheet',x,base+h,cz+1.2*s,yaw,[jamb],{mass:barn?29:21})
+    }else if(barn)place('barnDoor',x,base,cz+1.2*s,yaw,[jamb],{mass:91})
+    else{
+     let track=jamb
+     for(let h=3;h>=0;h--)track=place('millShutter',x,base+h,cz+1.2*s,yaw,[track],{mass:34})
+    }
+   }
+   place(type+'Gable',x,base+4,cz,yaw,pins,{mass:barn?74:66})
+  }
+  for(const side of [-1,1])for(let i=0;i<3;i++){
+   const x=cx+2.1-i*1.63,z=cz+side*3.42
+   const foot=place('shippingCrate',x,base,z,half,[],{mass:84})
+   if(i!==1)place('shippingCrate',x,base+1.1,z,half,[foot],{mass:56})
+  }
  }else if(id==='shed'||id==='garage'){
   const garage=id==='garage',rows=garage?5:3,r=rows*.6,length=garage?layout.length??rows:rows,depth=.6*length,type=garage?'bay':'hut'
   const pins=[]

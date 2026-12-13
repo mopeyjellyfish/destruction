@@ -323,7 +323,7 @@ for(const job of jobs.filter(j=>j.glazing)){
 // every footprint. All commercial modules turn in 90 degree increments.
 {
  const {order,ticketKit,markOrder,districtSeed,commercialSeed,nextTicket}=await import('./orders.mjs')
- for(const [from,to] of [[23,1000],[1007,2000],[2004,24]]){
+ for(const [from,to] of [[23,1000],[1007,2000],[2004,3000],[3005,24]]){
   assert.equal(nextTicket(from),to)
   assert.equal(nextTicket(to,-1),from)
  }
@@ -454,3 +454,22 @@ for(const job of jobs.filter(j=>j.glazing)){
  assert.deepEqual(finishesFor(restored.company),[0,1,4,5,6,7])
  console.log('Season boundaries, all four paints, achievement progress and career transfer passed')
 }
+{
+ const {order,markOrder,ticketKit,estatesSeed}=await import('./orders.mjs')
+ for(const [offset,count] of [0,8,10,0,2,8].entries()){
+  const t=order(estatesSeed+offset)
+  const level=assemble(source,t.site,t.layout)
+  markOrder(level,t);level.contract=ticketKit(t)
+  const j=new Job(level),s=j.site=new Site(j,level.contract)
+  j.useFast()
+  const {x,y,z}=s.p
+  assert.equal(j.bearings[0].length,12)
+  assert(!s.blocked(x,y,z),t.name)
+  assert(count?s.aim()?.u.target:s.p.near===t.gear,t.name)
+  if(count)assert.equal(j.left,count)
+  for(let tick=0;tick<540&&j.left===count;tick++)j.step({keys:new Set(['left','shift'])})
+  if(count)assert(j.left<count&&!j.lost,t.name)
+  j.free()
+ }
+}
+console.log('Six estate contracts, machine access and initial targets passed')

@@ -1776,5 +1776,60 @@
   "chair",
   [],
   0
+ ],
+ "millColumn": [
+  "appliance",
+  [],
+  0
+ ],
+ "millSheet": [
+  "appliance",
+  [],
+  0
+ ],
+ "millGable": [
+  "appliance",
+  [],
+  0
+ ],
+ "millPitch": [
+  "appliance",
+  [],
+  0.24497866312686414
+ ],
+ "hayColumn": [
+  "stud",
+  [],
+  0
+ ],
+ "haySheet": [
+  "siding",
+  [],
+  0
+ ],
+ "hayGable": [
+  "siding",
+  [],
+  0
+ ],
+ "hayPitch": [
+  "deck",
+  [],
+  0.24497866312686414
+ ],
+ "barnDoor": [
+  "timber",
+  [],
+  0
+ ],
+ "millShutter": [
+  "appliance",
+  [],
+  0
+ ],
+ "shippingCrate": [
+  "cabinet",
+  [],
+  0
  ]
 }
