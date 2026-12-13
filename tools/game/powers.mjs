@@ -133,6 +133,7 @@ export class Powers{
    const token=this.tokens[i],u=job.units[token.id]
    point.fromArray(token.local).applyQuaternion(u.q).add(u.p)
    if(token.due!=null&&tick>=token.due){
+    this.site.use(token.cube?'tnt':'pulse')
     this.waves.push(wave(job,point.clone(),token.cube,this.soot,this.changed))
     this.tokens.splice(i,1)
     continue

@@ -26,6 +26,19 @@ export const jobs=[...campaign,
  {id:'twins',name:'Twin sheds',address:'24 Allotment Row',pay:2700,goal:94,par:160,side:true,brief:'Clear two separate storage sheds. The owners pay for the whole lot once both frames are down.',hint:'Check both buildings with F. Each roof has its own supports.'},
  {id:'parking',name:'Parking decks',address:'16 Station Approach',pay:19500,goal:100,decks:true,par:430,side:true,need:['excavator','dozer','crane'],brief:'Dismantle all 48 deck sections on the four-level car park. Leave the broken concrete for the recycling crew.',hint:'Drive in from the open side. Check the upper terrace with F.'}
 ]
+// Earn these independently, across as many runs as the player wants.
+// Only working tools and machines entered count. Browsing gear is free.
+export const specialty={
+ shed:['Hammer only','hammer'],garage:['Saws only','recip','chain'],
+ bungalow:['Excavator only','excavator'],house:['Dozer only','dozer'],
+ office:['Wrecking ball only','crane'],tower:['Machines only','excavator','dozer','crane'],
+ pergola:['Recip saw only','recip'],glasshouse:['Keep all posts'],stack:['Breaker only','sds'],
+ screens:['Keep all posts'],twins:['Chainsaw only','chain'],parking:['Excavator only','excavator']
+}
+export function stamps(job,record){
+ return [!!record,!!record&&record.best<=job.par*60,!!record?.specialist]
+}
+export const stampCount=state=>jobs.reduce((n,j)=>n+stamps(j,state.records[j.id]).filter(Boolean).length,0)
 export const money=n=>'$'+n.toLocaleString('en-US')
 export const serial=i=>String(i+1).padStart(2,'0')
 export const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
@@ -46,7 +59,7 @@ export function accept(state,i){
  if(!job||!open(state,i)||missing(state,job))return
  return state.runs[job.id]??=state.next++
 }
-export function settle(state,job,run,ticks,score){
+export function settle(state,job,run,ticks,score,used=[]){
  if(!run||state.runs[job.id]!==run)return
  delete state.runs[job.id]
  const bonus=ticks<=job.par*60?Math.round(job.pay*.2):0
@@ -54,7 +67,11 @@ export function settle(state,job,run,ticks,score){
  state.cash+=job.pay+bonus+salvage
  const prev=state.records[job.id]
  state.records[job.id]={count:(prev?.count||0)+1,best:Math.min(prev?.best??ticks,ticks)}
- return {bonus,salvage,first:!prev,previous:prev?.best,pay:job.pay+bonus+salvage}
+ const allowed=specialty[job.id].slice(1)
+ const specialist=job.glazing?score?.preserved:used.length>0&&used.every(id=>allowed.includes(id))
+ if(specialist||prev?.specialist)state.records[job.id].specialist=true
+ const old=stamps(job,prev),earned=stamps(job,state.records[job.id]).map((v,i)=>v&&!old[i])
+ return {earned,bonus,salvage,first:!prev,previous:prev?.best,pay:job.pay+bonus+salvage}
 }
 export function load(){
  try{
@@ -98,6 +115,7 @@ export function restore(text){
   const {count,best}=s.records[id]
   if(!natural(count)||!count||!natural(best))throw Error('Invalid record')
   state.records[id]={count,best}
+  if(s.records[id].specialist===true)state.records[id].specialist=true
  }
  return state
 }

@@ -109,3 +109,19 @@ assert.equal(together,2)
 assert.equal(j.site.p.placed,0)
 j.free()
 console.log('Picking, marker editing and simultaneous burst after restore passed')
+
+// Mark the lower half of a timber, then cut above it. The badge should
+// stay put on the new fixed piece while the original ID tips away.
+j=start(true,null,{tools:[0,2,5],vehicles:[],p:{x:5.18,z:3.6,pitch:-.58,yaw:0,tool:5}})
+step(j,'left')
+for(let i=0;i<17;i++)step(j)
+const token=j.site.powers.tokens[0],before=token.pos.slice()
+j.site.choose(2)
+j.site.p.pitch=-.21
+for(let i=0;i<100;i++)j.step({keys:new Set(['shift','left'])})
+assert.equal(token.id,j.site.splits[0].base)
+assert(!j.units[token.id].live)
+assert(Math.hypot(...token.pos.map((x,i)=>x-before[i]))<.001)
+assert.deepEqual(j.site.p.used,['chain'])
+j.free()
+console.log('Marker stayed on the fixed side of a cut')

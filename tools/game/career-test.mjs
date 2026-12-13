@@ -132,3 +132,17 @@ for(const job of jobs.filter(j=>j.glazing)){
   assert(!settle(career,job,run,100,{preserved:true}))
  }
 }
+
+// Marks belong to the career. A faster mixed-tool run keeps a previous
+// specialist stamp and a slower run cannot replace the best time.
+{
+ const {stamps,stampCount}=await import('./career.mjs')
+ const profile=fresh(),task=jobs[0]
+ const finish=(ticks,used)=>settle(profile,task,accept(profile,0),ticks,{},used).earned
+ assert.deepEqual(finish(9000,['hammer']),[true,false,true])
+ assert.deepEqual(finish(600,['chain','hammer']),[false,true,false])
+ assert.deepEqual(finish(800,['hammer']),[false,false,false])
+ assert.deepEqual(stamps(task,profile.records.shed),[true,true,true])
+ assert.equal(stampCount(restore(backup(profile))),3)
+ assert.equal(profile.records.shed.best,600)
+}

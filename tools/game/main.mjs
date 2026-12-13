@@ -1,6 +1,6 @@
 import source from '../../assets/level.json' with {type:'json'}
 import {assemble} from './sites.mjs'
-import {store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
+import {specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
 import {fov} from './scale.mjs'
 import {hz,stepMs} from './clock.mjs'
 import {initialQuality} from './quality.mjs'
@@ -175,6 +175,12 @@ function pause(){
  change('menu');pressed.clear()
  $('saved').textContent=fromHome?'Operator guide':'Paused · Saving checkpoint…'
  $('pauseTitle').textContent=fromHome?'Controls':title
+ if(job){
+  const [label,...permitted]=specialty[job.id]
+  const valid=job.glazing?frame.score.preserved:frame.site.p.used.every(id=>permitted.includes(id))
+  $('challenge').hidden=false
+  $('challenge').textContent='Specialist stamp · '+label+' · '+(valid?'Available':'Try again next run')
+ }
  $('resume').textContent=fromHome?'Back':'Resume'
  $('restart').hidden=fromHome;$('restart').textContent='Restart job'
  $('pauseDesk').disabled=!fromHome
@@ -453,16 +459,22 @@ worker.onmessage=({data})=>{
   if(document.pointerLockElement)document.exitPointerLock()
   $('result').textContent='All tracked pieces stayed below the line for three seconds. You released '+frame.score.count.toLocaleString()+' pieces in '+fmt(frame.tick)+'.'
   if(job){
-   const current=load(),bill=settle(current,job,run,frame.tick,frame.score)
+   const current=load(),bill=settle(current,job,run,frame.tick,frame.score,frame.site?.p.used)
    if(!bill){$('result').textContent='This contract was already closed.';return}
    const paid=write(current)
    const next=job.side?campaign.find(j=>!current.records[j.id]):campaign[index+1]
    const best=bill.previous==null?'':frame.tick<bill.previous?' New best, '+fmt(bill.previous-frame.tick)+' faster.':' Best '+fmt(bill.previous)+'.'
    $('result').textContent=frame.score.progress+'% cleared in '+fmt(frame.tick)+' · '+frame.score.count+' pieces released.'+best
+   const fresh=['Cleared','On time',specialty[job.id][0]].filter((_,i)=>bill.earned[i])
+   $('earned').hidden=!fresh.length
+   $('earned').innerHTML=fresh.map(label=>'<span>✓ '+label+'</span>').join('')
    $('receipt').hidden=false
    $('receipt').innerHTML='<div>Contract fee <b>'+money(job.pay)+'</b></div><div>Time bonus <b>'+money(bill.bonus)+'</b></div>'+(job.salvage?'<div>Post salvage <b>'+money(bill.salvage)+'</b></div>':'')+'<div class="bright">Balance <b>'+money(current.cash)+'</b></div>'
-   $('after').textContent=paid?(job.side?'Side job complete. Earnings added to your balance.':bill.first?(next?next.name+' unlocked. Check the board for the next brief.':'All six contracts complete. Replay any job to beat your best time.'):'Repeat job paid in full.'):'Unable to save payment. Free some browser storage and resume the job.'
-   if(!paid)return
+   if(!paid){
+    $('after').textContent='Unable to save payment. Free some browser storage and resume the job.'
+    return
+   }
+   $('after').textContent=job.side?'Side job paid in full.':bill.first?'All six contracts complete. Replay any job to collect the remaining stamps.':'Repeat job paid in full.'
    if(next){
     const shop=missing(current,next)
     $('after').textContent='Next work order · '+next.name+' · '+money(next.pay)

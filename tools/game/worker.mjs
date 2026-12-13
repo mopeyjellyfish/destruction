@@ -79,6 +79,8 @@ function start(state,vehicle){
  if(resume){
   for(const [i,wear] of state.wear)job.units[i].wear=wear
   job.tick=state.tick
+  // Older snapshots have no complete equipment history.
+  if(level.contract&&state.tick&&!state.site?.p?.used)job.site.use('unknown')
   job.restoring=true
   for(const a of state.pieces){
    const u=job.units[a[0]]

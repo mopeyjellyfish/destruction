@@ -29,6 +29,8 @@ Open **Career** and browse work orders with **Q / E** or click a job number. Cho
 
 The last six are optional side jobs. They earn cash without advancing the main contracts. Glasshouse and Windbreaks pay for every pane released, with a separate salvage fee of $400 and $600 respectively if all posts stay up. Parking Decks counts detached slabs. Press **F** to see the remaining targets. The results screen lets you review the next contract or visit the equipment shop before signing.
 
+Each career work order has three stamps. Clear the job, finish within the time target, and meet the special condition on its photograph. You can earn these on separate runs. For equipment challenges, a tool counts when it makes contact, a vehicle when you enter it, and an arcade power when it activates. Pausing shows whether the stamp is still available. Previously completed jobs keep their completion and time records. Older checkpoints need a fresh run to earn an equipment stamp.
+
 To move between browsers or origins, use **Equipment → Export career** on the original site. On the new site, use **Equipment → Import career** and confirm the replacement. The file includes cash, gear, completions and best times. In-progress job checkpoints stay on the original site. Importing replaces the destination career and clears its active contract checkpoints.
 
 Finish before the deadline to earn 20% extra. Running over time keeps the full base fee. Buy equipment at the hard hat in the office. Each purchase is permanent within this browser profile. Jobs can be repeated for the same fee and a new best time. Completing the tower finishes the campaign.

@@ -1,3 +1,5 @@
+#earned{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+#earned span{color:#80e2ca;border:2px solid currentColor;padding:5px 8px;transform:rotate(-2deg);font:13px Mono;text-transform:uppercase}
 #receipt{margin:22px 0;display:grid;gap:10px}
 #receipt div{display:flex;justify-content:space-between;font:17px Mono}
 #receipt div:last-child{padding-top:12px;border-top:1px solid #ffffff36}
@@ -41,6 +43,10 @@
 #board section button{background:none;font:inherit;min-height:0;padding:.52em .7em;text-shadow:inherit;gap:.75em}
 #board section button:hover:not(:disabled){color:#ffcf67}
 .officeTop{top:3.6%}
+#count{background:#1a1510eb;padding:.52em .95em;border-radius:.13em;white-space:pre}
+.stamps{display:flex;justify-content:center;gap:.74em;padding:.65em 0 .33em}
+.stamps span{font:.9em Mono;text-transform:uppercase;border:.12em dashed #62483385;padding:.36em .6em;color:#685744}
+.stamps .ink{border:.16em double #165b54;transform:rotate(-3deg);color:#165b54;font-weight:bold}
 .officeBottom{bottom:3.2%}
 .officeTop button,.officeBottom button{font:calc(1.63 * var(--u)) Title!important}
 #brief{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:calc(84 * var(--u));height:calc(38 * var(--u));filter:drop-shadow(.2em .6em .74em #100702b0)}
@@ -156,6 +162,7 @@ body{--office:url(TRAILER_IMAGE)}
  .snapshot{width:24em;rotate:3deg;margin-bottom:-1.3em;padding:.78em}
  .snapshot img{aspect-ratio:2.46}
  .snapshot em{font-size:1.52em}
+ .stamps{font-size:.78em}
  .order{width:28em;height:28em;transform:rotate(2deg);padding:2em}
  .order h1{font-size:2.3em}
  .order .fee{font-size:1.7em}

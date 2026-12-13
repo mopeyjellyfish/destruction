@@ -1,7 +1,7 @@
 import {office} from './office.mjs'
 import {preferences,remember} from './preferences.mjs'
 import {officeSound} from './office-sound.mjs'
-import {campaign,backup,restore,checkpoint,jobs,store,serial,time,load,money,accept,rank,open,buy,missing,write} from './career.mjs'
+import {stamps,stampCount,specialty,campaign,backup,restore,checkpoint,jobs,store,serial,time,load,money,accept,rank,open,buy,missing,write} from './career.mjs'
 const $=id=>document.getElementById(id)
 const icons=[
  'M12 15 32 3l7 2 5 9-2 6-8 5 15 25-6 4-15-25-7 4-6-2-5-10z',
@@ -174,10 +174,13 @@ export function select(params,launch){
   const action=practice?'Enter free play':locked?'Locked':need?'Get equipment':active?'Continue job':record?'Sign again':'Sign work order'
   const rule=practice?'All equipment included':locked?'Finish '+jobs[index-1].name+' to unlock':need?'Requires '+gear:active?'Job in progress':record?'Best '+time(record.best/60)+' · '+record.count+' cleared':gear||'Sledgehammer included'
   const name=practice?'Free play':job.side?'Side job':'Work order'
-  $('count').textContent=practice?'Free play   /   All sites open':rank(state)+' of 6 contracts cleared'
+  const earned=stamps(job,record)
+  const checklist=['Cleared','On time',specialty[job.id][0]]
+  $('count').textContent=practice?'Free play   /   All sites open':rank(state)+' / 6 contracts   ·   '+stampCount(state)+' / '+jobs.length*3+' stamps'
   $('shopLink').textContent='Equipment  ·  '+money(state.cash)
   $('brief').innerHTML=`
-   <div class="snapshot"><img alt="${job.name}" src="${image(photos[job.id])}"><em>${job.address}</em></div>
+   <div class="snapshot"><img alt="${job.name}" src="${image(photos[job.id])}"><em>${job.address}</em>
+     ${practice?'':'<div class="stamps">'+checklist.map((label,i)=>'<span class="'+(earned[i]?'ink':'')+'">'+(earned[i]?'✓ ':'')+label+'</span>').join('')+'</div>'}</div>
    <div class="order">
     <div class="printHead">LOWLINE <small>${name} &nbsp; ${serial(index).padStart(3,'0')}</small></div>
     <h1>${job.name}</h1><small>${rule}</small>

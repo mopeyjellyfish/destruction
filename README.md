@@ -12,7 +12,7 @@ https://lowline.davidhall.tech/
 
 Choose **Career** on the office corkboard. Use **Q / E** to browse work orders. Pick **Garden shed**, choose **Sign work order**, then **Enter site**. Aim at a white corner post and hold the left mouse button to swing. Reduce the mass above the 0.90 m line by 80% and keep it there for three seconds.
 
-Use **WASD** to move, **1–6** to switch tools, **E** to enter a machine and **R** to exit. Press **F** to survey the site or **P** to pause and save. Progress stays in your browser. Transfer completed jobs, equipment and cash under **Equipment**. **Free play** unlocks all 12 sites and every tool.
+Use **WASD** to move, **1–6** to switch tools, **E** to enter a machine and **R** to exit. Press **F** to survey the site or **P** to pause and save. Progress stays in your browser. Transfer completed jobs, equipment and cash under **Equipment**. **Free play** unlocks all 12 sites and every tool. In Career, collect 36 stamps for clearances, fast finishes and specialist work.
 
 For a guided crosscut, hold **Shift + left mouse** on a beam. In the cab, **T** follows the attachment and **B** centers your view.
 

@@ -1,3 +1,4 @@
+import {store} from './career.mjs'
 import {PickGrid} from './picking.mjs'
 import {Powers} from './powers.mjs'
 import {Notch,beamGuide} from './notch.mjs'
@@ -32,6 +33,7 @@ export class Site{
  constructor(job,saved){
   this.job=job
   this.p={foot:true,x:-2.64,y:0,z:2.65,yaw:0,pitch:-.043,vy:0,pace:0,move:0,tool:0,swing:0,running:false,near:null,...saved?.p}
+  this.p.used??=[]
   this.tools=job.contract?.tools||[0,1,2,3,4,5]
   const vehicles=job.contract?.vehicles||fleet
   this.cars=Object.fromEntries(vehicles.map(id=>[id,saved?.cars?.[id]||parked(id)]))
@@ -210,11 +212,15 @@ export class Site{
   }
   return false
  }
+ use(id){
+  if(this.job.contract&&!this.p.used.includes(id))this.p.used.push(id)
+ }
  interact(){
   const p=this.p,j=this.job
   if(p.foot){
    this.nearest()
    if(!p.near)return
+   this.use(p.near)
    if(p.near!==j.m.vehicle)j.mount(p.near,this.cars[p.near])
    this.choose(p.tool);p.vx=p.vz=0;p.foot=false;p.swing=0;p.running=false;p.target=null;p.near=null;p.move=0
   }else{
@@ -357,6 +363,7 @@ export class Site{
   const {u,point,pass}=hit,p=this.p,j=this.job,breaker=p.tool===3,tool=breaker?0:p.tool,mat=materialFor(u)
   if(pass&&!pass.tangent)return
   if(!this.compatible(u)){p.unsuitable=true;return}
+  this.use(store[p.tool].id)
   const direction=ray.clone(),backed=!tool&&this.backed(hit)
   if(tool&&!pass){
    const roll=p.motor.roll*Math.PI/2
@@ -613,7 +620,7 @@ export class Site{
    }
   }
   else if(sawStep(p,hit,hit&&this.compatible(hit.u),keys.has('right'))){
-   if(onTree){if(notch.held)notch.advance()}
+   if(onTree){if(notch.held){this.use(store[p.tool].id);notch.advance()}}
    else if(this.pass){this.stroke=null;this.strike(hit)}
    else if(!framing(hit.u)){
     // Advance past a completed kerf to the next visible layer.
