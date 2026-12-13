@@ -43,6 +43,8 @@ Finish before the deadline to earn 20% extra. Running over time keeps the full b
 
 **Career → Dispatch** offers numbered work orders with equipment on loan. Use **Q / E** to browse and **F** on site to find the parts to remove. On selective jobs, protect the parts named on the order for a 40% bonus. Under **Renovations**, try removing the kitchen cabinets while keeping the appliances, then take the reverse job.
 
+**Dispatch → Commercial** starts you inside the building for five ground-floor strip-outs. Clear computer monitors, filing units, stalls, lighting or hotel furniture. In selective jobs the aiming ring turns amber over a target and green over a protected part. Press **F** for a cutaway survey.
+
 **Weekly** offers a three-stage project with a $20,000 completion bonus. Clearing the campaign tower unlocks **Dispatch → Districts**. Clear six sites from the covered market to Summit Plaza to earn $50,000 extra and open the next district. The weekly project, district and daily shift have separate saves. Regular dispatch tickets share one checkpoint.
 
 Choose **Copy challenge** to share a ticket and up to eight anonymous best times. Pass the updated link back after playing to compare runs. Times come from players' browsers and are unverified.
@@ -59,7 +61,7 @@ Choose **Co-op** at the site start or pause screen. A friend on the same network
 
 ### Site tips and saves
 
-The garage begins beside the sectional door. Aim low on the white posts. Hold left mouse and sweep along the ghost line. If you begin in the middle, drag to both ends. Later contracts start next to an owned machine. On commercial sites, each pier carries a slab and the column above. After the frame falls, use the tracks to bring down the remaining piles. The six buildings use one shared suburban lot. The commercial interiors are open structural shells. Load transfer, pricing, deadlines and payouts are gameplay approximations.
+The garage begins beside the sectional door. Aim low on the white posts. Hold left mouse and sweep along the ghost line. If you begin in the middle, drag to both ends. Later contracts start next to an owned machine. On commercial sites, each pier carries a slab and the column above. After the frame falls, use the tracks to bring down the remaining piles. The six buildings use one shared suburban lot. Commercial buildings have furnished bays. Suspended lights fall with the slab above them. Workstations and seating depend on the floor below. Load transfer, pricing, deadlines and payouts are gameplay approximations.
 
 Career progress, purchases and best times use local browser storage. The game checkpoints each job about every 30 seconds of simulation and on pause. New checkpoints preserve the speed and spin of falling debris. Pieces in older checkpoints start at rest. Press **P**, then **Job board**, to leave a site. Select **Continue job** and **Resume job** to reload it. Restarting a job keeps your purchases. A contract can only pay out once per accepted run.
 

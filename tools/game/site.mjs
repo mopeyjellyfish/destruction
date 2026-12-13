@@ -734,6 +734,7 @@ export class Site{
   }
   const target=this.stroke||hit
   p.target=target?.u.kind||null
+  if(this.job.contract?.selective)p.role=target&&!target.u.live?(target.u.target?1:target.u.protect?-1:0):0
   p.unsuitable=!!target&&!this.compatible(target.u)
  }
  guard(m,old){

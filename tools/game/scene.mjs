@@ -62,7 +62,7 @@ function surface(survey,grain,maps,glass=false,building=false,soot){
   s.uniforms.mapleBark={value:maps.maple_bark}
   s.uniforms.weathered_plank_siding={value:maps.weathered_plank_siding}
   s.uniforms.survey=survey;s.uniforms.grainMap={value:grain}
-  s.vertexShader='attribute float finish;varying float f;varying float mark; varying vec3 wp; varying vec3 lp;\n'+s.vertexShader.replace('#include <project_vertex>',`
+  s.vertexShader='uniform float survey;attribute float finish;varying float f;varying float mark; varying vec3 wp; varying vec3 lp;\n'+s.vertexShader.replace('#include <project_vertex>',`
     #include <project_vertex>
     f=finish;lp=position;
     wp=transformed;
@@ -70,6 +70,9 @@ function surface(survey,grain,maps,glass=false,building=false,soot){
      wp=(instanceMatrix*vec4(wp,1.)).xyz;
     #endif
     mark=${building?'place.w':'0.'};
+    // Selective strip-outs take place on the ground floor. Cull complete
+    // upper bodies in the vertex pass, retaining targets like the chimney.
+    ${building?'if(survey>1.5&&place.y>2.5&&mark==0.)gl_Position=vec4(2.,2.,2.,1.);':''}
     ${building?'burn=texelFetch(burns,ivec2(int(piece)%256,int(piece)/256),0);':''}
 
    `)
@@ -173,7 +176,8 @@ function surface(survey,grain,maps,glass=false,building=false,soot){
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.017,.011,.008)+diffuseColor.rgb*.092,ash*.93);
    }`:''}
   `).replace('#include <opaque_fragment>',`
-    if(survey>0.5&&mark>0.5&&(survey>1.5||wp.y>1.104)){
+    if(survey>1.5&&mark<-.5)outgoingLight=mix(outgoingLight,vec3(.02,.8,.56),.65);
+    else if(survey>0.5&&mark>0.5&&(survey>1.5||wp.y>1.104)){
       outgoingLight=mix(outgoingLight,vec3(1.,.184,.012),.38+.54*step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/10.)));
     }
     #include <opaque_fragment>
@@ -217,6 +221,10 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  const tactical=gpu?.(building,canvas,level)
  const blast=bursts(scene,maps.plumes,rng,preferences().motion)
  const guide=cutGuide(),drawMarkers=markers()
+ // Keep the heading visible through solid roofs on the WebGL survey.
+ const headingPin=new T.Mesh(new T.ConeGeometry(.29,.87,4),new T.MeshBasicMaterial({color:0x68fff4,depthTest:false,depthWrite:false,transparent:true}))
+ headingPin.renderOrder=9;headingPin.visible=false
+ scene.add(headingPin)
  const updateTree=gardenTree(scene,level,models,bake,mat,maps,building)
  const box=new T.Box3(v(6,1.104,-5.85),v(17,1.104,9.8))
  const line=new T.Box3Helper(box,0x47fffc)
@@ -354,6 +362,12 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    if(result!==false)return result
   }
   const p=view.site?.p,fp=p&&!view.menu&&!view.survey&&(p.foot||view.mode===3)&&!stat.won
+  headingPin.visible=!!view.survey&&!stat.won
+  if(headingPin.visible){
+   const here=p?.foot?p:m
+   headingPin.position.set(here.x,here.y+1.8,here.z)
+   headingPin.rotation.set(0,here.yaw??m.turn,-Math.PI/2,'YXZ')
+  }
   const fov=fp?(p.foot?perspective.walk:perspective.cab):44
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   const parked=level.contract?.vehicles.length!==0&&!(view.menu&&level.preview)
@@ -392,6 +406,9 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   let yaw=heading+view.orbit,dist=view.dist*wide,elev=view.elev
   if(view.survey){
    point.set(9.4,.38,1.25);yaw=.1+view.orbit*.25;dist=level.highRise?47*wide:29*wide;elev=1.19
+   if(level.contract?.selective&&!level.contract.vehicles.length){
+    point.set(11.95,.6,1.8);dist=17*wide;elev=1.38
+   }
   }else if(view.mode===1){
    const rig=attachments(m)
    point.copy(rig.wrist).lerp(rig.tip,.54);point.y=Math.max(.88,point.y)

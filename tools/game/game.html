@@ -120,6 +120,11 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 #aim.target{outline:1px solid #fff9}
 #aim.target.blade{transform:translate(-50%,-50%) rotate(var(--blade));mask:none;background:transparent;outline:none}
 #aim.target.blade:before{position:absolute;content:'';inset:0 11px;background:linear-gradient(white 25%,transparent 25% 75%,white 75%)}
+#aim.target.remove{--role:var(--amber)}
+#aim.target.protect{--role:#44edbe}
+#aim.target:is(.remove,.protect):after{background:var(--role)}
+#aim.target:is(.remove,.protect):not(.blade,.strike){background:var(--role);outline-color:var(--role)}
+#aim.target.blade:is(.remove,.protect):before{background:linear-gradient(var(--role) 25%,transparent 25% 75%,var(--role) 75%)}
 #aim.target.wrong{background:#f09669}
 #aim.waiting{outline:2px solid var(--amber)}
 #aim.strike{background:var(--amber);transform:translate(-50%,-50%) scale(1.42);mask:radial-gradient(circle,transparent 8px,#000 9px,transparent 11px)}

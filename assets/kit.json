@@ -1741,5 +1741,40 @@
   "appliance",
   [],
   0
+ ],
+ "workDesk": [
+  "cabinet",
+  [],
+  0
+ ],
+ "desktopLCD": [
+  "loose",
+  [],
+  0
+ ],
+ "taskChair": [
+  "chair",
+  [],
+  0
+ ],
+ "archive": [
+  "cabinet",
+  [],
+  0
+ ],
+ "pendant": [
+  "appliance",
+  [],
+  0
+ ],
+ "stall": [
+  "cabinet",
+  [],
+  0
+ ],
+ "loungeSeat": [
+  "chair",
+  [],
+  0
  ]
 }

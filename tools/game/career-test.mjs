@@ -318,3 +318,66 @@ for(const job of jobs.filter(j=>j.glazing)){
  assert.deepEqual(ranking('B2345:160,ABC12:402,INVALID:0,ABC12:101'),[['ABC12',101],['B2345',160]])
  console.log('Eight renovation starts, shared times and three full district cycles passed')
 }
+
+// A fit-out has to fit between the pier collars and curtain walls for
+// every footprint. All commercial modules turn in 90 degree increments.
+{
+ const {order,ticketKit,markOrder,districtSeed,commercialSeed,nextTicket}=await import('./orders.mjs')
+ for(const [from,to] of [[23,1000],[1007,2000],[2004,24]]){
+  assert.equal(nextTicket(from),to)
+  assert.equal(nextTicket(to,-1),from)
+ }
+ function checkRoom(level){
+  const span=(u,i)=>u.s[i!==1&&Math.abs(u.q[1])>.7&&Math.abs(u.q[1])<.71?2-i:i]
+  for(const n of level.nodes.slice(level.shellSize)){
+   assert(n.storey>=0)
+   for(const wall of level.nodes){
+    if(!wall.post&&wall.model!=='facadeGlass'&&wall.model!=='lowFrame'&&wall.model!=='highFrame')continue
+    const touches=n.p.every((v,i)=>2*Math.abs(v-wall.p[i])<span(n,i)+span(wall,i)-.001)
+    assert(!touches,n.id+' intersects '+wall.id)
+   }
+   const support=level.nodes[n.links[0]]
+   if(n.model==='desktopLCD')assert.equal(support.model,'workDesk')
+   else if(n.storey||n.model==='pendant'){
+    assert.equal(support.model,'slabTile')
+    assert.equal(n.p[1]<support.p[1],n.model==='pendant')
+   }else assert.equal(n.links.length,0)
+  }
+ }
+ for(let seed=districtSeed;seed<districtSeed+18;seed++){
+  const t=order(seed)
+  checkRoom(assemble(source,t.site,t.layout))
+ }
+ for(const fast of [true,false]){
+  const office=assemble(source,'office')
+  checkRoom(office)
+  const j=new Job(office)
+  if(fast)j.useFast()
+  const monitor=j.units.find(u=>u.storey===1&&u.model==='desktopLCD')
+  const desk=j.units[monitor.links[0]],slab=j.units[desk.links[0]]
+  const other=j.units.find(u=>!u.storey&&u.model==='desktopLCD')
+  j.release(slab);j.resolve()
+  assert(desk.live&&monitor.live&&!other.live)
+  j.free()
+ }
+ for(const [offset,count] of [3,2,6,3,4].entries()){
+  const t=order(commercialSeed+offset)
+  const level=assemble(source,t.site,t.layout)
+  markOrder(level,t);level.contract=ticketKit(t)
+  const j=new Job(level),s=j.site=new Site(j,level.contract)
+  j.useFast()
+  const {x,y,z}=s.p
+  assert(!s.blocked(x,y,z)&&s.aim()?.u.target,t.name)
+  assert.equal(j.left,count)
+  if(t.scope==='pendant')for(let i=-24;i<=24;i++)assert(!s.blocked(x,y,z+i*.1))
+  assert(j.units.every(u=>!u.target||u.storey===0))
+  for(let tick=0;tick<360&&j.left===count;tick++)j.step({keys:new Set(['left'])})
+  assert.equal(j.left,count-1,t.name)
+  assert(j.score.preserved)
+  for(const u of j.units)if(u.target&&!u.live)j.release(u)
+  for(let tick=0;tick<250&&!j.won;tick++)j.step({keys:new Set()})
+  assert(j.won&&j.score.preserved,t.name)
+  j.free()
+ }
+ console.log('Commercial fit, floor support, five strip-outs and preservation passed')
+}

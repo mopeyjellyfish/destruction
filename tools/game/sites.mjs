@@ -17,7 +17,39 @@ export function assemble(source,id,layout={}){
   nodes.push({...tpl,id:model+i,p,q:q.toArray(),links,...fields})
   return i
  }
- const support=[]
+ const support=[],rooms=[]
+ // Append fixtures after the original shell and tree. A bay has a pier
+ // through its centre, so furnish the strips on either side of it.
+ function furnish({x,z,a,y,b,f,deck,floor,space}){
+  const feet=f?[floor]:[]
+  const fit=(model,mass,dx,dz,yaw,links=feet,h=0)=>
+   place(model,a+dx,y+h,b+dz,yaw,links,{mass,storey:f})
+  const side=x||1,heading=-side*half
+  // The ceiling light drops with the slab above, not the floor below.
+  if(x===0&&Math.abs(z)<=1)fit('pendant',5,.56,0,half,[deck],2.84)
+  if(Math.abs(z)>1||!space)return
+  if(!f&&layout.shape==='market'){
+   if(x)fit('stall',55,0,1.05,heading)
+   return
+  }
+  if(!x){
+   if(layout.shape==='spire'&&f>=6&&z)fit('loungeSeat',39,0,1.05,heading)
+   return
+  }
+  if(layout.shape==='court'||layout.shape==='arcade'&&!f){
+   if(z)fit('loungeSeat',39,0,1.05,heading)
+   return
+  }
+  if(x===(f%2?1:-1)){
+   if(z&&!f)fit('archive',68,0,1.05,heading)
+   else if(z&&f&&z===(f%2?1:-1))fit('loungeSeat',39,0,1.05,heading)
+   return
+  }
+  if(f&&z===0)return
+  const desk=fit('workDesk',34,0,1.05,heading)
+  fit('desktopLCD',5.8,.139*side,1.05,heading,[desk],.751)
+  if(f||z)fit('taskChair',13,-.744*side,1.05,heading+Math.PI)
+ }
  if(id==='twins'){
   // Each shed has its own load path. Keep a single garden and tree.
   const shed=assemble(source,'shed')
@@ -204,6 +236,7 @@ export function assemble(source,id,layout={}){
     const pier=place('pier',a,y,b,0,f?[decks.get(key)]:[],{mass:620,post:true})
     group.push(pier)
     const deck=place('slabTile',a,y+2.84,b,0,[pier],{mass:1240})
+    if(!parking)rooms.push({x,z,a,y,b,f,deck,floor:decks.get(key),space:occupied(x,z+1)})
     decks.set(key,deck)
     if(parking){
      // Open decks with a stepped roof and half-height perimeter rails.
@@ -230,5 +263,7 @@ export function assemble(source,id,layout={}){
   support.push(...groups)
  }
  if(!home)nodes.push({...source.nodes.find(u=>u.tree)})
- return {nodes,picking,rests,bearings:home?[]:typeof support[0]==='number'?[support]:support}
+ const shellSize=nodes.length
+ for(const bay of rooms)furnish(bay)
+ return {nodes,picking,rests,shellSize,bearings:home?[]:typeof support[0]==='number'?[support]:support}
 }

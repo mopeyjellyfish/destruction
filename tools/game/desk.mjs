@@ -1,4 +1,4 @@
-import {districtSeed,districtOpen,districtNumber,refitSeed,scores,order,takeOrder,validSeed,weeklyOrder,weeklyStage,share,maxSeed} from './orders.mjs'
+import {commercialSeed,districtSeed,districtOpen,districtNumber,refitSeed,scores,order,takeOrder,validSeed,weeklyOrder,weeklyStage,share,nextTicket} from './orders.mjs'
 import {company,invest,fittings,titles,finishes} from './company.mjs'
 import {hire,hireCost} from './career.mjs'
 import {office} from './office.mjs'
@@ -67,7 +67,7 @@ export function select(params,launch){
   <section id="listing" hidden>
    <div class="officeTop">${back}<div id="count"></div><button id="dispatch">Dispatch</button><button id="project">Weekly</button><button id="daily"></button><button id="shopLink"></button></div>
    <div id="brief" aria-live="polite"></div>
-   <div id="dispatchRow" hidden><button id="district">Districts</button><button id="refits">Refits</button><button id="ticketLink">Copy challenge</button><button id="ticketBack">Work orders</button></div>
+   <div id="dispatchRow" hidden><button id="district">Districts</button><button id="commercial">Commercial</button><button id="refits">Refits</button><button id="ticketLink">Copy challenge</button><button id="ticketBack">Work orders</button></div>
    <div id="jobs" aria-label="Work orders"></div>
    <div class="officeBottom"><button id="prev"><kbd>Q</kbd> Previous</button>
     <div class="actions"><button id="hire" hidden></button><button id="accept"></button></div><button id="next">Next <kbd>E</kbd></button></div>
@@ -195,7 +195,7 @@ export function select(params,launch){
  function pick(n){
   if(ticket?.weekly||ticket?.district)return
   if(ticket){
-   const seed=(ticket.seed+(n-index)+maxSeed-1)%maxSeed+1
+   const seed=nextTicket(ticket.seed,n-index)
    ticket=order(seed);sound.play('paper');return workOrder()
   }
   ticket=null;daily=null
@@ -219,7 +219,8 @@ export function select(params,launch){
  }
  $('ticketBack').onclick=()=>{ticket=null;workOrder()}
  $('district').onclick=()=>{ticket=order(ticket.district?12:districtNumber(state));workOrder()}
- $('refits').onclick=()=>{ticket=order(ticket.start?12:refitSeed);workOrder()}
+ $('commercial').onclick=()=>{ticket=order(ticket.commercial?12:commercialSeed);workOrder()}
+ $('refits').onclick=()=>{ticket=order(ticket.start&&!ticket.commercial?12:refitSeed);workOrder()}
  $('ticketLink').onclick=()=>share(ticket,state.times?.[ticket.seed],notify)
  $('daily').onclick=()=>{
   ticket=null
@@ -290,8 +291,9 @@ export function select(params,launch){
   $('prev').hidden=$('next').hidden=!!(ticket?.weekly||ticket?.district)
   $('district').hidden=!!ticket?.weekly
   $('district').textContent=ticket?.district?'Dispatch':'Districts'
-  $('ticketLink').hidden=$('refits').hidden=!!(ticket?.weekly||ticket?.district)
-  $('refits').textContent=ticket?.start?'Construction':'Renovations'
+  $('ticketLink').hidden=$('commercial').hidden=$('refits').hidden=!!(ticket?.weekly||ticket?.district)
+  $('commercial').textContent=ticket?.commercial?'Construction':'Commercial'
+  $('refits').textContent=ticket?.start&&!ticket.commercial?'Construction':'Renovations'
   $('hire').hidden=true
   const locked=!practice&&!open(state,index),need=!practice&&missing(state,job)&&!state.hire?.[job.id],active=state.runs[job.id]
   const gear=job.need?.map(id=>store.find(s=>s.id===id).name).join(' or ')

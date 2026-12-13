@@ -109,6 +109,10 @@ const crewTick=hostCrew(canvas,keys=>{
 function message(txt){tip=txt;until=performance.now()+3400}
 try{save=JSON.parse(localStorage.getItem(checkpoint))}catch{}
 if(yard||job&&save?.run!==run)save=null
+// Existing commercial checkpoints have no furniture. Keep their original
+// piece IDs, including split ends, for the rest of this session.
+if(save&&level.shellSize===save.length&&level.shellSize<level.nodes.length)level.nodes.length=level.shellSize
+const fixture={desktopLCD:'monitor',archive:'filing unit',stall:'stall',pendant:'light',loungeSeat:'sofa'}[job?.scope]
 const title=task?.name||'Alder Lane'
 const desk=order=>{const url=new URL(location);url.searchParams.delete('yard');if(yard&&order==='workshop')url.searchParams.set('workshop','1');if(ticket){if(job.weekly)order='weekly';else url.searchParams.set('ticket',typeof order==='number'?order:ticket)}if(daily)order=slot;if(typeof order==='string')url.searchParams.set('order',order);for(const key of ['free','start','vehicle','classic','sandbox'])url.searchParams.delete(key);url.searchParams.set('office',practice?'free':'career');location.replace(url.href)}
 if(task){
@@ -466,6 +470,10 @@ function status(){
   $('aim').classList.toggle('waiting',!!p.queued)
   $('aim').classList.toggle('wrong',!!p.unsuitable)
   $('aim').classList.toggle('target',!!p.target)
+  if(job?.selective){
+   $('aim').classList.toggle('remove',p.role===1)
+   $('aim').classList.toggle('protect',p.role===-1)
+  }
   $('aim').style.setProperty('--blade',(-90*p.motor.roll)+'deg')
   const saw=p.tool===1||p.tool===2
   const scale=innerHeight/(2*Math.tan(fov.walk*Math.PI/360)*Math.max(.05,p.motor.extension))
@@ -477,7 +485,7 @@ function status(){
  else if(job?.decks&&s.left)hint=view.survey?'Highlighted slabs remain attached · F to return':tip&&performance.now()<until?tip:job.hint
  else if(job?.glazing&&s.left)hint='Break the remaining glass · '+s.left+' panes'
  if(!s.left)hint=s.held?'Release your grip':'Waiting for debris to settle'
- if(job?.selective&&s.left&&(!p?.guide||view.survey))hint=view.survey?'Highlighted parts must come off · F to return':s.lost?'Preservation lost · Base fee still available':job.brief
+ if(job?.selective&&s.left&&(!p?.guide||view.survey))hint=view.survey?'Amber · Remove    Green · Keep    F · Return':s.lost?'Preservation lost · Base fee still available':job.brief
  if(job&&!job.selective&&!job.decks&&!job.glazing&&s.progress<job.goal&&s.count&&s.posts===0&&!p?.foot&&!s.held&&!view.survey&&s.progress<85&&tick>840)hint='Frame down · Push the debris below the line'
  if(yard){
   text('percent',money(state.cash));text('freed','Practice')
@@ -543,7 +551,7 @@ function render(t){
   if($('label').hidden!==!projected)$('label').hidden=!projected
   if(projected){
    const l=$('label')
-   l.textContent=job?.selective?'Remove · '+frame.score.kind:frame.score.kind+' · +'+Math.ceil((frame.score.height-1.104)*100)+' cm'
+   l.textContent=job?.selective?'Remove · '+(fixture||frame.score.kind):frame.score.kind+' · +'+Math.ceil((frame.score.height-1.104)*100)+' cm'
    l.style.left=projected[0]+'px';l.style.top=projected[1]+'px'
   }
  }

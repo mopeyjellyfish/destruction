@@ -29,6 +29,16 @@ const refits=[
  ['Flue removal','flue',3,5300,300,'Remove at least 85% of the brick chimney. Preserve the wall studs.',[9.45,6.04,0,-.228]],
  ['Lounge refit','screen',0,730,65,'Remove the television while preserving the framing behind it.',[14.58,-.13,0,-.61]]
 ]
+// Ground-floor strip-outs. Equipment and protection are scored by body
+// and storey, so the same rooms upstairs don't count toward the order.
+const commercial=[
+ ['IT clearance','desktopLCD',0,1580,100,'Remove the three ground-floor monitors. Leave the desks in place.',[13.38,2.85,0,-.47]],
+ ['Records room','archive',0,2210,150,'Remove both filing units on the ground floor. Keep the windows intact.',[10.64,5.25,Math.PI,-.68]],
+ ['Market close','stall',0,3380,235,'Remove all six ground-floor stalls. Leave the canopy columns standing.',[13.19,2.85,0,-.77],'market'],
+ ['Lighting refit','pendant',0,1490,115,'Remove all three ground-floor pendant lights. Preserve the windows.',[13,1.8,Math.PI,1.067]],
+ ['Hotel lounge','loungeSeat',0,2300,150,'Clear the four ground-floor sofas without breaking any windows.',[13.65,5.45,0,-.85],'court']
+]
+export const commercialSeed=2000
 // Each phase has a distinct footprint. A new district changes heights,
 // addresses and deadlines while retaining a predictable difficulty curve.
 const phases=[
@@ -47,10 +57,20 @@ export const weekOf=day=>Math.floor((day+3)/7)
 export const maxSeed=99999999
 export const validSeed=n=>Number.isSafeInteger(n)&&n>0&&n<=maxSeed
 export const weekSeed=(day,stage)=>9999996+weekOf(day)*120+[1,6,11][stage]
+// Walk the same route whether browsing with Q/E or finishing a job.
+const routes=[[23,refitSeed],[refitSeed+refits.length-1,commercialSeed],[commercialSeed+commercial.length-1,24]]
+export function nextTicket(seed,step=1){
+ for(const [from,to] of routes){
+  if(step===1&&seed===from)return to
+  if(step===-1&&seed===to)return from
+ }
+ return (seed+step+maxSeed-1)%maxSeed+1
+}
 export function order(seed,weekly=false){
  if(!validSeed(seed))throw Error('Invalid ticket')
+ const shop=!weekly&&seed>=commercialSeed&&seed<commercialSeed+commercial.length?commercial[seed-commercialSeed]:null
  const refit=!weekly&&seed>=refitSeed&&seed<10000?refits[(seed-refitSeed)%refits.length]:null
- const [site,name,scope,gear,fee,seconds,brief,start]=refit?['bungalow',...refit]:catalogue[seed%catalogue.length]
+ const [site,name,scope,gear,fee,seconds,brief,start,shape]=shop?['office',...shop]:refit?['bungalow',...refit]:catalogue[seed%catalogue.length]
  let random=seed
  const pick=n=>{random=(Math.imul(random,1664525)+1013904223)>>>0;return Math.floor(random/4294967296*n)}
  if(!weekly&&seed>=districtSeed&&seed<districtSeed+1000000){
@@ -65,13 +85,13 @@ export function order(seed,weekly=false){
  }
  const floors=site==='office'?2+pick(4):site==='tower'?6+pick(4):3+pick(3)
  const bays=3+pick(4),length=3+2*pick(3),width=1+pick(2)
- const size=site==='screens'?bays/4:site==='garage'&&scope==='clear'?length/5:scope==='lobby'?width/2:
+ const size=shop?1:site==='screens'?bays/4:site==='garage'&&scope==='clear'?length/5:scope==='lobby'?width/2:
   site==='parking'?floors/4:site==='office'||site==='tower'?floors/(site==='tower'?8:3):1
  const selective=scope!=='clear'
  const deadline=5*Math.ceil(seconds*Math.max(.75,size)*(.9+pick(5)*.06)/5)
  const pay=50*Math.ceil(fee*size*(.94+pick(6)*.03)/50)
  return {id:'ticket'+seed,side:true,seed,weekly,site,scope,selective,gear,name,pay,par:deadline,brief,
-  address:(1+pick(199))+' '+streets[pick(streets.length)],start,layout:{floors,bays,length,width},
+  commercial:!!shop,address:(1+pick(199))+' '+streets[pick(streets.length)],start,layout:shop?{floors:shape==='court'?4:2,shape,width:2}:{floors,bays,length,width},
   goal:scope==='flue'?85:selective?100:88+pick(7),salvage:selective?Math.round(pay*.4):0,
   hint:selective?'F shows the targets in amber. Keep protected parts standing.':'Press F to find remaining high sections.'}
 }
@@ -80,6 +100,12 @@ export function markOrder(level,job){
  const twins=job.site==='twins'
  const front=Math.min(...level.nodes.filter(n=>n.kind==='glass').map(n=>n.p[0]))
  for(const n of level.nodes){
+  if(job.commercial){
+   n.target=n.storey===0&&n.model===scope
+   n.protect=scope==='desktopLCD'?n.storey===0&&n.model==='workDesk':
+    scope==='stall'?n.post&&n.p[1]<3.28:n.kind==='glass'&&n.p[1]<3.28
+   continue
+  }
   if(job.start){
    const cupboard=/^room(516|523|530|537|549|553|557|561)$/.test(n.id)
    const appliance=n.id==='room565'||n.id==='room583'
@@ -156,7 +182,7 @@ export function closeOrder(state,job,run,ticks,score,day,used=[]){
  const pay=job.pay+bonus+salvage+milestone
  state.cash+=pay
  record(state,score,pay,used)
- if(!job.weekly&&!job.district)state.nextTicket=job.seed===23?refitSeed:job.seed===refitSeed+refits.length-1?24:job.seed%maxSeed+1
+ if(!job.weekly&&!job.district)state.nextTicket=nextTicket(job.seed)
  return {previous,salvage,bonus,milestone,pay}
 }
 export function challengeLink(job,ticks){

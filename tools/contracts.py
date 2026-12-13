@@ -1,5 +1,5 @@
 """Sculta modules placed by the career site generator. Local +Z faces out."""
-from math import atan, degrees, hypot
+from math import atan, degrees, hypot, radians, cos, sin
 def build(m,unit,b,cut):
  m.palette.update(barn='A63628',cedar='BC4730',ivory='F5EACF',blue='437184',zinc='57646B',bronze='C38145',spandrel='194451',sand='D8C9AB',joint='797972',graphite='23333E',cobalt='335D6C',mint='C1D5C9')
  for style,color,span in [('hut','barn',3.6),('bay','blue',6)]:
@@ -99,3 +99,79 @@ def build(m,unit,b,cut):
   for i in range(8):b('graphite',0,.16+.09*i,z,1.43,.049,.047)
  m.cy('dark',(0,0,1.02),.568,.062,'z')
  for i in range(11):b('alloy',0,1.06,(i-5)*.097,.99,.024,.025)
+ # Office fit-out. The top is 750 mm from the floor. Equipment sits on
+ # its own bearing so a desk can tip without carrying the screen with it.
+ unit('workDesk','cabinet')
+ b('oak',0,.728,0,1.45,.044,.688,.009)
+ b('walnut',0,.695,0,1.418,.024,.662)
+ for x in [-.65,.65]:
+  for d in [-.258,.258]:
+   b('graphite',x,.347,d,.046,.673,.046)
+   b('rubber',x,.012,d,.058,.023,.061)
+  b('graphite',x,.658,0,.048,.044,.612)
+ b('cobalt',0,.504,-.261,1.26,.302,.026)
+ b('ivory',.425,.401,.03,.36,.55,.506)
+ for i in range(3):
+  h=.225+.175*i
+  b('mint',.425,h,.293,.347,.165,.023)
+  b('graphite',.425,h+.041,.315,.12,.013,.027)
+ b('dark',-.08,.759,.202,.403,.018,.147)
+ for i in range(5):b('steel',-.08,.771,.149+i*.026,.38,.008,.018)
+ b('graphite',.225,.771,.195,.066,.041,.104,.014)
+ unit('desktopLCD','loose')
+ b('dark',0,.013,0,.259,.026,.199)
+ b('steel',0,.16,-.045,.049,.276,.056)
+ b('rubber',0,.326,0,.622,.363,.045,.006)
+ b('pane',0,.333,.024,.599,.334,.005)
+ b('mint',.278,.157,.026,.013,.005,.003)
+ for i in range(9):b('graphite',(i-4)*.049,.438,-.025,.031,.061,.006)
+ unit('taskChair','chair')
+ m.cy('chrome',(0,0,.256),.033,.344,'z',12)
+ for i in range(5):
+  t=i*72
+  x,z=.27*cos(radians(t)),.27*sin(radians(t))
+  b('steel',x*.5,.098,z*.5,.29,.038,.041,0,(0,0,-t))
+  m.cy('rubber',(x,-z,.042),.041,.044,'y',10)
+ b('graphite',0,.435,0,.434,.058,.422)
+ b('cloth',0,.49,0,.475,.102,.464,.039)
+ b('graphite',0,.701,-.225,.062,.486,.055)
+ b('cloth',0,.834,-.206,.456,.368,.088,.037)
+ for s in [-1,1]:
+  b('steel',s*.256,.543,0,.025,.242,.047)
+  b('dark',s*.256,.68,0,.067,.038,.23,.012)
+ unit('archive','cabinet')
+ b('cobalt',0,.65,0,1.19,1.29,.421)
+ b('oak',0,1.308,0,1.219,.036,.447)
+ for i in range(3):
+  y=.145+.382*i
+  b('mint',0,y+.18,.207,1.132,.355,.019)
+  b('ivory',0,y-.014,.243,1.15,.031,.125)
+  for j in range(10):
+   x=-.482+.091*j+(.16 if j>5 else 0)
+   b(['graphite','cobalt','ivory','bronze','rug'][(j+i*2)%5],x,y+.148,.261,.082,.296,.096)
+   b('paper',x,y+.201,.311,.046,.093,.005)
+   b('dark',x,y+.057,.311,.023,.025,.005)
+ unit('pendant','appliance')
+ for x in [-.436,.436]:b('steel',x,-.119,0,.014,.238,.014)
+ b('alloy',0,-.242,0,1.16,.064,.243)
+ for s in [-1,1]:b('lamp',0,-.285,s*.057,1.117,.027,.081)
+ unit('stall','cabinet')
+ for x in [-.67,.67]:
+  for d in [-.254,.254]:b('walnut',x,.399,d,.067,.798,.067)
+  b('steel',x,1.365,-.242,.043,1.19,.043)
+ for i in range(6):b('cedar' if i%2 else 'barn',0,.118+i*.113,.261,1.426,.108,.048)
+ b('oak',0,.771,0,1.51,.059,.689)
+ for i in range(10):
+  x=(i-4.5)*.15
+  c='ivory' if i%2 else 'rug'
+  b(c,x,1.948,0,.149,.037,.692)
+  b(c,x,1.883,.33,.149,.114,.036)
+ unit('loungeSeat','chair')
+ for x in [-.602,.602]:
+  for d in [-.237,.237]:b('walnut',x,.086,d,.079,.172,.079)
+  b('cloth',x,.398,0,.136,.45,.629,.034)
+ b('graphite',0,.2,0,1.179,.117,.607)
+ for x in [-.269,.269]:
+  b('cloth',x,.343,.064,.53,.177,.526,.041)
+  b('cobalt',x,.55,-.242,.53,.605,.163,.043)
+ b('oat',.355,.569,-.086,.274,.288,.142,.04,(12,0,0))
