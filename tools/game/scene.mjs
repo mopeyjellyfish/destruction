@@ -203,8 +203,9 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  r.shadowMap.autoUpdate=false;r.shadowMap.type=T.BasicShadowMap
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.18
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.055,210)
- const [[lot,model,kit,room,dozer,crane,operator,neighbors,arcade],maps,depot]=await Promise.all([
-  Promise.all(files.map(load)),landscape(scene,scenery,level.environment),level.contract?.yard||level.contract?.head?load(DEPOT):null])
+ const [[lot,model,kit,room,dozer,crane,operator,neighbors,arcade],maps,depot,compact]=await Promise.all([
+  Promise.all(files.map(load)),landscape(scene,scenery,level.environment),level.contract?.yard||level.contract?.head?load(DEPOT):null,
+  !level.contract||level.contract.vehicles.includes('loader')?load(LOADER):null])
  maps.wet={value:0}
  maps.clouds=cloudLayer(r,gpu?.device)
  const survey={value:0},grain=noiseMap(),mat=surface(survey,grain,maps)
@@ -224,7 +225,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  lotMesh.receiveShadow=lotMesh.castShadow=true;lotMesh.renderOrder=2;scene.add(lotMesh)
  const models=catalog(kit,room)
  const grass=lawnDetail(scene,rng)
- const equip=equipment(scene,camera,r,[model,dozer,crane,operator,arcade],bake,maps,grain,depot,level.contract)
+ const equip=equipment(scene,camera,r,[model,dozer,crane,operator,arcade,compact],bake,maps,grain,depot,level.contract)
  const rows=Math.ceil((level.nodes.length+extraPieces)/256)
  const marks=new Float32Array(256*rows*4)
  const soot=new T.DataTexture(marks,256,rows,T.RGBAFormat,T.FloatType)
@@ -439,6 +440,10 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    point.set(m.x+3.92*Math.cos(heading),m.y+2.08,m.z-3.92*Math.sin(heading))
    if(derrick){point.y+=1.65;dist*=1.37}
    if(tractor){point.y+=.36;dist*=1.095}
+   if(m.vehicle==='loader'){
+    point.set(m.x+1.72*Math.cos(heading),m.y+1.41,m.z-1.72*Math.sin(heading))
+    dist*=.73
+   }
    if(view.mode===2){elev=1.02;yaw=heading+view.orbit-.56;dist*=1.29}
   }
   desired.set(-Math.cos(yaw)*Math.cos(elev),Math.sin(elev),Math.sin(yaw)*Math.cos(elev)).multiplyScalar(dist).add(point)

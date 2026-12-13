@@ -1,6 +1,7 @@
 import {season,advanceSeason,seasonalPaints,finishesFor} from './honours.mjs'
 export const fittings=[
  ['grab','Salvage grapple',6200,'Lift pieces up to 220 kg with a reinforced grip.'],
+ ['forks','Loader pallet forks',3900,'Two narrow tines for lifting cargo. Refit the scoop here.'],
  ['rake','Sorting rake',8700,'A 2 m edge for sweeping rubble. Reduced breaking force.'],
  ['stores','Salvage depot',13500,'Fit the workshop with lockers. Double material prices.'],
  ['crew','Cleanup crew',19000,'Hand off after 70% of the target for a 10% fee.'],
@@ -19,6 +20,7 @@ export function company(raw={}){
  const paint=count(raw?.paint),colors=count(raw?.colors)&15
  return {name:name||'LOWLINE',assets,skill,paint:finishesFor({skill,colors}).includes(paint)?paint:0,
   saved:count(raw?.saved),season:season(raw?.season),seasons:count(raw?.seasons),colors,
+  forks:assets.includes('forks')&&raw?.forks===true,
   head:['grab','rake'].includes(raw?.head)&&assets.includes(raw.head)?raw.head:'',
   orders:count(raw?.orders),expenses:count(raw?.expenses),
   reputation:Math.min(100,count(raw?.reputation??raw?.jobs)),jobs:count(raw?.jobs),tonnes:count(raw?.tonnes),best:count(raw?.best),largest:count(raw?.largest),income:count(raw?.income)}
@@ -28,6 +30,7 @@ export function invest(state,id){
  if(!item||state.cash<item[2]||c.assets.includes(id))return false
  state.cash-=item[2];c.assets.push(id);c.assets=fittings.map(f=>f[0]).filter(k=>c.assets.includes(k))
  if(id==='grab'||id==='rake')c.head=id
+ if(id==='forks')c.forks=true
  state.company=c
  return true
 }

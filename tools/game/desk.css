@@ -248,7 +248,7 @@ body{--office:url(TRAILER_IMAGE)}
 #board #quotes button[aria-pressed=true]{background:#fdce62;color:#1e180f;transform:rotate(-2deg)}
 #board #workbench #inventory button{padding:.48em 0}
 #board #workbench .figures{padding:.64em 0}
-#board #workbench{max-height:76vh;overflow-y:auto}
+#board #shop .ledger:not(#awards){max-height:76vh;overflow-y:auto}
 .bid .terms{font-size:.97em}
 @media(max-aspect-ratio:1/1){#quotes{gap:.3em}#board #quotes button{font-size:1em}}
 #awards{width:calc(72 * var(--u));max-height:78vh;overflow-y:auto}

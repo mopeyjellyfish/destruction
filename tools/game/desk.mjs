@@ -420,16 +420,17 @@ export function select(params,launch){
    state.company=c;persist();paint()
   }
   for(const [id,name,price,note] of fittings){
-   const own=c.assets.includes(id),head=id==='grab'||id==='rake'
+   const own=c.assets.includes(id),head=id==='grab'||id==='rake',forks=id==='forks'
    const b=document.createElement('button')
-   b.disabled=own?!head||c.head===id:state.cash<price
-   b.classList.toggle('recommended',c.head===id)
-   b.innerHTML='<div><strong>'+name+'</strong><span>'+note+'</span></div><b>'+(own?(head?(c.head===id?'Fitted':'Fit'):'Owned'):money(price))+'</b>'
+   b.disabled=own?!forks&&(!head||c.head===id):state.cash<price
+   b.classList.toggle('recommended',forks?c.forks:c.head===id)
+   b.innerHTML='<div><strong>'+name+'</strong><span>'+note+'</span></div><b>'+(own?(forks?(c.forks?'Refit scoop':'Fit forks'):head?(c.head===id?'Fitted':'Fit'):'Owned'):money(price))+'</b>'
    b.onclick=()=>{
     state=load()
     if(!own&&!invest(state,id))return paint()
-    if(own)state.company.head=id
-    if(persist())notify(name+(head?' fitted':' purchased'))
+    if(own&&forks)state.company.forks=!state.company.forks
+    else if(own)state.company.head=id
+    if(persist())notify(forks?(state.company.forks?'Forks fitted':'Scoop fitted'):name+(head?' fitted':' purchased'))
     paint()
    }
    $('inventory').append(b)

@@ -323,7 +323,7 @@ for(const job of jobs.filter(j=>j.glazing)){
 // every footprint. All commercial modules turn in 90 degree increments.
 {
  const {order,ticketKit,markOrder,districtSeed,commercialSeed,nextTicket}=await import('./orders.mjs')
- for(const [from,to] of [[23,1000],[1007,2000],[2004,3000],[3005,24]]){
+ for(const [from,to] of [[23,1000],[1007,2000],[2004,3000],[3006,24]]){
   assert.equal(nextTicket(from),to)
   assert.equal(nextTicket(to,-1),from)
  }
@@ -456,7 +456,7 @@ for(const job of jobs.filter(j=>j.glazing)){
 }
 {
  const {order,markOrder,ticketKit,estatesSeed}=await import('./orders.mjs')
- for(const [offset,count] of [0,8,10,0,2,8].entries()){
+ for(const [offset,count] of [0,8,10,0,2,8,0].entries()){
   const t=order(estatesSeed+offset)
   const level=assemble(source,t.site,t.layout)
   markOrder(level,t);level.contract=ticketKit(t)
@@ -472,4 +472,4 @@ for(const job of jobs.filter(j=>j.glazing)){
   j.free()
  }
 }
-console.log('Six estate contracts, machine access and initial targets passed')
+console.log('Seven estate contracts, machine access and initial targets passed')

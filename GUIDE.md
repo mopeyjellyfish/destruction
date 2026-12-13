@@ -47,7 +47,7 @@ The sun moves with the shift. Some shifts bring showers, wet roads and reduced v
 
 **Career → Dispatch** offers numbered work orders with equipment on loan. Use **Q / E** to browse and **F** on site to find the parts to remove. On selective jobs, protect the parts named on the order for a 40% bonus. Under **Renovations**, try removing the kitchen cabinets while keeping the appliances, then take the reverse job.
 
-**Dispatch → Estates** has six contracts. Start at the freight terminal on ticket 3000 or visit Dry Creek barn on 3003. Pick a full clearance, or strip the shutters, break down the crates, remove barn doors or take out the glazing.
+**Dispatch → Estates** has seven contracts. Try the track loader on ticket 3006. Start at the freight terminal on ticket 3000 or visit Dry Creek barn on 3003. Pick a full clearance, or strip the shutters, break down the crates, remove barn doors or take out the glazing.
 
 **Dispatch → Commercial** starts you inside the building for five ground-floor strip-outs. Clear computer monitors, filing units, stalls, lighting or hotel furniture. In selective jobs the aiming ring turns amber over a target and green over a protected part. Press **F** for a cutaway survey.
 
@@ -98,7 +98,7 @@ Press **H** during play to hide or restore the HUD and first-person tools. **Hig
 
 Select **Free play** in the office to play any building with all equipment. Free play has independent checkpoints and no career payout. The bungalow uses the existing Alder Lane sandbox checkpoint. The original sandbox is also available at `play.html?sandbox=1`. Direct practice links take `?free=shed`, `?free=garage`, `?free=bungalow`, `?free=house`, `?free=office` `?free=tower`, `?free=pergola`, `?free=glasshouse` or `?free=stack`.
 
-In free play you start on foot beside the excavator. The three machines are parked along the edge of the property and stay where you leave them. Use WASD to walk, the mouse to look, Shift to run and Space to jump. Select the sledgehammer, reciprocating saw, chainsaw or SDS breaker with 1 / 2 / 3 / 4 or the wheel. Walk close enough for a ring to appear around the aiming dot with the hammer or a pair of short alignment marks with a saw.
+In free play you start on foot beside the excavator. The four machines are parked along the edge of the property and stay where you leave them. Use WASD to walk, the mouse to look, Shift to run and Space to jump. Select the sledgehammer, reciprocating saw, chainsaw or SDS breaker with 1 / 2 / 3 / 4 or the wheel. Walk close enough for a ring to appear around the aiming dot with the hammer or a pair of short alignment marks with a saw.
 
 - **Left click** to swing once. Steer the swing with the mouse. The center dot determines the hit when the head arrives. Hold to repeat, or click again during a swing to queue one more. A miss carries through. A solid hit kicks the hammer back.
 - With either saw, aim near one edge of a beam. A dashed guide with mint endpoints shows the crosscut and follows the plane you choose. Hold **left mouse** and drag to the opposite edge. Your first deliberate movement sets the cutting plane. Drag diagonally for a slanted cut. If you start in the middle, sweep to one edge and back through the other. Hold until the blade catches up. Release to lift the saw and choose a new angle. You can re-enter a partial groove with a parallel stroke. Walking cancels the anchored stroke.
@@ -113,6 +113,9 @@ Walk up to a machine and press **E** to take the driver's seat. Press **R** to g
 | Excavator | Swing and lift | Curl / dump | Toggle thumb |
 | D10-class dozer | Pitch and lift | Lower / raise blade | Level at ground |
 | Wrecking ball | Swing and hoist | Hoist / lower | Free fall / brake |
+| Track loader | Lift arms | Curl / dump | Lower and level |
+
+The track loader costs $7,350. The standard scoop has a wide cutting edge. The $3,900 pallet forks have two narrow contact surfaces and an open carriage. Choose **Equipment → Workshop → Loader pallet forks** to switch between them. The excavator keeps its own attachment.
 
 WASD drives the tracks. Use the wheel or Q / E to change reach, blade pitch or line length. Press T to follow the attachment from the seat. Hold C and move the mouse for independent camera control. B centers the cab again. Shift slows the controls. Press V to cycle cab, chase, tool and high views. Press B to return to the cab and look forward. F highlights remaining height violations and labels the highest one. Run the tracks over high debris and spread it out. In free play, all scored pieces must stay at or below 0.90 m above the slab for 180 consecutive 60 Hz ticks, with no held piece, new breaks or significant movement. Glass, loose items, insulation and wrap are exempt. The percentage uses the estimated mass above the line and reserves the last point for verification.
 

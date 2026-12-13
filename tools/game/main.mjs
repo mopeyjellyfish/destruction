@@ -26,7 +26,7 @@ const firm=company(state?.company)
 const contract=yard?{...loadout(state,{}),yard:true,company:firm,photos:campaign.filter(j=>state.records[j.id]).map(j=>j.id),title:titles[rank(state)],goal:101,p:{x:4.8,y:0,z:-1.8,yaw:0,pitch:0}}:ticket?ticketKit(job):daily?daily.contract:job?loadout(state,job):null
 if(contract&&(!ticket||job.district)&&!daily){
  const standard=!yard&&!ticket&&!job.glazing&&!job.decks
- Object.assign(contract,{paint:firm.paint,head:firm.head,assets:firm.assets,crewEligible:standard,
+ Object.assign(contract,{paint:firm.paint,head:firm.head,forks:firm.forks,assets:firm.assets,crewEligible:standard,
   recycle:standard&&contract.vehicles.length>0,plant:firm.assets.includes('plant')})
 }
 function shiftGoal(score){
@@ -48,7 +48,7 @@ weather.value=presets.includes(forecast)?forecast:'shift'
 weather.onchange=()=>{remember('weather',weather.value);dirty=true}
 const walk=params.get('classic')!=='1'
 const names=store.filter(s=>s.key).map(s=>s.name)
-const labels={excavator:'Excavator',dozer:'D10 dozer',crane:'Wrecking ball'}
+const labels={excavator:'Excavator',dozer:'D10 dozer',crane:'Wrecking ball',loader:'Track loader'}
 const solver=params.get('physics')
 let vehicle=fleet.includes(params.get('vehicle'))?params.get('vehicle'):fleet[0]
 if(contract)vehicle=contract.vehicles[0]||fleet[0]
@@ -340,7 +340,7 @@ window.addEventListener('keydown',e=>{
   else send('tool',{id:+key-1})
   return
  }
- if(!walk&&'123'.includes(key)&&!resetting&&['hud','start','menu'].includes(mode)){choose(fleet[+key-1]);return}
+ if(!walk&&'1234'.includes(key)&&!resetting&&['hud','start','menu'].includes(mode)){choose(fleet[+key-1]);return}
  if(mode==='menu'&&(key==='escape'||key==='p')){resume();return}
  if(mode==='start'&&e.key==='Enter'&&document.activeElement===document.body){$('begin').click();return}
  if(mode!=='hud'||resetting)return
@@ -444,6 +444,7 @@ function status(){
  const gap=Math.max(0,.65+m.c-m.d)
  text('speed',(Math.abs(m.left+m.right)*1.8).toFixed(1)+' KM/H')
  text('jaw',m.vehicle==='crane'?(m.drop?'Free fall':m.a.toFixed(1)+' m line')+' · '+Math.round(1.09*(m.vx**2+m.vy**2+m.vz**2))+' kJ':
+  m.vehicle==='loader'?(m.head==='forks'?'Forks ':'Scoop ')+Math.round((1.62+2.42*Math.sin(m.a))*100)+' cm · '+Math.round(m.b*57.296)+'°':
   m.vehicle==='dozer'?'Blade '+Math.round(m.a*100)+' cm · '+Math.round(m.b*57.296)+'°':s.held?'Grip · '+s.held:gap<.001?'Closed':Math.round(gap*57.296)+'° gap')
  text('time',fmt(tick))
  if(daily)text('bonus',shiftGoal(s))

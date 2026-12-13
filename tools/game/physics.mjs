@@ -7,7 +7,7 @@ import {tie,constrain} from './fasteners.mjs'
 import {dt,hz,settleTicks} from './clock.mjs'
 import R from '@dimforge/rapier3d-compat'
 import {response} from './resistance.mjs'
-import {spawn,attachments,drive,v,quat,clamp,floorHeight,ballMass,ballRadius} from './machine.mjs'
+import {fitted,spawn,attachments,drive,v,quat,clamp,floorHeight,ballMass,ballRadius} from './machine.mjs'
 export const init=()=>R.init()
 export const line=1.104
 const profiles={...response,brick:[1.8,1.35],appliance:[1.3,1.2],chair:[.58,.49],ceramic:[.64,.45],loose:[.15,.12]}
@@ -102,7 +102,7 @@ export class Job {
   if(this.lift){const u=this.lift.u;u.col?.setCollisionGroups(u.mask);this.lift=null}
   for(const t of this.tools||[])if(t.body)this.world.removeRigidBody(t.body)
   this.m=state||spawn(vehicle)
-  this.m.head=this.contract?.head||''
+  this.m.head=fitted(this.m.vehicle,this.contract)
   this.rig=attachments(this.m)
   this.tools=this.rig.bodies.map(({name,p,q,w,h,d},i)=>{
    const box=shape([w*.525,h*.525,d*.525])
@@ -421,10 +421,10 @@ export class Job {
   for(const h of hits.values())if(!h.n){force+=h.kn;drag+=h.kn*h.opposing}
   // Contact impulse on the undercarriage, in kN and tonnes. Shedding
   // forward momentum leaves the steering differential and reverse intact.
-  const tonnes=dozer?70.256:excavator?22.6:35
+  const tonnes=m.vehicle==='loader'?5.1:dozer?70.256:excavator?22.6:35
   const loss=clamp(travel,-dt*(drag+rubble)/tonnes,dt*(drag+rubble)/tonnes)
   m.left-=loss;m.right-=loss
-  const limit=dozer?390:excavator?124:89
+  const limit=m.vehicle==='loader'?62:dozer?390:excavator?124:89
   const share=Math.min(1,limit/Math.max(force,1))
   for(const [u,{point,work,velocity,pull,kn,length,n}] of hits){
    const before=u.wear

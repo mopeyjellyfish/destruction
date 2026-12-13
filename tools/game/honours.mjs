@@ -3,7 +3,7 @@
 const seasons=[
  ['Winter','Glacier',0xa8d4de,'Use the sledgehammer',3,['hammer']],
  ['Spring','Fern',0x457755,'Use either saw on a job',3,['recip','chain']],
- ['Summer','Copper',0xb55d2c,'Operate a machine on a job',2,['excavator','crane','dozer']],
+ ['Summer','Copper',0xb55d2c,'Operate a machine on a job',2,['excavator','crane','dozer','loader']],
  ['Autumn','Burgundy',0x88364b,'Use the breaker on a job',2,['sds']]
 ]
 export const seasonalPaints=seasons.map(s=>s[1])

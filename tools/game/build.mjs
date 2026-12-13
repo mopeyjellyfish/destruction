@@ -28,7 +28,7 @@ const officeArt=asset('assets/office/trailer.webp')
 const cards=[...jobs.map(j=>j.id),'barn','warehouse','kitchen','appliances','vanity','bedroom','screen','desktopLCD','archive','stall','pendant','loungeSeat',...Array.from({length:6},(_,i)=>'district'+i)]
 const photos=Object.fromEntries(cards.map(id=>[id,asset('assets/office/'+id+'.webp')]))
 const recordings=Object.fromEntries(['glass','timber','backhoe','crawler','diesel'].map(k=>[k,asset('assets/audio/'+k+'.mp3')]))
-const define={RECORDINGS:JSON.stringify(recordings),DEPOT:JSON.stringify(asset('assets/depot.glb')),OFFICE_ART:JSON.stringify(officeArt),OFFICE_PHOTOS:JSON.stringify(photos),OFFICE_MESH:JSON.stringify(await bakeOffice()),WORKER_SRC:JSON.stringify(worker),SCENERY_DATA:JSON.stringify(scenery),MODEL_DATA:JSON.stringify(models)}
+const define={LOADER:JSON.stringify(asset('assets/loader.glb')),RECORDINGS:JSON.stringify(recordings),DEPOT:JSON.stringify(asset('assets/depot.glb')),OFFICE_ART:JSON.stringify(officeArt),OFFICE_PHOTOS:JSON.stringify(photos),OFFICE_MESH:JSON.stringify(await bakeOffice()),WORKER_SRC:JSON.stringify(worker),SCENERY_DATA:JSON.stringify(scenery),MODEL_DATA:JSON.stringify(models)}
 const result=await build({entryPoints:['tools/game/entry.mjs'],define,bundle:true,minify:true,legalComments:'none',
  ...(pages?{format:'esm',splitting:true,outdir:'_site',entryNames:'[name]-[hash]',metafile:true}:{write:false})})
 if(pages){

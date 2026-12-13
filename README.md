@@ -1,6 +1,6 @@
 # LOWLINE
 
-A first-person demolition game built with Three.js, Rapier and Sculta. Start with a sledgehammer and a garden shed. Earn enough to buy an excavator, a bulldozer and a wrecking ball, then take on an eight-story tower.
+A first-person demolition game built with Three.js, Rapier and Sculta. Start with a sledgehammer and a garden shed. Earn enough to buy an excavator, a compact loader, a bulldozer and a wrecking ball, then take on an eight-story tower.
 
 **Play in your browser**
 

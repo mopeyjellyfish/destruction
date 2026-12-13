@@ -6,6 +6,13 @@ const machines={
   short:[['LMB / RMB','Curl / dump'],['Q / E','Reach'],['Space','Thumb']],
   hint:['Hold W to reach the window · Move the mouse to aim','Hold left to curl · Q to pull back · Right to dump']
  },
+ loader:{
+  title:'Track loader',view:'Coupler',description:'Compact 5 t loader  /  Lift, carry and tip material.',
+  lesson:'Mouse up raises the arms. Curl back with left mouse, then tip forward with right. Space returns the edge to grade.',
+  keys:[['Mouse ↕','Lift / lower · K / I'],['LMB / RMB','Curl / dump'],['Q / E','Tilt attachment'],['Space','Return to grade']],
+  short:[['Mouse ↕','Lift'],['LMB / RMB','Tilt'],['Space','Grade']],
+  hint:['Hold W to scoop · LMB curls the bucket','Lift and reverse · RMB tips the bucket']
+ },
  dozer:{
   title:'D10 dozer',view:'Blade',description:'70.3 t  /  Push whole wall sections with a 5.2 m blade.',
   lesson:'Lower the cutting edge to push low. Raise the blade to catch the upper wall, then reverse to clear the pile.',
@@ -29,6 +36,6 @@ export function describe(vehicle,paused){
  el('fleetNote').textContent=m.description
  el('lesson').textContent=m.lesson
  el('guide').innerHTML=[['W A S D','Drive and steer tracks'],...m.keys,['Shift','Fine movement'],['C + mouse','Orbit · wheel to zoom'],['V','Chase / tool / high view'],['F','Inspect remaining height'],['Esc / P','Pause and save locally']].map(([key,info])=>'<div><kbd>'+key+'</kbd>'+info+'</div>').join('')
- el('bindings').innerHTML=[...m.short,['C','Look'],['V','View'],['F','Survey'],['1–3','Swap']].map(([key,label],i)=>'<span '+(i===3?'class="extras"':'')+'><kbd>'+key+'</kbd>'+label+'</span>').join('')
+ el('bindings').innerHTML=[...m.short,['C','Look'],['V','View'],['F','Survey'],['1–4','Swap']].map(([key,label],i)=>'<span '+(i===3?'class="extras"':'')+'><kbd>'+key+'</kbd>'+label+'</span>').join('')
  return m
 }

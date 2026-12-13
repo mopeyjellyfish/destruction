@@ -8,7 +8,8 @@ export const store=[
  {id:'tnt',name:'TNT cubes',price:2600,note:'Mark up to four spots for a chain reaction.',key:6},
  {id:'excavator',name:'Excavator',price:4800,note:'Use the hydraulic thumb to pull down walls.'},
  {id:'dozer',name:'D10 dozer',price:10500,note:'Push through wide sections and level debris.'},
- {id:'crane',name:'Wrecking ball',price:22500,note:'Swing a suspended ball into the upper floors.'}
+ {id:'crane',name:'Wrecking ball',price:22500,note:'Swing a suspended ball into the upper floors.'},
+ {id:'loader',name:'Track loader',price:7350,note:'Compact loader for lifting debris and clearing tight sites.'}
 ]
 export const campaign=[
  {id:'shed',name:'Garden shed',address:'12 Clover Court',pay:1250,goal:80,par:120,brief:'An old board-and-batten shed. Break the white corner posts with your sledgehammer to bring down the roof.',hint:'Aim at a white corner post and hold left mouse to swing.'},
@@ -31,7 +32,7 @@ export const jobs=[...campaign,
 export const specialty={
  shed:['Hammer only','hammer'],garage:['Saws only','recip','chain'],
  bungalow:['Excavator only','excavator'],house:['Dozer only','dozer'],
- office:['Wrecking ball only','crane'],tower:['Machines only','excavator','dozer','crane'],
+ office:['Wrecking ball only','crane'],tower:['Machines only','excavator','dozer','crane','loader'],
  pergola:['Recip saw only','recip'],glasshouse:['Keep all posts'],stack:['Breaker only','sds'],
  screens:['Keep all posts'],twins:['Chainsaw only','chain'],parking:['Excavator only','excavator']
 }

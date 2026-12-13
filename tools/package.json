@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "scripts": {
     "build": "cd .. && node tools/game/build.mjs",
-    "test": "cd .. && node tools/game/contact-test.mjs && node tools/game/gravity-test.mjs && node tools/game/block-test.mjs && node tools/game/weather-test.mjs && node tools/game/replay-test.mjs && node tools/game/floor-test.mjs && node tools/game/impact-test.mjs && node tools/game/career-test.mjs && node tools/game/powers-test.mjs"
+    "test": "cd .. && node tools/game/contact-test.mjs && node tools/game/gravity-test.mjs && node tools/game/block-test.mjs && node tools/game/weather-test.mjs && node tools/game/replay-test.mjs && node tools/game/loader-test.mjs && node tools/game/floor-test.mjs && node tools/game/impact-test.mjs && node tools/game/career-test.mjs && node tools/game/powers-test.mjs"
   },
   "type": "commonjs",
   "dependencies": {

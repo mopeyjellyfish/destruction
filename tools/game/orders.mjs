@@ -65,7 +65,8 @@ const estates=[
  ['warehouse','Unclaimed goods','shippingCrate',0,3200,185,'Break down ten crates without damaging the windows.','24 Rail Spur',[10.79,-.03,1.57,-.26]],
  ['barn','Dry Creek barn','clear','excavator',11500,290,'Clear the hay barn and both rows of stacked crates.','402 County Line'],
  ['barn','Barn conversion','barnDoor',0,1750,110,'Take down both timber doors. Leave the jambs intact.','14 Meadow Lane',[7.15,.6,0,-.29]],
- ['barn','Daylight retrofit','glass',0,2500,150,'Remove eight panes along the long walls. Keep the posts.','63 Willow Farm',[11.08,-4.25,-1.57,.45]]
+ ['barn','Daylight retrofit','glass',0,2500,150,'Remove eight panes along the long walls. Keep the posts.','63 Willow Farm',[11.08,-4.25,-1.57,.45]],
+ ['warehouse','Loader trial','clear','loader',15400,390,'Use the compact loader to take down the shed. Finish with the dozer if needed.','53 Foundry Way']
 ]
 const routes=[[23,refitSeed],[refitSeed+refits.length-1,commercialSeed],[commercialSeed+commercial.length-1,estatesSeed],[estatesSeed+estates.length-1,24]]
 export function nextTicket(seed,step=1){
@@ -156,7 +157,7 @@ export function ticketKit(job){
   return {vehicles,tools:tool?[0,tool]:[0],goal:job.goal,selective:true,treeJob:job.scope==='tree',
    p:{x,y:x<7.66||z< -5.48?0:.225,z,yaw,pitch,tool}}
  }
- const [x,z]=heavy?[-1.25,gear==='crane'?9.95:2.32]:
+ const [x,z]=heavy?[-1.25,gear==='loader'?4.11:gear==='crane'?9.95:2.32]:
   site==='garage'?[10.95-layout.length*.6,1.8]:site==='twins'?[9.06,-3.1]:
   site==='screens'?[9.55,layout.bays%2?.3:.9]:site==='office'?[7.34,2.4]:
   site==='shed'?(job.scope==='glass'?[11.95,-1.04]:[9.2,1.5]):site==='glasshouse'?[9.06,1.8]:[9.06,-.6]

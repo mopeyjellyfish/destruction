@@ -7,7 +7,7 @@ import {SawPass,framing} from './saw-pass.mjs'
 import {clipSection,sectionPlane,boxSoup,sectionBounds,extraPieces} from './section.mjs'
 import {person,reach} from './scale.mjs'
 import {Ray} from 'three'
-import {v,quat,spawn,fleet,attachments,clamp} from './machine.mjs'
+import {fitted,v,quat,spawn,fleet,attachments,clamp} from './machine.mjs'
 import {pose,shape,contact} from './contacts.mjs'
 import {capacity,axes,spansSection,cutBasis,cuttingWork,materialFor,impactWork,accumulate,perforated,restoreMark} from './materials.mjs'
 import {motor,carry,swingStep,sawStep,contactResponse} from './tool-motion.mjs'
@@ -25,9 +25,9 @@ const delta=v(),inv=quat(),dir=v(),origin=v(),ray=v(),eye=v(),testPos=v(),identi
 const localRay=new Ray(origin,dir),a=v(),b=v(),c=v(),impact=v()
 const player=shape([person.width/2,(person.height-person.step)/2,person.width/2])
 const asBox=t=>pose(shape([t.w*.5,t.h*.5,t.d*.5]),t.p,t.q)
-const hull=m=>pose(shape([m.vehicle==='dozer'?2.59:2.2,1.06,m.vehicle==='dozer'?1.65:1.44]),v(m.x,m.y+1.06,m.z),quat().setFromAxisAngle(v(0,1,0),m.turn))
+const hull=m=>pose(shape([m.vehicle==='loader'?1.47:m.vehicle==='dozer'?2.59:2.2,1.06,m.vehicle==='loader'?1.06:m.vehicle==='dozer'?1.65:1.44]),v(m.x,m.y+1.06,m.z),quat().setFromAxisAngle(v(0,1,0),m.turn))
 export function parked(vehicle){
- const m=spawn(vehicle),x=-3.2,z=[0,-6.65,7.65][fleet.indexOf(vehicle)]
+ const m=spawn(vehicle),x=vehicle==='loader'?-4.72:-3.2,z=[0,-6.65,7.65,4.46][fleet.indexOf(vehicle)]
  if(vehicle==='crane'){m.bx=x+6.45;m.bz=z}
  return Object.assign(m,{x,z})
 }
@@ -40,7 +40,7 @@ export class Site{
   const vehicles=job.contract?.vehicles||fleet
   this.cars=Object.fromEntries(vehicles.map(id=>[id,saved?.cars?.[id]||parked(id)]))
   if(vehicles.includes(job.m.vehicle))this.cars[job.m.vehicle]=job.m
-  for(const car of Object.values(this.cars))Object.assign(car,{siteDrive:true,head:job.contract?.head||''})
+  for(const car of Object.values(this.cars))Object.assign(car,{siteDrive:true,head:fitted(car.vehicle,job.contract)})
   this.cuts=new Map((saved?.cuts||[]).map(([i,marks])=>[i,marks.map(restoreMark)]))
   this.updates=new Set(this.cuts.keys())
   this.springs=new Map()

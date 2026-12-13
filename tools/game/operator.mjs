@@ -5,11 +5,12 @@ import {v,clamp} from './machine.mjs'
 import {arcade} from './arcade.mjs'
 import {handTools} from './swing.mjs'
 import {depot} from './depot.mjs'
+import {loader} from './loader.mjs'
 import {crawler} from './crawler.mjs'
 const up=v(0,1,0)
 import {person,seats} from './scale.mjs'
 export function equipment(scene,camera,renderer,files,bake,maps,grain,shop,contract){
- const [model,dozer,crane,kit,arcadeKit]=files
+ const [model,dozer,crane,kit,arcadeKit,compact]=files
  const assets={},moving=preferences().motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
  kit.updateMatrixWorld(true)
  const paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.23})
@@ -49,10 +50,13 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain,shop,contr
  const rigs={}
  function create(id){
   const rig=new T.Group();scene.add(rig)
-  const update=crawler(rig,model,dozer,crane,id,maps.paint,id==='excavator'?fitting:null,contract?.paint)
+  const update=id==='loader'?loader(rig,compact,bake,contract?.paint):crawler(rig,model,dozer,crane,id,maps.paint,id==='excavator'?fitting:null,contract?.paint)
   const cab=new T.Group(),cage=assets.cage.clone()
   if(id==='dozer')cage.scale.set(1.09,1.07,2.03)
   const controls=assets.controls.clone()
+  if(id==='loader'){
+   cage.scale.set(.84,.73,1.09)
+  }
   controls.castShadow=false;cage.castShadow=false
   cab.add(cage,controls);rig.add(cab)
   const face=-Math.PI/2
@@ -101,7 +105,7 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain,shop,contr
    diffuseColor.a+=.065*smoothstep(.54,.82,dust)+.12*pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),3.);
    `)
   }
-  const src={excavator:model,dozer,crane}[id]
+  const src={excavator:model,dozer,crane,loader:compact}[id]
   let glass
   src.traverse(o=>{
    if(o.isMesh&&o.material.name==='glass'){

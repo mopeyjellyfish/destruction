@@ -66,7 +66,7 @@ function start(state,vehicle){
  const resume=state?.length===level.nodes.length
  if(walk||resume){
   const next=resume?state.m:parked(job.m.vehicle)
-  Object.assign(job.m,next,{left:0,right:0,vx:0,vy:0,vz:0,drop:false,td:null,ta:next.a,tb:next.b,ts:next.swing})
+  Object.assign(job.m,next,{head:job.m.head,left:0,right:0,vx:0,vy:0,vz:0,drop:false,td:null,ta:next.a,tb:next.b,ts:next.swing})
 
   job.rig=attachments(job.m)
   job.tools.forEach(({body},i)=>{

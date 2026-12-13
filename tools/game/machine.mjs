@@ -7,10 +7,13 @@ export const floorHeight=(x,z)=>x>7.675&&x<16.225&&z>-5.475&&z<9.075?.204:0
 const slab=(x,z)=>clamp(Math.min(x-7.12,16.78-x,z+6,9.6-z),0,1)*.207
 const yaw=a=>quat().setFromAxisAngle(up,a)
 const pitch=a=>quat().setFromAxisAngle(axle,a)
-export const fleet=['excavator','dozer','crane']
+export const fleet=['excavator','dozer','crane','loader']
+export const loaderPivot={x:-1.07,y:1.62},loaderLength=2.42
+export const fitted=(vehicle,contract)=>vehicle==='loader'?contract?.forks?'forks':'':vehicle==='excavator'?contract?.head||'':''
 export const ballRadius=.405,ballMass=2180
 export function spawn(vehicle='excavator'){
  const m={vehicle,x:-.36,z:0,y:0,turn:0,swing:0,a:0,b:0,c:0,d:0,ta:0,tb:0,ts:0,td:null,left:0,right:0,tracks:[0,0],load:0}
+ if(vehicle==='loader')m.a=m.ta=-.59
  if(vehicle==='dozer')m.a=m.ta=.15
  if(vehicle==='crane'){
   m.a=m.ta=7.15
@@ -61,6 +64,29 @@ export function attachments(m){
  function tool(name,origin,rot,x,y,z,w,h,d,factor,angle=0){
   bodies.push({name,p:v(x,y,z).applyQuaternion(rot).add(origin),q:rot.clone().multiply(pitch(angle)),w,h,d,factor})
  }
+ if(m.vehicle==='loader'){
+  const lift=base.clone().multiply(pitch(m.a)),tilt=base.clone().multiply(pitch(m.b))
+  const pivot=v(loaderPivot.x,loaderPivot.y,0).applyQuaternion(base).add(root)
+  const wrist=v(loaderLength,0,0).applyQuaternion(lift).add(pivot)
+  const forks=m.head==='forks'
+  const tip=v(forks?1.64:1.16,-.18,0).applyQuaternion(tilt).add(wrist)
+  if(forks){
+   for(const s of [-1,1])tool('edge',wrist,tilt,.926,-.177,s*.532,1.493,.071,.132,1.12)
+   tool('back',wrist,tilt,.17,.42,0,.122,.87,1.86,.35)
+  }else{
+   tool('edge',wrist,tilt,1.046,-.16,0,.27,.113,2.09,1.14)
+   tool('sole',wrist,tilt,.539,-.164,0,.996,.098,2.087,.65)
+   tool('blade',wrist,tilt,.137,.154,0,.133,.62,2.09,.7)
+   for(const s of [-1,1])tool('wing',wrist,tilt,.422,.098,s*1.04,.735,.468,.076,.79,-.28)
+  }
+  for(const s of [-1,1]){
+   tool('boom',pivot,lift,1.19,0,s*.941,2.54,.28,.172,.35)
+   tool('belt',root,base,-.12,.41,.836*s,2.36,.811,.433,.52)
+  }
+  tool('chassis',root,base,-.19,.749,0,2.55,1.021,1.437,.34)
+  tool('cab',root,base,.21,1.573,0,1.381,1.375,1.352,.24)
+  return {bodies,cab,wrist,tip}
+ }
  if(m.vehicle==='dozer'){
   const edge=blade(m),tilt=base.clone().multiply(pitch(m.b))
   tool('edge',edge,tilt,.119,.181,0,.215,.38,5.18,1.34,.68)
@@ -102,18 +128,33 @@ export function drive(m,input){
  const {keys,dx=0,dy=0,wheel=0,toggle=false}=input
  const axis=(p,n)=>Number(keys.has(p))-Number(keys.has(n)),fine=keys.has('shift')?.35:1
  const travel=axis('w','s'),turn=axis('a','d')
- const dozer=m.vehicle==='dozer',crane=m.vehicle==='crane'
+ const dozer=m.vehicle==='dozer',crane=m.vehicle==='crane',loader=m.vehicle==='loader'
  const traction=(m.y>.09?1:Math.abs(m.z)<4?.93:.8)*(1-m.load*(dozer?.42:.76))
- const speed=(crane?1.41:dozer?2.72:m.siteDrive?1.56:2.65)*travel,steer=(crane?.83:dozer?1.03:1.21)*turn
- const accel=travel?(dozer?1.88:crane?1.51:m.siteDrive?1.84:3.8):5.4
+ const speed=(loader?3.36:crane?1.41:dozer?2.72:m.siteDrive?1.56:2.65)*travel,steer=(crane?.83:dozer?1.03:1.21)*turn
+ const accel=travel?(loader?2.92:dozer?1.88:crane?1.51:m.siteDrive?1.84:3.8):5.4
  m.left=approach(m.left,(speed-steer)*fine*traction,accel)
  m.right=approach(m.right,(speed+steer)*fine*traction,accel)
  m.tracks[0]+=m.left/60;m.tracks[1]+=m.right/60
- m.turn+=(m.right-m.left)/153
+ m.turn+=(m.right-m.left)/(loader?102:153)
  const f=(m.left+m.right)/120
  m.x=clamp(m.x+Math.cos(m.turn)*f,-8.5,19)
  m.z=clamp(m.z-Math.sin(m.turn)*f,-9.45,11.37)
  m.y=approach(m.y,slab(m.x,m.z),.84)
+ if(loader){
+  const power=fine*(1-.48*m.load)
+  m.ta=clamp(m.ta+(axis('k','i')*.012-dy*.0037)*fine,-.619,.69)
+  m.tb=clamp(m.tb+((axis('left','right')+axis('q','e'))*.021-wheel*.0012)*fine,-.94,.68)
+  if(toggle){m.ta=-.619;m.tb=0}
+  m.b=approach(m.b,m.tb,1.08*power)
+  const a=approach(m.a,m.ta,.66*power)
+  const reach=m.head==='forks'?1.68:1.196
+  const x=loaderPivot.x+loaderLength*Math.cos(a)+reach*Math.cos(m.b)
+  const floor=slab(m.x+Math.cos(m.turn)*x,m.z-Math.sin(m.turn)*x)-m.y
+  const drop=.218*Math.cos(m.b)-Math.min(.04*Math.sin(m.b),reach*Math.sin(m.b))
+  // The lowest lip (or fork heel) follows the slab when crowding down.
+  m.a=Math.max(a,Math.asin((floor+drop-loaderPivot.y)/loaderLength))
+  return attachments(m)
+ }
  if(dozer){
   m.ta=clamp(m.ta+(axis('k','i')*.023-dy*.0047+axis('right','left')*.023)*fine,0,1.65)
   m.tb=clamp(m.tb+(axis('e','q')*.009-wheel*.00077-dx*.0012)*fine,-.31,.36)
