@@ -7,8 +7,9 @@ import {hostCrew} from './crew.mjs'
 import {company,handoff,titles} from './company.mjs'
 import {rank} from './career.mjs'
 import {districtNumber,scores,ticketKit,markOrder,closeOrder,takeOrder,share} from './orders.mjs'
+import {sitePoint} from './lots.mjs'
 import {assemble} from './sites.mjs'
-import {takeShift,closeShift,shiftDay,shiftPay,cardPay,extraPay,accept,specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
+import {takeShift,closeShift,shiftDay,shiftPay,cardPay,extraPay,accept,careerJob,nextSite,specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
 import {reticle} from './reticle.mjs'
 import {hz,stepMs,settleTicks} from './clock.mjs'
 import {presets} from './weather.mjs'
@@ -21,7 +22,7 @@ import {preferences,remember} from './preferences.mjs'
 import {Sound} from './audio.mjs'
 const params=new URLSearchParams(location.search)
 export function launch({free:practice,job,state,run,gpu,daily,beat,yard}){
-const task=yard?{name:'Company yard',address:'Workshop & practice lot',id:'yard'}:job||practice,ticket=job?.seed,index=ticket?jobs.findIndex(j=>j.id===job.site):jobs.indexOf(task)
+const task=yard?{name:'Company yard',address:'Workshop & practice lot',id:'yard'}:job||practice,ticket=job?.seed,index=jobs.findIndex(j=>j.id===(job?.site||task?.id))
 const slot=ticket?(job.offer?'client':job.district?'district':job.weekly?'weekly':'dispatch'):daily?'daily':job?.id
 const firm=company(state?.company)
 const contract=yard?{...loadout(state,{}),yard:true,company:firm,photos:campaign.filter(j=>state.records[j.id]).map(j=>j.id),title:titles[rank(state)],goal:101,p:{x:4.8,y:0,z:-1.8,yaw:0,pitch:0}}:ticket?ticketKit(job):daily?daily.contract:job?loadout(state,job):null
@@ -85,9 +86,10 @@ const level=assemble(source,yard?'shed':job?.site||task?.id,job?.layout)
 if(yard)for(const n of level.nodes)if(!n.tree)n.p[2]+=4.15
 if(ticket)markOrder(level,job)
 level.contract=contract
-level.shiftSeed=ticket||daily?.day||Math.max(1,index+1)
-level.environment=job?.site==='barn'?'farm':job?.site==='warehouse'||job?.site==='parking'?'estate':
- job?.district||job?.commercial||['office','tower'].includes(job?.site||task?.id)?'town':'suburb'
+level.mapSeed=job?.layout?.seed
+level.shiftSeed=level.mapSeed??(ticket||daily?.day||Math.max(1,index+1))
+level.environment=job?.environment||(job?.site==='barn'?'farm':job?.site==='warehouse'||job?.site==='parking'?'estate':
+ job?.district||job?.commercial||['office','tower'].includes(job?.site||task?.id)?'town':'suburb')
 
 level.highRise=(job?.site||task?.id)==='tower'
 if(yard)level.preview=[1.5,3.45,-6,1.87]
@@ -97,7 +99,11 @@ else if(task)level.preview=[
  [-3.4,5.54,-14.3,3.25],[-3.8,6,-12.6,4.66],[-18.5,13.68,-19.95,12.45],
  [4,3.9,-4.5,1.2],[4.4,3.05,-3.75,1.46],[3,3.5,1,2.4],
  [3.7,4.25,5.8,1.35],[.2,5.1,-6.6,1.4],[-6.3,8.9,-14,5.6]][index]
-if(job?.district){
+if(job?.layout?.turn){
+ const [x,y,z,h]=level.preview,[a,b]=sitePoint(job.layout,x,z)
+ level.preview=[a,y,b-level.offset,h]
+}
+if(job?.district||job?.number&&['office','tower','parking'].includes(job.id)){
  const h=job.layout.floors*3.08
  const range=Math.max(20,h*1.64+4)
  const court=job.layout.shape==='court'
@@ -317,7 +323,7 @@ $('again').onclick=()=>play(true)
 $('retry').onclick=()=>{
  const current=load()
  if(current.runs[slot]||daily&&shiftDay()!==daily.day)return desk(slot)
- const nextRun=ticket?takeOrder(current,job):daily?takeShift(current,daily):accept(current,index)
+ const nextRun=ticket?takeOrder(current,job):daily?takeShift(current,daily):accept(current,index,job.number||0)
  if(!nextRun||!write(current))return desk(job.id)
  run=nextRun
  $('retry').hidden=true
@@ -722,7 +728,7 @@ worker.onmessage=({data})=>{
    const current=load(),prevPeak=current.records[job.id]?.peak,bill=settle(current,job,run,frame.tick,frame.score,frame.site?.p.used)
    if(!bill){$('result').textContent='This contract was already closed.';return}
    const paid=write(current)
-   const next=job.side?campaign.find(j=>!current.records[j.id]):campaign[index+1]
+   const next=careerJob(current,bill.first||rank(current)===campaign.length?nextSite(current):index)
    const best=bill.fee?' Cleanup crew hired.':bill.previous==null?'':frame.tick<bill.previous?' New best, '+((bill.previous-frame.tick)/60).toFixed(2)+'s faster.':' Best '+fmt(bill.previous)+'.'
    $('result').textContent=job.name+' · '+frame.score.progress+'% cleared.'+best
    if(prevPeak&&peak>prevPeak)$('highlights').children[1].classList.add('record')
@@ -736,16 +742,13 @@ worker.onmessage=({data})=>{
     return
    }
    $('retry').hidden=!!bill.rental
-   $('after').textContent=job.side?'Side job paid in full.':bill.first?'All six contracts complete. Replay any job to collect the remaining stamps.':'Repeat job paid in full.'
-   if(next){
-    const shop=missing(current,next)
-    $('after').textContent='Next work order · '+next.name+' · '+money(next.pay)
-    $('again').textContent=shop?'Get equipment':'Review next job'
-    $('again').hidden=false
-    $('again').onclick=()=>desk(next.id)
-    $('home').classList.remove('primary')
-   }
-   if(index===campaign.length-1){
+   const shop=missing(current,next)&&!current.hire?.[next.id]
+   $('after').textContent=next.name+' · '+next.address+' · '+money(next.pay)
+   $('again').textContent=shop?'Get equipment':next.id===job.id?'Next site':'Review next job'
+   $('again').hidden=false
+   $('again').onclick=()=>desk(next.id)
+   $('home').classList.remove('primary')
+   if(bill.first&&index===campaign.length-1){
     document.querySelector('#complete h2').textContent='Districts unlocked'
     $('after').textContent='New district commissioned · Six phases · $50,000 completion bonus'
     $('again').hidden=false;$('again').textContent='Enter district'

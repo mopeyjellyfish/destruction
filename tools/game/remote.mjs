@@ -12,15 +12,20 @@ const names=['Sledgehammer','Recip saw','Chainsaw','Breaker']
 export async function remoteSite(plan,screen,link){
  const canvas=$('game'),quality=initialQuality(),audio=new Sound()
  audio.enabled=preferences().sound
- for(const k of ['floors','bays','width','length']){
+ for(const k of ['floors','bays','width','length','second']){
   const n=plan.layout?.[k]
   if(n!=null&&(!Number.isInteger(n)||n<1||n>32))throw Error('Unknown site size')
+ }
+ if(plan.layout?.seed!==undefined){
+  const {seed,trim,opening,windows,offset=0,turn=0}=plan.layout
+  if(!Number.isInteger(seed)||seed<0||seed>0xffffffff||![-1,0,1].includes(turn)||!Number.isFinite(offset)||Math.abs(offset)>2||
+   ['house','bungalow'].includes(plan.id)&&![trim,opening,windows].every(n=>Number.isInteger(n)&&n>=0&&n<=2))throw Error('Unknown lot')
  }
  const level=assemble(source,plan.id,plan.layout)
  if(plan.length!==level.nodes.length&&plan.length!==level.shellSize)throw Error('Different site versions')
  level.nodes.length=plan.length
  const {environment,highRise,contract,shiftSeed}=plan
- Object.assign(level,{remote:true,environment,highRise,contract,shiftSeed})
+ Object.assign(level,{remote:true,mapSeed:plan.layout?.seed,environment,highRise,contract,shiftSeed})
  for(const [i,target,protect] of plan.marks)Object.assign(level.nodes[i],{target,protect})
  const scene=await makeScene(canvas,level,MODEL_DATA,quality,SCENERY_DATA)
  screen.hidden=true

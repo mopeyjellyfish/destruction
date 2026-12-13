@@ -54,6 +54,8 @@
 .snapshot{padding:1.1em 1.1em .55em;transform:rotate(-8deg);z-index:1;position:relative;width:48%;animation:shuffle .28s ease-out}
 @keyframes shuffle{from{transform:translate(-6%,-3%) rotate(-12deg)}}
 .snapshot img{display:block;width:100%;aspect-ratio:1.46;object-fit:cover;filter:sepia(.22) contrast(.97)}
+.sitePhoto{position:relative}
+.sketch{position:absolute;bottom:2%;right:-4%;width:36%;transform:rotate(12deg);border:.25em solid #f4e3bd;box-shadow:0 .15em .4em #2717059c;stroke:#fcf5cf;stroke-width:.16;fill:#ecf3cd;background-color:#1b4a59;background-image:linear-gradient(#c8e4ff18 1px,transparent 1px),linear-gradient(90deg,#c8e4ff18 1px,transparent 1px);background-size:.75em .75em}
 .snapshot img[alt="Brick stack"]{object-position:right}
 .snapshot em{font:1.9em Pencil;display:block;text-align:center;padding-top:.2em}
 .snapshot:after{content:'';position:absolute;width:31%;height:10%;left:33%;top:-5%;background:#d5b983c9;transform:rotate(-7deg)}

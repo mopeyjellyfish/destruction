@@ -1,3 +1,4 @@
+import {lot,mix,sitePoint} from './lots.mjs'
 import {company,record,handoff,recovery} from './company.mjs'
 export const store=[
  {id:'hammer',name:'Sledgehammer',price:0,note:'Break fittings and knock timber loose.',key:1},
@@ -64,14 +65,30 @@ export function hire(state,i){
  ;(state.hire??={})[j.id]=j.need[0]
  return accept(state,i)
 }
-export function accept(state,i){
+export const careerJob=(state,i)=>lot(state,jobs[i],i)
+// After the tower is cleared, recommend a different mix each round.
+// Derive the cursor from paid jobs so visiting the desk never skips work.
+export function nextSite(state){
+ const first=campaign.findIndex(j=>!state.records[j.id])
+ if(first>=0)return first
+ const count=state.route??0
+ const round=mix(state.world^Math.floor(count/jobs.length))
+ return jobs.map((_,i)=>i).sort((a,b)=>mix(round+a)-mix(round+b))[count%jobs.length]
+}
+export function accept(state,i,number){
  const job=jobs[i]
  if(!job||!open(state,i)||missing(state,job)&&!state.hire?.[job.id])return
- return state.runs[job.id]??=state.next++
+ if(state.runs[job.id])return state.runs[job.id]
+ ;(state.lots??={})[job.id]=number??careerJob(state,i).number
+ return state.runs[job.id]=state.next++
 }
 export function settle(state,job,run,ticks,score,used=[]){
  if(!run||state.runs[job.id]!==run)return
  delete state.runs[job.id]
+ if(state.lots){
+  delete state.lots[job.id]
+  if(!Object.keys(state.lots).length)delete state.lots
+ }
  const rental=state.hire?.[job.id]?hireCost(job,state):0
  const assets=state.company?.assets
  const fee=score?.handoff?Math.ceil(job.pay*handoff(job.goal,assets).rate):0
@@ -82,6 +99,7 @@ export function settle(state,job,run,ticks,score,used=[]){
  const pay=job.pay+bonus+salvage+scrap-rental-fee
  state.cash+=pay
  if(score)record(state,score,pay,used)
+ if(state.records.tower)state.route=(state.route??0)+1
  const prev=state.records[job.id]
  state.records[job.id]={count:(prev?.count||0)+1,best:fee?prev?.best??Number.MAX_SAFE_INTEGER:Math.min(prev?.best??ticks,ticks)}
  const peak=Math.max(prev?.peak||0,score?.chain?.best||0)
@@ -116,13 +134,24 @@ export function loadout(state,job){
  job.id==='shed'?{x:9.06,z:0,y:.225,pitch:-.42,yaw:0,tool:0}:
  job.id==='garage'?{x:7.98,z:0,y:.225,pitch:-.69,yaw:0,tool:tools.includes(2)?2:1}:
  {x:-1.25,z:({bungalow:2.32,house:-4.15,office:9.95,tower:9.95})[job.id],yaw:0}
+ const l=job.layout
+ if(l){
+  if(job.id==='shed'||job.id==='garage'||job.id==='twins'||job.id==='glasshouse')
+   p.x-=.6*(l.length-(job.id==='garage'?5:3))
+  if(job.id==='pergola')p.z-=.6*(l.bays-4)
+  if(job.id==='screens')p.z-=.6*(l.bays-4)
+  if(l.turn||l.offset){
+   ;[p.x,p.z]=sitePoint(l,p.x,p.z)
+   p.yaw+=(l.turn||0)*Math.PI/2
+  }
+ }
  return {tools,vehicles,p,goal:job.goal,glazing:!!job.glazing,decks:!!job.decks}
 }
 
 // Transfer durable progress only. World snapshots belong to a particular
 // build and can be large, so leave them on their original device.
-export function backup({cash,owned,records,card,times,project,nextTicket,company,district}){
- return JSON.stringify({format:'lowline-1',cash,owned,records,card,times,project,nextTicket,company,district})
+export function backup({cash,owned,records,card,times,project,nextTicket,company,district,world,route}){
+ return JSON.stringify({format:'lowline-1',cash,owned,records,card,times,project,nextTicket,company,district,world,route})
 }
 export function restore(text){
  const s=JSON.parse(text),state=fresh()
@@ -134,6 +163,8 @@ export function restore(text){
   if(![day,punches,best,peak].every(natural)||!punches||typeof bonus!=='boolean')throw Error('Invalid time card')
   state.card={day,punches,best,peak,bonus}
  }
+ if(natural(s.world)&&s.world<=0xffffffff)state.world=s.world
+ if(natural(s.route))state.route=s.route
  if(natural(s.district))state.district=s.district
  if(s.company)state.company=company(s.company)
  if(s.project&&natural(s.project.week)&&natural(s.project.stage)&&s.project.stage<=3)state.project={week:s.project.week,stage:s.project.stage}

@@ -2,11 +2,12 @@ import {crewSeed,estatesSeed,commercialSeed,districtSeed,districtOpen,districtNu
 import {achievements,finishesFor,seasonalCard} from './honours.mjs'
 import {currentOffer,expenses,offer,sign} from './offers.mjs'
 import {company,invest,fittings,titles,finishes} from './company.mjs'
-import {hire,hireCost} from './career.mjs'
+import {sketch} from './plot-sketch.mjs'
+import {hire,hireCost,careerJob,nextSite} from './career.mjs'
 import {office} from './office.mjs'
 import {preferences,remember} from './preferences.mjs'
 import {officeSound} from './office-sound.mjs'
-import {dispatch,takeShift,shiftPay,extraPay,cardPay,shiftDay,stamps,stampCount,specialty,campaign,backup,restore,checkpoint,jobs,store,serial,time,load,money,accept,rank,open,buy,missing,write} from './career.mjs'
+import {dispatch,takeShift,shiftPay,extraPay,cardPay,shiftDay,stamps,stampCount,specialty,backup,restore,checkpoint,jobs,store,serial,time,load,money,accept,rank,open,buy,missing,write} from './career.mjs'
 const $=id=>document.getElementById(id)
 const icons=[
  'M12 15 32 3l7 2 5 9-2 6-8 5 15 25-6 4-15-25-7 4-6-2-5-10z',
@@ -39,7 +40,7 @@ export function select(params,launch){
  const board=document.createElement('main'),prefs=preferences(),sound=officeSound(prefs)
  const abort=new AbortController(),opts={signal:abort.signal}
  const photos=OFFICE_PHOTOS,clock=$('loading'),start=performance.now(),date=new Date()
- let state=load(),index=Math.min(rank(state),campaign.length-1),page='home',focus=0,prior='home'
+ let state=load(),index=nextSite(state),page='home',focus=0,prior='home'
  let awards=params.has('awards'),workshop=params.has('workshop'),daily=null,ticket=null
  const linkSeed=Number(params.get('ticket')),beat=Number(params.get('beat'))
  const rival=job=>job.seed===linkSeed&&Number.isSafeInteger(beat)&&beat>0?beat:0
@@ -129,9 +130,13 @@ export function select(params,launch){
   if(name==='home'||name==='free'){daily=null;ticket=null}
   if(name==='equipment')prior=page
   if(page==='equipment'&&name!=='equipment')awards=false
+  if(name==='career'&&state.world===undefined){
+   state.world=crypto.getRandomValues(new Uint32Array(1))[0]
+   persist()
+  }
   if(name==='career'&&page!=='equipment'){
    const current=jobs.findIndex(j=>state.runs[j.id])
-   index=current<0?Math.min(rank(state),campaign.length-1):current
+   index=current<0?nextSite(state):current
   }
   if(name==='free'&&page!=='equipment')index=2
   if(name!=='home')highlight(pages.indexOf(name))
@@ -181,7 +186,7 @@ export function select(params,launch){
   if(missing(state,job)&&!state.hire?.[job.id])return show('equipment')
   const run=accept(state,index)
   if(!run||!persist())return
-  leave({state,job,run})
+  leave({state,job:careerJob(state,index),run})
  }
  function leave(payload){
   leaving=true
@@ -219,7 +224,7 @@ export function select(params,launch){
  $('hire').onclick=()=>{
   state=load()
   const run=hire(state,index)
-  if(run&&persist())leave({job:jobs[index],state,run})
+  if(run&&persist())leave({job:careerJob(state,index),state,run})
   else paint()
  }
  $('offers').onclick=()=>{
@@ -333,7 +338,7 @@ export function select(params,launch){
  }
  function workOrder(){
   if(ticket?.offer)ticket=offer(state,ticket.offer.index)
-  const job=jobs[index],practice=page==='free',record=state.records[job.id]
+  const practice=page==='free',job=practice?jobs[index]:careerJob(state,index),record=state.records[job.id]
   for(const id of ['dispatch','project','offers'])$(id).hidden=practice
   $('jobs').hidden=!!ticket
   $('offers').textContent=ticket?.offer?'Work orders':state.runs.client?'Client job':'Offers'
@@ -350,12 +355,12 @@ export function select(params,launch){
   $('hire').hidden=true
   const locked=!practice&&!open(state,index),need=!practice&&missing(state,job)&&!state.hire?.[job.id],active=state.runs[job.id]
   const gear=job.need?.map(id=>store.find(s=>s.id===id).name).join(' or ')
-  const action=practice?'Enter free play':locked?'Locked':need?'Get equipment':active?'Continue job':record?'Sign again':'Sign work order'
+  const action=practice?'Enter free play':locked?'Locked':need?'Get equipment':active?'Continue job':record?'Sign new site':'Sign work order'
   const rule=practice?'All equipment included':locked?'Finish '+jobs[index-1].name+' to unlock':need?'Requires '+gear:active?'Job in progress':record?.best===Number.MAX_SAFE_INTEGER?'Crew clearance':record?'Best '+time(record.best/60)+(record.peak?' · Best collapse '+record.peak:' · '+record.count+' cleared'):gear||'Sledgehammer included'
-  const name=practice?'Free play':job.side?'Side job':'Work order'
+  const name=practice?'Free play':job.number?'Site '+job.number:job.side?'Side job':'Work order'
   const earned=stamps(job,record)
   const checklist=['Cleared','On time',specialty[job.id][0]]
-  $('count').textContent=practice?'Free play   /   All sites open':rank(state)+' / 6 contracts   ·   '+stampCount(state)+' / '+jobs.length*3+' stamps'
+  $('count').textContent=practice?'Free play   /   All sites open':(rank(state)<6?rank(state)+' / 6 milestones':done()+' sites cleared')+'   ·   '+stampCount(state)+' / '+jobs.length*3+' stamps'
   $('shopLink').textContent='Equipment  ·  '+money(state.cash)
   $('daily').hidden=practice
   $('daily').setAttribute('aria-pressed',String(!!daily))
@@ -368,14 +373,14 @@ export function select(params,launch){
    $('hire').textContent='Hire '+store.find(s=>s.id===job.need[0]).name+' · −'+money(hireCost(job,state))+' at finish'
   }
   $('brief').innerHTML=`
-   <div class="snapshot"><img alt="${job.name}" src="${image(photos[job.id])}"><em>${job.address}</em>
+   <div class="snapshot"><div class="sitePhoto"><img alt="${job.name}" src="${image(photos[job.id])}">${sketch(job)}</div><em>${job.address}</em>
      ${practice?'':'<div class="stamps">'+checklist.map((label,i)=>'<span class="'+(earned[i]?'ink':'')+'">'+(earned[i]?'✓ ':'')+label+'</span>').join('')+'</div>'}</div>
    <div class="order">
-    <div class="printHead">LOWLINE <small>${name} &nbsp; ${serial(index).padStart(3,'0')}</small></div>
+    <div class="printHead">LOWLINE <small>${name} &nbsp; ${job.spec?' / '+job.environment:serial(index).padStart(3,'0')}</small></div>
     <h1>${job.name}</h1><small>${rule}</small>
     <div class="terms">${practice?'Clear everything below 0.90 m<br>Career progress stays unchanged':
-    (job.decks?'Detach 48 slabs':job.glazing?'Free all '+job.panes+' panes':'Clear '+job.goal+'% below 0.90 m')+'<br>Bonus +'+money(Math.round(job.pay*.2))+' within '+time(job.par)}</div>
-    <div class="pencil">${practice&&(job.glazing||job.decks)?'Bring down the whole structure.':job.brief}</div>
+    (job.decks?'Detach '+(job.slabs??48)+' slabs':job.glazing?'Free all '+job.panes+' panes':'Clear '+job.goal+'% below 0.90 m')+'<br>Bonus +'+money(Math.round(job.pay*.2))+' within '+time(job.par)}</div>
+    <div class="pencil">${job.spec?'<b>'+job.spec+'</b><br>':''}${practice&&(job.glazing||job.decks)?'Bring down the whole structure.':job.brief}</div>
     <div class="fee">${practice?'Practice':locked?'Locked  ·  '+money(job.pay):'Fee &nbsp; '+money(job.pay)}</div>
    </div><div class="signature">${practice?'Approved':'Signed'}</div>`
   const accept=$('accept')
@@ -512,7 +517,7 @@ export function select(params,launch){
      for(const slot of ['daily','weekly','district','dispatch','client'])localStorage.removeItem(checkpoint(slot))
      daily=null
      for(const j of jobs)localStorage.removeItem(checkpoint(j.id))
-     index=Math.min(rank(state),campaign.length-1)
+     index=nextSite(state)
      import('./recording.mjs').then(({localFootage})=>{
       for(const id of ['daily','weekly','district','dispatch','client',...jobs.map(j=>j.id)])localFootage(checkpoint(id)).clear()
      })

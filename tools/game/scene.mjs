@@ -205,7 +205,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.18
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.055,210)
  const [[lot,model,kit,room,dozer,crane,operator,neighbors,arcade],maps,depot,compact]=await Promise.all([
-  Promise.all(files.map(load)),landscape(scene,scenery,level.environment),level.contract?.yard||level.contract?.head?load(DEPOT):null,
+  Promise.all(files.map(load)),landscape(scene,scenery,level.environment,level.mapSeed),level.contract?.yard||level.contract?.head?load(DEPOT):null,
   !level.contract||level.contract.vehicles.includes('loader')?load(LOADER):null])
  maps.wet={value:0}
  maps.clouds=cloudLayer(r,gpu?.device)
@@ -476,7 +476,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    desired.set(-Math.cos(yaw)*Math.cos(elev),Math.sin(elev),Math.sin(yaw)*Math.cos(elev)).multiplyScalar(dist).add(point)
   }else if(view.menu&&level.preview){
    const [x,y,z,h]=level.preview
-   point.set(11.95,h,1.8);desired.set(x,y,z)
+   point.set(11.95,h,1.8+(level.offset||0));desired.set(x,y,z+(level.offset||0))
   }else if(view.menu&&p){
    point.set(1.8,1.43,-.33);desired.set(-12.38,7,-17.26).sub(point).multiplyScalar(wide).add(point)
   }else if(view.menu){

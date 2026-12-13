@@ -4,8 +4,9 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {blockPlan,roads} from './block.mjs'
 const widths=JSON.parse(fs.readFileSync('assets/web/trees.json'))
-const {homes,curbs,trees,cars}=blockPlan()
 const kit=(await new GLTFLoader().parseAsync(new Uint8Array(fs.readFileSync('assets/neighbors.glb')).buffer,'')).scene
+for(const seed of [undefined,...Array.from({length:24},(_,i)=>Math.imul(i,2654435761)>>>0)]){
+const {homes,curbs,trees,cars}=blockPlan('suburb',seed)
 const approaches=[]
 const bounds=[new Box3(new Vector3(6,0,-5.9),new Vector3(17,6,9.8))]
 let min=100
@@ -43,10 +44,10 @@ for(const [x,z,s] of cars){
  assert(bounds.every(b=>!b.intersectsBox(car)))
  assert(homes.some(h=>Math.abs(z-h.garage)<1.3&&s*(x-h.r)>8.8&&s*(h.front-x)>4.96))
 }
-console.log(cars.length,'parked cars,',bounds.length,'buildings, minimum roof clearance',min.toFixed(2),'m,',trees.length,'trees checked')
+if(seed===undefined)console.log(cars.length,'parked cars,',bounds.length,'buildings, minimum roof clearance',min.toFixed(2),'m,',trees.length,'trees checked')
 
 for(const kind of ['estate','town','farm']){
- const plan=blockPlan(kind),occupied=[]
+ const plan=blockPlan(kind,seed),occupied=[bounds[0]]
  for(const {model,front,z,s,width} of plan.homes){
   const shell=kit.getObjectByName(model).clone()
   shell.position.set(front,0,z)
@@ -60,5 +61,7 @@ for(const kind of ['estate','town','farm']){
   occupied.push(box)
  }
  for(const {cuts} of plan.curbs)for(let i=1;i<cuts.length;i++)assert(cuts[i][0]-cuts[i][1]>cuts[i-1][0]+cuts[i-1][1])
- console.log(kind,occupied.length,'buildings,',plan.trees.length,'trees checked')
+ if(seed===undefined)console.log(kind,occupied.length-1,'buildings,',plan.trees.length,'trees checked')
 }
+}
+console.log('96 generated neighbourhoods checked')

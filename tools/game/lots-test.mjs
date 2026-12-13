@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict'
+import source from '../../assets/level.json' with {type:'json'}
+import {assemble} from './sites.mjs'
+import {accept,backup,careerJob,fresh,hire,jobs,loadout,nextSite,restore,settle,store} from './career.mjs'
+import {blockPlan} from './block.mjs'
+import {Job,init} from './physics.mjs'
+import {Site} from './site.mjs'
+
+const profile=()=>({...fresh(),world:71968,owned:store.map(s=>s.id)})
+const legacy={...fresh(),runs:{shed:41},next:42}
+assert.equal(careerJob(legacy,0),jobs[0])
+assert.equal(accept(legacy,0),41)
+settle(legacy,jobs[0],41,300)
+assert.equal(careerJob(legacy,0).number,2)
+const quote=careerJob(legacy,1)
+assert(hire(legacy,1))
+assert.deepEqual(careerJob(legacy,1),quote)
+const book=profile()
+settle(book,careerJob(book,7),accept(book,7),200)
+for(let i=0;i<6;i++){
+ assert.equal(nextSite(book),i)
+ const job=careerJob(book,i),run=accept(book,i)
+ assert.deepEqual(careerJob(structuredClone(book),i),job)
+ settle(book,job,run,300)
+ assert(!settle(book,job,run,300))
+ assert.notEqual(careerJob(book,i).layout.seed,job.layout.seed)
+}
+for(let round=0;round<10;round++){
+ const seen=new Set()
+ for(let n=0;n<jobs.length;n++){
+  const index=nextSite(book),job=careerJob(book,index)
+  assert.equal(nextSite(restore(backup(book))),index)
+  assert.deepEqual(careerJob(restore(backup(book)),index),job)
+  seen.add(index)
+  settle(book,job,accept(book,index),300)
+ }
+ assert.equal(seen.size,jobs.length)
+}
+const paid=careerJob(book,0)
+settle(book,paid,accept(book,0),300)
+accept(book,0,paid.number)
+assert.deepEqual(careerJob(book,0),paid)
+assert.deepEqual(blockPlan('town',10),blockPlan('town',10))
+assert.notDeepEqual(blockPlan('farm',10),blockPlan('farm',11))
+await init()
+const original=JSON.stringify(source)
+for(const [i,base] of jobs.entries()){
+ const layouts=new Set(),maps=new Set(),state=profile()
+ for(let count=0;count<12;count++){
+  state.records[base.id]={count,best:300}
+  const j=careerJob(state,i),l=assemble(source,j.id,j.layout)
+  maps.add(j.environment)
+  const {nodes}=l
+  layouts.add(nodes.length)
+  assert(nodes.filter(n=>n.tree).length===1)
+  assert.equal(new Set(nodes.map(n=>n.id)).size,nodes.length)
+  for(const u of nodes){
+   assert(u.p.every(Number.isFinite)&&u.mass>0)
+   for(const k of u.links)assert(nodes[k]&&nodes[k]!==u,u.id)
+   if(u.model==='pier'&&u.p[1]>3){
+    const floor=nodes[u.links[0]]
+    assert.equal(floor.model,'slabTile')
+    assert.equal(floor.p[0],u.p[0]);assert.equal(floor.p[2],u.p[2])
+   }
+  }
+  for(const k of l.rests){
+   const seat=nodes[k],support=nodes[seat.links[0]]
+   assert(Math.abs(seat.p[2]-support.p[2])<.01)
+  }
+  if(j.decks)assert.equal(nodes.filter(n=>n.model==='slabTile').length,j.slabs)
+  if(j.glazing)assert.equal(nodes.filter(n=>n.kind==='glass').length,j.panes)
+  if(j.id==='stack'){
+   assert.equal(nodes.length,j.layout.courses*10+2)
+   assert.equal(nodes.find(n=>n.id==='flue').links.length,10)
+  }
+  if(count>=(['bungalow','house','tower','office'].includes(j.id)?3:8))continue
+  l.contract=loadout(state,j)
+  const sim=new Job(l)
+  try{
+   const site=sim.site=new Site(sim,l.contract)
+   sim.useFast()
+   for(let step=0;step<5;step++)sim.step({keys:new Set()})
+   const p=site.p
+   assert(!site.blocked(p.x,p.y,p.z),j.id+' blocked')
+   assert(!sim.won&&sim.left>0)
+   if(j.glazing||j.decks)assert.equal(sim.left,j.panes??j.slabs)
+   const target=['stud','stud',null,null,null,null,'stud','glass','brick','glass','stud'][i]
+   if(target)assert.equal(site.aim()?.u.kind,target,JSON.stringify(j.layout))
+  }finally{sim.free()}
+ }
+ assert(layouts.size>=3&&maps.size===2)
+ console.log(base.id,layouts.size,'piece counts across 12 lots')
+}
+assert.equal(JSON.stringify(source),original)

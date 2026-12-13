@@ -3,9 +3,9 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {blockPlan} from './block.mjs'
 import {forest} from './trees.mjs'
-export async function landscape(scene,files,environment){
+export async function landscape(scene,files,environment,mapSeed){
  const loader=new T.TextureLoader()
- const maps={},plan=blockPlan(environment)
+ const maps={},plan=blockPlan(environment,mapSeed)
  await Promise.all(Object.entries(files).map(async ([id,file])=>{
   const map=maps[id]=await loadAsset(loader,file.startsWith('./')?file:'data:image/webp;base64,'+file)
   map.colorSpace=id.endsWith('_detail')||id==='plumes'?T.NoColorSpace:T.SRGBColorSpace
@@ -20,7 +20,7 @@ export async function landscape(scene,files,environment){
  scene.environment=sky;scene.environmentIntensity=.62
  scene.environmentRotation.y=2.93
 
- let seed=578
+ let seed=mapSeed??578
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  const groups=[]
  // Project close planting on intersecting planes. Only the remote horizon canopies

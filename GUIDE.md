@@ -21,11 +21,15 @@ Open **Career** and browse work orders with **Q / E** or click a job number. Cho
 | Office block | Wrecking ball | 93% | $42,000 | 9 min |
 | The tower | Wrecking ball | 95% | $90,000 | 11 min |
 | Pergola | Starter sledgehammer | 86% | $850 | 1 min 10 s |
-| Glasshouse | Starter sledgehammer | Free 48 panes | $980 | 1 min 35 s |
+| Glasshouse | Starter sledgehammer | Free 40–64 panes | $980 | 1 min 35 s |
 | Brick stack | SDS breaker | 88% | $3,100 | 2 min 30 s |
-| Windbreaks | Starter sledgehammer | Free 32 panes | $1,150 | 2 min 15 s |
+| Windbreaks | Starter sledgehammer | Free 24–48 panes | $1,150 | 2 min 15 s |
 | Twin sheds | Starter sledgehammer | 94% | $2,700 | 2 min 40 s |
-| Parking decks | Any machine | Detach 48 slabs | $19,500 | 7 min 10 s |
+| Parking decks | Any machine | Detach 33–69 slabs | $19,500 | 7 min 10 s |
+
+Each numbered work order is a job type. The small blue plan on its reference photo shows the current footprint, with the street along the bottom. Brighter squares on a commercial plan mark taller stacks of floors. Check the handwritten measurements and the targets on the slip before signing.
+
+After payment, select **Sign new site** on that job type for a different property. **Replay** keeps the same property when available. Progress, stamps and best times carry across layouts of the same type. After clearing the tower, the desk recommends a shuffled round of all twelve types and deals another round whenever you finish twelve jobs. You can always pick a different job. Free play retains the original buildings.
 
 The last six are optional side jobs. They earn cash without advancing the main contracts. Glasshouse and Windbreaks pay for every pane released, with a separate salvage fee of $400 and $600 respectively if all posts stay up. Parking Decks counts detached slabs. Press **F** to see the remaining targets. The results screen lets you review the next contract or visit the equipment shop before signing.
 
@@ -35,7 +39,7 @@ A chain counts pieces released less than 1.5 seconds apart. Once five come loose
 
 Each career work order has three stamps. Clear the job, finish within the time target, and meet the special condition on its photograph. You can earn these on separate runs. For equipment challenges, a tool counts when it makes contact, a vehicle when you enter it, and an arcade power when it activates. Pausing shows whether the stamp is still available. Previously completed jobs keep their completion and time records. Older checkpoints need a fresh run to earn an equipment stamp.
 
-To move between browsers or origins, use **Equipment → Export career** on the original site. On the new site, use **Equipment → Import career** and confirm the replacement. The file includes cash, gear, completions and best times. In-progress job checkpoints stay on the original site. Importing replaces the destination career and clears its active contract checkpoints.
+To move between browsers or origins, use **Equipment → Export career** on the original site. On the new site, use **Equipment → Import career** and confirm the replacement. The file includes cash, gear, completions, best times and the key that generates future sites. In-progress job checkpoints stay on the original site. Importing replaces the destination career and clears its active contract checkpoints.
 
 Finish before the deadline to earn 20% extra. Running over time keeps the full base fee. Buy equipment at the hard hat in the office. Each purchase is permanent within this browser profile. Jobs can be repeated for the same fee and a new best time. If a required machine or tool is missing, you can hire it for a share of the job fee.
 

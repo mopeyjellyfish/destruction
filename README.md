@@ -1,6 +1,6 @@
 # LOWLINE
 
-A first-person demolition game built with Three.js, Rapier and Sculta. Start with a sledgehammer and a garden shed. Earn enough to buy an excavator, a compact loader, a bulldozer and a wrecking ball, then take on an eight-story tower.
+A first-person demolition game built with Three.js, Rapier and Sculta. Start with a sledgehammer and a garden shed. Earn enough to buy an excavator, a compact loader, a bulldozer and a wrecking ball, then take on towers up to nine stories tall.
 
 **Play in your browser**
 
@@ -13,6 +13,8 @@ https://lowline.davidhall.tech/
 Choose **Career** on the office corkboard. Use **Q / E** to browse work orders. Pick **Garden shed**, choose **Sign work order**, then **Enter site**. Aim at a white corner post and hold the left mouse button to swing. Reduce the mass above the 0.90 m line by 80% and keep it there for three seconds.
 
 Use **WASD** to move, **1–6** to switch tools, **E** to enter a machine and **R** to exit. Press **F** to survey the site or **P** to pause and save. Progress stays in your browser. Transfer completed jobs, equipment and cash under **Equipment**. **Free play** unlocks all 12 sites and every tool. In Career, collect 36 stamps for clearances, fast finishes and specialist work.
+
+Career generates a new property for each work order. Check the blue site plan before signing. **Replay** keeps the same layout. **Sign new site** takes you to a fresh one. After the tower, the job board keeps dealing shuffled rounds of all 12 job types.
 
 Try **Career → Dispatch → Renovations** for a smaller job. Remove the kitchen cabinets without disturbing the appliances, then share your time with a friend. Spend your earnings in **Equipment → Workshop**. Clearing the tower unlocks six-stage districts.
 
