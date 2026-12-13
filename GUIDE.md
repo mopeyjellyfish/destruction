@@ -29,6 +29,8 @@ Open **Career** and browse work orders with **Q / E** or click a job number. Cho
 
 The last six are optional side jobs. They earn cash without advancing the main contracts. Glasshouse and Windbreaks pay for every pane released, with a separate salvage fee of $400 and $600 respectively if all posts stay up. Parking Decks counts detached slabs. Press **F** to see the remaining targets. The results screen lets you review the next contract or visit the equipment shop before signing.
 
+Choose **Career → Daily shift** for a rotating site with equipment on loan. The order changes at 00:00 UTC. The first clear pays $750 and punches your card. Meet the chain or salvage target for another $250, including on a replay. Every five punches earn $1,500. Missed days cost nothing. Daily shifts have a separate checkpoint and leave regular job stamps and tool ownership unchanged.
+
 A chain counts pieces released less than 1.5 seconds apart. Once five come loose, the bar below the job name shows how long you have to extend it. The results slip shows your biggest chain and the job board keeps your best for each contract. Select **Replay** to take another run without reloading the site.
 
 Each career work order has three stamps. Clear the job, finish within the time target, and meet the special condition on its photograph. You can earn these on separate runs. For equipment challenges, a tool counts when it makes contact, a vehicle when you enter it, and an arcade power when it activates. Pausing shows whether the stamp is still available. Previously completed jobs keep their completion and time records. Older checkpoints need a fresh run to earn an equipment stamp.

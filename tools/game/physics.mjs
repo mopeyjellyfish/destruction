@@ -2,7 +2,7 @@ import {makeTip,tickTip,impactWorkOn,freeCrown} from './fall.mjs'
 import {Masonry} from './masonry.mjs'
 import {Contacts,shape,pose,contact} from './contacts.mjs'
 import {tie,constrain} from './fasteners.mjs'
-import {dt,hz} from './clock.mjs'
+import {dt,hz,settleTicks} from './clock.mjs'
 import R from '@dimforge/rapier3d-compat'
 import {response} from './resistance.mjs'
 import {spawn,attachments,drive,v,quat,clamp,floorHeight,ballMass,ballRadius} from './machine.mjs'
@@ -539,7 +539,7 @@ export class Job {
   const cleared=left?clamp(Math.floor(100*(1-above/this.total)),0,99):100
   const pending=this.contract?cleared<this.contract.goal:left||moving
   this.stable=pending||this.lift||this.lastBreak===this.tick?0:this.stable+1
-  if(this.stable>=180)this.won=true
+  if(this.stable>=settleTicks)this.won=true
   let posts
   if(this.bearings.length){
    posts=0

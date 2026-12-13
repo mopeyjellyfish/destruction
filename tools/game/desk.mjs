@@ -1,7 +1,7 @@
 import {office} from './office.mjs'
 import {preferences,remember} from './preferences.mjs'
 import {officeSound} from './office-sound.mjs'
-import {stamps,stampCount,specialty,campaign,backup,restore,checkpoint,jobs,store,serial,time,load,money,accept,rank,open,buy,missing,write} from './career.mjs'
+import {dispatch,takeShift,shiftPay,extraPay,cardPay,shiftDay,stamps,stampCount,specialty,campaign,backup,restore,checkpoint,jobs,store,serial,time,load,money,accept,rank,open,buy,missing,write} from './career.mjs'
 const $=id=>document.getElementById(id)
 const icons=[
  'M12 15 32 3l7 2 5 9-2 6-8 5 15 25-6 4-15-25-7 4-6-2-5-10z',
@@ -31,6 +31,7 @@ export function select(params,launch){
  const abort=new AbortController(),opts={signal:abort.signal}
  const photos=OFFICE_PHOTOS,clock=$('loading'),start=performance.now(),date=new Date()
  let state=load(),index=Math.min(rank(state),campaign.length-1),page='home',focus=0,prior='home'
+ let daily=null
  let timer,entrance,leaving=false,stamped=false
  const done=()=>Object.values(state.records).reduce((n,r)=>n+r.count,0)
  const shift=()=>String(done()+1).padStart(2,'0')
@@ -55,7 +56,7 @@ export function select(params,launch){
    <span id="shift"></span></div>
   <div id="darken"></div>
   <section id="listing" hidden>
-   <div class="officeTop">${back}<div id="count"></div><button id="shopLink"></button></div>
+   <div class="officeTop">${back}<div id="count"></div><button id="daily"></button><button id="shopLink"></button></div>
    <div id="brief" aria-live="polite"></div>
    <div id="jobs" aria-label="Work orders"></div>
    <div class="officeBottom"><button id="prev"><kbd>Q</kbd> Previous</button>
@@ -66,7 +67,10 @@ export function select(params,launch){
  document.body.insertBefore(board,clock)
  const nav=board.querySelector('nav'),buttons=Array.from(nav.children)
  const status=()=>{$('shift').textContent='Shift '+shift()+'   /   '+timestamp(new Date())}
- const interval=setInterval(status,15000)
+ const interval=setInterval(()=>{
+  status()
+  if(page==='career'&&daily&&daily.day!==shiftDay()){daily=dispatch();workOrder()}
+ },15000)
  status()
  for(let j=0;j<45;j++){
   const drop=document.createElement('i')
@@ -109,6 +113,7 @@ export function select(params,launch){
  })
  function show(name){
   if(leaving)return
+  if(name==='home'||name==='free')daily=null
   if(name==='equipment')prior=page
   if(name==='career'&&page!=='equipment'){
    const current=jobs.findIndex(j=>state.runs[j.id])
@@ -138,6 +143,12 @@ export function select(params,launch){
   const job=jobs[index]
   if(page==='free')return leave({free:job})
   state=load()
+  if(daily){
+   if(daily.day!==shiftDay()){daily=dispatch();return workOrder()}
+   const run=takeShift(state,daily)
+   if(persist())leave({state,job:daily.job,run,daily})
+   return
+  }
   if(!open(state,index))return workOrder()
   if(missing(state,job))return show('equipment')
   const run=accept(state,index)
@@ -159,13 +170,42 @@ export function select(params,launch){
    clock.onclick=null;clock.hidden=false
    clock.classList.add('travel')
    $('clockStamp').textContent=payload.free?'Free play':'Signed'
-   $('clockId').textContent='№ '+serial(index).padStart(4,'0')
+   $('clockId').textContent=daily?'Daily shift':'№ '+serial(index).padStart(4,'0')
    launch({...payload,gpu})
   },prefs.motion?370:0)
  }
  function pick(n){
+  daily=null
   index=(n+jobs.length)%jobs.length
   sound.play('paper');workOrder()
+ }
+ $('daily').onclick=()=>{
+  daily=daily?null:dispatch()
+  sound.play('paper');workOrder()
+ }
+ function dailyOrder(){
+  const {job,gear,label,day,hint}=daily,card=state.card
+  const done=card?.day===day,active=state.runs.daily&&state.shiftDay===day
+  const filled=card?.punches%5||(done?5:0)
+  const date=new Date(day*86400000).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'})
+  const goal=job.decks?'Detach 48 slabs':job.glazing?'Free all '+job.panes+' panes':'Clear '+job.goal+'% below 0.90 m'
+  const bonus=done&&card.bonus?'✓ Paid':'+'+money(extraPay)
+  $('count').textContent='Daily shift   /   Changes at 00:00 UTC'
+  $('brief').innerHTML=`
+   <div class="snapshot"><img alt="${job.name}" src="${image(photos[job.id])}"><em>${job.address}</em>
+    <div class="punches">${Array.from({length:5},(_,i)=>'<b class="'+(i<filled?'punched':'')+'">'+(i<filled?'✓':i+1)+'</b>').join('')}
+     <strong>5 shifts · +${money(cardPay)}</strong></div></div>
+   <div class="order dispatch">
+    <div class="printHead">LOWLINE <small>Daily shift &nbsp; / &nbsp; ${date}</small></div>
+    <h1>${job.name}</h1><small>On loan · ${gear}</small>
+    <div class="terms">${goal}<br>${label} · ${bonus}</div>
+    <div class="pencil">${done?'Best time '+time(card.best/60)+' · Biggest chain '+card.peak+'. '+(card.bonus?'Both fees paid. Can you beat your time?':'Replay to get the bonus.'):hint}</div>
+    <div class="fee">${done?'Paid':money(shiftPay)}</div>
+    <small class="reset">One punch per day<br>No streak required</small>
+   </div><div class="signature">Signed</div>`
+  $('accept').disabled=false
+  $('accept').innerHTML='<kbd>↵</kbd>'+(active?'Continue shift':done?'Replay shift':'Take daily shift')
+  for(const button of $('jobs').children)button.setAttribute('aria-pressed','false')
  }
  function workOrder(){
   const job=jobs[index],practice=page==='free',record=state.records[job.id]
@@ -178,6 +218,10 @@ export function select(params,launch){
   const checklist=['Cleared','On time',specialty[job.id][0]]
   $('count').textContent=practice?'Free play   /   All sites open':rank(state)+' / 6 contracts   ·   '+stampCount(state)+' / '+jobs.length*3+' stamps'
   $('shopLink').textContent='Equipment  ·  '+money(state.cash)
+  $('daily').hidden=practice
+  $('daily').setAttribute('aria-pressed',String(!!daily))
+  $('daily').textContent=daily?'Work orders':state.card?.day===shiftDay()?'✓ Daily shift':'Daily shift  +'+money(shiftPay)
+  if(daily)return dailyOrder()
   $('brief').innerHTML=`
    <div class="snapshot"><img alt="${job.name}" src="${image(photos[job.id])}"><em>${job.address}</em>
      ${practice?'':'<div class="stamps">'+checklist.map((label,i)=>'<span class="'+(earned[i]?'ink':'')+'">'+(earned[i]?'✓ ':'')+label+'</span>').join('')+'</div>'}</div>
@@ -209,7 +253,7 @@ export function select(params,launch){
  $('shopLink').onclick=()=>show('equipment')
  function shop(){
   const job=jobs[index]
-  const required=open(state,index)&&missing(state,job)?job.need:[]
+  const required=!daily&&open(state,index)&&missing(state,job)?job.need:[]
   $('shop').innerHTML=`<div class="officeTop">${back}<span>Equipment &nbsp; / &nbsp; ${money(state.cash)}</span><button id="toJobs">${prior==='free'?'Free play':'Work orders'} →</button></div>
    <div class="ledger"><div class="printHead">LOWLINE <small>Inventory &nbsp; ${state.owned.length} / ${store.length}</small></div>
    <div id="inventory"></div></div>
@@ -247,6 +291,8 @@ export function select(params,launch){
      incoming.next=load().next
      state=incoming
      if(!persist())return
+     localStorage.removeItem(checkpoint('daily'))
+     daily=null
      for(const j of jobs)localStorage.removeItem(checkpoint(j.id))
      index=Math.min(rank(state),campaign.length-1)
      show('career');notify('Career imported')
@@ -314,6 +360,7 @@ export function select(params,launch){
  if(returning==='career'||returning==='free'){
   show(returning)
   const order=jobs.findIndex(j=>j.id===params.get('order'))
+  if(returning==='career'&&params.get('order')==='daily'){daily=dispatch();workOrder()}
   if(returning==='career'&&order>=0&&open(state,order)){
    index=order
    if(missing(state,jobs[index]))show('equipment')

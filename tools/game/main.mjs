@@ -1,8 +1,8 @@
 import source from '../../assets/level.json' with {type:'json'}
 import {assemble} from './sites.mjs'
-import {accept,specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
+import {takeShift,closeShift,shiftDay,shiftPay,cardPay,extraPay,accept,specialty,store,jobs,campaign,serial,loadout,load,write,money,settle,missing,checkpoint as jobSave} from './career.mjs'
 import {fov} from './scale.mjs'
-import {hz,stepMs} from './clock.mjs'
+import {hz,stepMs,settleTicks} from './clock.mjs'
 import {initialQuality} from './quality.mjs'
 import {makeScene} from './scene.mjs'
 import {describe} from './fleet.mjs'
@@ -10,9 +10,15 @@ import {clamp,fleet} from './machine.mjs'
 import {preferences,remember} from './preferences.mjs'
 import {Sound} from './audio.mjs'
 const params=new URLSearchParams(location.search)
-export function launch({free:practice,job,state,run,gpu}){
+export function launch({free:practice,job,state,run,gpu,daily}){
 const task=job||practice,index=jobs.indexOf(task)
-const contract=job?loadout(state,job):null
+const slot=daily?'daily':job?.id
+const contract=daily?daily.contract:job?loadout(state,job):null
+function shiftGoal(score){
+ const met=job.glazing?score.preserved:score.chain.best>=daily.target
+ if(job.glazing)return met?'All posts standing':'Post lost · Retry for bonus'
+ return Math.min(score.chain.best,daily.target)+' / '+daily.target+' chain'+(met?' ✓':'')
+}
 const $=id=>document.getElementById(id),canvas=$('game')
 const audio=new Sound()
 const motion=preferences().motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -67,14 +73,14 @@ worker.onerror=fail
 const fmt=t=>[Math.floor(t/3600),Math.floor(t/60)%60].map(n=>('0'+n).slice(-2)).join(':')
 const view={lookX:0,lookY:0,pan:0,tilt:0,track:false,orbit:-.90,elev:.327,dist:13.22,menu:true,mode:0,survey:false}
 const sample=walk&&['chimney','wall','beam','tree'].includes(params.get('start'))?params.get('start'):null
-const checkpoint=job?jobSave(job.id):practice&&practice.id!=='bungalow'?'lowline-practice-'+practice.id:sample?'lowline-sample-'+sample:walk?'lowline-walk-1':'lowline-alder-1'
+const checkpoint=job?jobSave(slot):practice&&practice.id!=='bungalow'?'lowline-practice-'+practice.id:sample?'lowline-sample-'+sample:walk?'lowline-walk-1':'lowline-alder-1'
 let scene,frame,mode='loading',free=false,hasLock=false,fromHome=false,resetting=false,tip='',until=0,save
 const pressed=new Set()
 function message(txt){tip=txt;until=performance.now()+3400}
 try{save=JSON.parse(localStorage.getItem(checkpoint))}catch{}
 if(job&&save?.run!==run)save=null
 const title=task?.name||'Alder Lane'
-const desk=order=>{const url=new URL(location);if(typeof order==='string')url.searchParams.set('order',order);for(const key of ['free','start','vehicle','classic','sandbox'])url.searchParams.delete(key);url.searchParams.set('office',practice?'free':'career');location.replace(url.href)}
+const desk=order=>{const url=new URL(location);if(daily)order=slot;if(typeof order==='string')url.searchParams.set('order',order);for(const key of ['free','start','vehicle','classic','sandbox'])url.searchParams.delete(key);url.searchParams.set('office',practice?'free':'career');location.replace(url.href)}
 if(task){
  document.title='LOWLINE · '+title
  $('message').textContent='Preparing '+title+'…'
@@ -111,11 +117,16 @@ if(walk){
  }
 }
 if(task)$('home').textContent='Job board'
+if(daily){
+ document.querySelector('#start .tag').textContent='Daily shift  /  '+daily.gear+' on loan'
+ document.querySelector('#start p').textContent=daily.hint+' '+daily.label+' for the '+money(extraPay)+' bonus.'
+ document.querySelector('#complete .tag').textContent='Daily shift  /  '+job.name
+}
 if(job){
  $('again').hidden=true
  $('home').classList.add('primary')
  $('bonus').hidden=false
- $('bonus').title='Finish before the bonus expires to earn 20% extra. The base payment is guaranteed.'
+ $('bonus').title=daily?daily.label:'Finish before the bonus expires to earn 20% extra. The base payment is guaranteed.'
  $('begin').innerHTML=(save?'Resume job':'Enter site')+' <span class="arrow">→</span>'
  $('continue').hidden=true
 }
@@ -136,7 +147,8 @@ function guide(p){
  const saw=p.tool===1||p.tool===2
  $('toolNote').textContent=p.tool===4?'Click a building piece to send a pulse.':p.tool===5?'Click up to four pieces. Q switches pattern, X removes the selected or last marker. Right click to trigger.':p.tool===3?'Hold left on brick to fracture it. Aim at mortar to loosen a joint.':saw?'Drag across a beam to cut at any angle. Hold Shift + left for a guided crosscut.':'Walk with WASD. Click to swing or hold to repeat.'
  $('lesson').textContent='Walk up to a machine and press E to climb in. Press R to step out. Leave room for a full swing. Drag either saw across a beam with left held. Start at one edge and pull to the other. Press 4 for the masonry breaker.'
- if(job)$('lesson').textContent=job.glazing||job.decks?job.brief:job.hint+' Press F to survey. Keep '+job.goal+'% of the starting mass below the line for three seconds.'
+ if(daily)$('lesson').textContent=daily.hint+' '+daily.label+' for the shift bonus.'+(job.glazing?'':' Release another piece within 1.5 seconds to keep your chain going.')
+ else if(job)$('lesson').textContent=job.glazing||job.decks?job.brief:job.hint+' Press F to survey. Keep '+job.goal+'% of the starting mass below the line for three seconds.'
  if(p.tool>=4)$('lesson').textContent=$('toolNote').textContent
  const shortcuts=[['WASD','Walk'],['Shift','Run'],[contract?contract.tools.map(i=>i+1).join(' / '):'1–6','Tools'],['LMB',p.tool===4?'Pulse':p.tool===5?'Mark':saw?'Drag to saw':p.tool?'Break':'Swing'],...(contract?.vehicles.length===0?[]:[['E','Enter']]),p.tool===5?['RMB','Trigger']:saw?['RMB','Rotate saw']:['F','Survey']]
  $('bindings').innerHTML=shortcuts.map(([k,n])=>'<span><kbd>'+k+'</kbd>'+n+'</span>').join('')
@@ -179,7 +191,10 @@ function pause(){
  change('menu');pressed.clear()
  $('saved').textContent=fromHome?'Operator guide':'Paused · Saving checkpoint…'
  $('pauseTitle').textContent=fromHome?'Controls':title
- if(job){
+ if(daily){
+  $('challenge').hidden=false
+  $('challenge').textContent='Daily shift · '+shiftGoal(frame.score)
+ }else if(job){
   const [label,...permitted]=specialty[job.id]
   const valid=job.glazing?frame.score.preserved:frame.site.p.used.every(id=>permitted.includes(id))
   $('challenge').hidden=false
@@ -217,8 +232,8 @@ $('home').onclick=()=>{
 $('again').onclick=()=>play(true)
 $('retry').onclick=()=>{
  const current=load()
- if(current.runs[job.id])return desk(job.id)
- const nextRun=accept(current,index)
+ if(current.runs[slot]||daily&&shiftDay()!==daily.day)return desk(slot)
+ const nextRun=daily?takeShift(current,daily):accept(current,index)
  if(!nextRun||!write(current))return desk(job.id)
  run=nextRun
  $('retry').hidden=true
@@ -239,7 +254,7 @@ window.addEventListener('keydown',e=>{
  const key=e.key.toLowerCase()
  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
  if(walk&&/^[1-6]$/.test(key)&&frame?.site?.p.foot&&['start','hud'].includes(mode)){
-  if(contract&&!contract.tools.includes(+key-1))message(names[+key-1]+' · Available in the equipment shop')
+  if(contract&&!contract.tools.includes(+key-1))message(names[+key-1]+(daily?' · Unavailable this shift':' · Available in the equipment shop'))
   else send('tool',{id:+key-1})
   return
  }
@@ -347,14 +362,15 @@ function status(){
  text('jaw',m.vehicle==='crane'?(m.drop?'Free fall':m.a.toFixed(1)+' m line')+' · '+Math.round(1.09*(m.vx**2+m.vy**2+m.vz**2))+' kJ':
   m.vehicle==='dozer'?'Blade '+Math.round(m.a*100)+' cm · '+Math.round(m.b*57.296)+'°':s.held?'Grip · '+s.held:gap<.001?'Closed':Math.round(gap*57.296)+'° gap')
  text('time',fmt(tick))
- if(job){
+ if(daily)text('bonus',shiftGoal(s))
+ else if(job){
   const remaining=job.par*60-tick
   text('bonus',remaining>=0?'+'+money(Math.round(job.pay*.2))+' by '+fmt(job.par*60):'Base fee '+money(job.pay))
  }
  text('freed',s.count+' released')
  text('percent',s.progress+'%')
  if($('progress').style.width!==s.progress+'%')$('progress').style.width=s.progress+'%'
- text('left',job?.decks?s.left+' slabs left':job?.glazing?s.left+' left  ·  '+(s.preserved?'+'+money(job.salvage):'no salvage'):job?(s.stable?'Holding…':'+0.90 m'):s.left?s.left+' above':'Below line')
+ text('left',job?.decks?s.left+' slabs left':job?.glazing?s.left+' left'+(daily?'':'  ·  '+(s.preserved?'+'+money(job.salvage):'no salvage')):job?(s.stable?'Holding…':'+0.90 m'):s.left?s.left+' above':'Below line')
  let hint=performance.now()<until?tip:''
  if(!hint&&tick<550&&!s.count)hint=info.hint[0]
  else if(!hint&&tick<840&&s.count)hint=info.hint[1]
@@ -371,7 +387,7 @@ function status(){
    const g=p.guide
    hint=g.wait?'Release to line up the next cut':(g.stage+1)+' / 3   '+['Drag along the slope   ·   Hold right before starting to flip','Drag across the bottom of the notch','Drag from the opposite side'][g.stage]
   }else if(p.guide)hint=p.guide.assisted?'Guided cut  ·  Release to stop':p.guide.cut?'Follow the dashed line back across the wood':'Drag across  ·  Shift + hold left for a guided cut'
-  else if(job&&!s.count&&tick<680)hint=p.near?'E  ·  Enter '+labels[p.near]:job.hint
+  else if(job&&!s.count&&tick<680)hint=p.near?'E  ·  Enter '+labels[p.near]:daily&&p.tool===daily.contract.p.tool?daily.hint:job.hint
   else if(job&&index<2&&s.posts&&!s.stable&&!p.swing&&!p.motor.power&&!p.near&&s.count)hint=s.posts+' posts standing · '+(index?'Cut low across the white posts':'Break another white corner post')
   else if(p.target||p.swing||p.motor.power>.03||tick<480&&s.count)hint=''
   else if(p.near)hint='E  ·  Enter '+labels[p.near]
@@ -390,9 +406,15 @@ function status(){
  if(p?.foot&&p.tool===5&&!view.survey&&!s.won)hint=''
  else if(job?.decks&&s.left)hint=view.survey?'Highlighted slabs remain attached · F to return':tip&&performance.now()<until?tip:job.hint
  else if(job?.glazing&&s.left)hint='Break the remaining glass · '+s.left+' panes'
- if(!s.left)hint=s.held?'Release your grip':s.stable?'Settling · '+(s.stable/60).toFixed(1)+' / 3.0 s':'Waiting for debris to settle'
+ if(!s.left)hint=s.held?'Release your grip':'Waiting for debris to settle'
  if(job&&!job.decks&&!job.glazing&&s.progress<job.goal&&s.count&&s.posts===0&&!p?.foot&&!s.held&&!view.survey&&s.progress<85&&tick>840)hint='Frame down · Push the debris below the line'
- if(job&&s.stable)hint='Target reached · '+(s.stable/60).toFixed(1)+' / 3.0 s'
+ const settling=s.stable>0&&!s.won
+ $('feedback').classList.toggle('settling',settling)
+ if(settling){
+  const seconds=Math.ceil((settleTicks-s.stable)*10/hz)/10
+  hint='Settling  ·  '+seconds.toFixed(1)+' s'
+  $('feedback').style.setProperty('--hold',s.stable/settleTicks)
+ }
  if(s.won)hint='Drag to orbit · Esc for results'
  if($('feedback').hidden!==!hint)$('feedback').hidden=!hint;text('feedback',hint)
  if(+canvas.dataset.released!==s.count)canvas.dataset.released=s.count
@@ -448,11 +470,34 @@ function boot(){
  ready=true
  scene.apply(frame);recycle(frame);change('start');render(0)
 }
+function punchCard(){
+ const current=load()
+ const bill=closeShift(current,daily,run,frame.tick,frame.score)
+ $('earned').hidden=$('receipt').hidden=$('retry').hidden=true
+ $('after').textContent=''
+ if(!bill||!write(current)){
+  $('result').textContent=bill?'Unable to save this shift. Check available browser storage.':'This shift is already closed.'
+  return false
+ }
+ const {card}=current
+ const pb=bill.previous&&frame.tick<bill.previous
+ $('result').textContent=(pb?'New best! ':'')+'Best time '+fmt(card.best)+' · Biggest chain '+card.peak+' pieces'
+ $('earned').hidden=false
+ const punches=card.punches%5||5
+ $('earned').innerHTML='<span>✓ '+punches+' / 5 shifts</span>'+(card.bonus?'<span>✓ '+daily.label+'</span>':'')+(bill.full?'<span>Full card</span>':'')
+ const row=(item,fee)=>'<div>'+item+'<b>+'+money(fee)+'</b></div>'
+ $('receipt').hidden=false
+ $('receipt').innerHTML=(bill.first?row('Daily fee',shiftPay):'')+(bill.earned?row('Shift bonus',extraPay):'')+
+  (bill.full?row('Full card',cardPay):'')+'<div class="bright">Balance <b>'+money(current.cash)+'</b></div>'
+ $('after').textContent=card.bonus?'Paid in full. Next shift at 00:00 UTC.':'Replay to earn '+money(extraPay)+' more. '+daily.label+'.'
+ $('retry').hidden=false
+ return true
+}
 worker.onmessage=({data})=>{
  if(data.type==='save'){
   if(!data.auto)$('pauseDesk').disabled=false
   if(job){
-   if(load().runs[job.id]!==run)return
+   if(load().runs[slot]!==run)return
    data.state.run=run
   }
   try{localStorage.setItem(checkpoint,JSON.stringify(data.state));if(!data.auto)$('saved').textContent='Paused · Checkpoint saved on this device'}
@@ -491,8 +536,10 @@ worker.onmessage=({data})=>{
   const peak=frame.score.chain.best
   $('highlights').innerHTML='<div><b>'+frame.score.count.toLocaleString()+'</b> Pieces released</div><div><b>'+peak.toLocaleString()+'</b> Biggest chain</div><div><b>'+fmt(frame.tick)+'</b> Time</div>'
   if(document.pointerLockElement)document.exitPointerLock()
-  $('result').textContent='All tracked pieces stayed below the line for three seconds. You released '+frame.score.count.toLocaleString()+' pieces in '+fmt(frame.tick)+'.'
-  if(job){
+  $('result').textContent='All tracked pieces stayed below the line for three seconds.'
+  if(daily){
+   if(!punchCard())return
+  }else if(job){
    const current=load(),prevPeak=current.records[job.id]?.peak,bill=settle(current,job,run,frame.tick,frame.score,frame.site?.p.used)
    if(!bill){$('result').textContent='This contract was already closed.';return}
    const paid=write(current)

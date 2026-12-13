@@ -102,14 +102,19 @@ export function loadout(state,job){
 
 // Transfer durable progress only. World snapshots belong to a particular
 // build and can be large, so leave them on their original device.
-export function backup({cash,owned,records}){
- return JSON.stringify({format:'lowline-1',cash,owned,records})
+export function backup({cash,owned,records,card}){
+ return JSON.stringify({format:'lowline-1',cash,owned,records,card})
 }
 export function restore(text){
  const s=JSON.parse(text),state=fresh()
  const natural=n=>Number.isSafeInteger(n)&&n>=0
  if(s?.format!=='lowline-1'||!natural(s.cash)||!Array.isArray(s.owned)||!s.owned.includes('hammer')||
    !s.records||typeof s.records!=='object'||Array.isArray(s.records))throw Error('Invalid career')
+ if(s.card){
+  const {day,punches,best,peak,bonus}=s.card
+  if(![day,punches,best,peak].every(natural)||!punches||typeof bonus!=='boolean')throw Error('Invalid time card')
+  state.card={day,punches,best,peak,bonus}
+ }
  state.cash=s.cash
  state.owned=store.map(item=>item.id).filter(id=>s.owned.includes(id))
  for(const {id} of jobs){
@@ -121,4 +126,64 @@ export function restore(text){
   if(s.records[id].specialist===true)state.records[id].specialist=true
  }
  return state
+}
+
+// Everyone gets the same site and loaners for one UTC date. This contract
+// has its own checkpoint and never grants ownership or campaign stamps.
+const rotation=[
+ ['shed','chain',30],
+ ['stack','sds',120],
+ ['parking','excavator dozer',6],
+ ['glasshouse','hammer','salvage'],
+ ['garage','recip',40],
+ ['office','crane dozer',25],
+ ['pergola','chain',18],
+ ['bungalow','dozer excavator',150],
+ ['screens','hammer','salvage'],
+ ['twins','recip chain',32]
+]
+export const shiftDay=()=>Math.floor(Date.now()/86400000)
+export const shiftPay=750,extraPay=250,cardPay=1500
+export function dispatch(day=shiftDay()){
+ const [id,kit,target]=rotation[day%rotation.length]
+ const job=jobs.find(j=>j.id===id),equipment=kit.split(' ').map(k=>store.find(item=>item.id===k))
+ const owned=['hammer',...equipment.map(item=>item.id)]
+ const gear=equipment.map(item=>item.name).join(' + ')
+ const label=job.glazing?'Keep every post standing':'Chain '+target+' pieces'
+ const contract=loadout({owned},job)
+ const first=equipment[0]
+ let hint=job.hint
+ if(contract.vehicles.length){
+  contract.vehicles=equipment.filter(item=>!item.key).map(item=>item.id)
+  contract.p={x:-1.25,z:{excavator:2.32,dozer:-4.15,crane:9.95}[first.id],yaw:0}
+  if(id==='bungalow')hint='Press E to enter the dozer. Drive with W and hold Space to level the blade.'
+ }else{
+  contract.p.tool=first.key-1
+  if(first.key===2||first.key===3)hint='Aim low on a white post. Hold Shift + left mouse for a guided cut or drag across it.'
+ }
+ return {day,job,contract,target,gear,label,hint}
+}
+export function takeShift(state,shift){
+ if(state.shiftDay!==shift.day){
+  delete state.runs.daily
+  state.shiftDay=shift.day
+ }
+ return state.runs.daily??=state.next++
+}
+export function closeShift(state,shift,run,ticks,score){
+ if(!run||state.runs.daily!==run||state.shiftDay!==shift.day)return
+ delete state.runs.daily
+ const card=state.card??={punches:0}
+ if(card.day>shift.day)return
+ const first=card.day!==shift.day
+ const previous=first?undefined:card.best
+ const bonus=shift.job.glazing?score.preserved:score.chain.best>=shift.target
+ const earned=!!bonus&&(first||!card.bonus)
+ if(first)card.punches++
+ const full=first&&card.punches%5===0
+ const pay=(first?shiftPay:0)+(earned?extraPay:0)+(full?cardPay:0)
+ state.cash+=pay
+ Object.assign(card,{day:shift.day,best:Math.min(previous??ticks,ticks),
+  peak:Math.max(first?0:card.peak,score.chain.best),bonus:earned||(!first&&card.bonus)})
+ return {previous,pay,first,earned,full}
 }

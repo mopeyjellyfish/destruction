@@ -151,3 +151,42 @@ for(const job of jobs.filter(j=>j.glazing)){
  for(const best of [16,31,12])settle(profile,jobs[0],accept(profile,0),3000,{chain:{best}})
  assert.equal(restore(backup(profile)).records.shed.peak,31)
 }
+
+// Shifts use a separate loaner kit, save slot and punch card. A replay
+// can collect a missed bonus, never the same fee or punch a second time.
+{
+ const {dispatch,takeShift,closeShift}=await import('./career.mjs')
+ const profile=fresh(),main=accept(profile,0)
+ const start=20800
+ for(let n=0;n<10;n++){
+  const shift=dispatch(start+n+10*(n>=4))
+  const {job,contract}=shift
+  const data=assemble(structuredClone(source),job.id)
+  data.contract=contract
+  const j=new Job(data)
+  j.mount(contract.vehicles[0]||'excavator',parked(contract.vehicles[0]||'excavator'))
+  const site=j.site=new Site(j,contract)
+  assert(!site.blocked(site.p.x,site.p.y,site.p.z),job.name)
+  if(contract.vehicles.length)assert.equal(site.p.near,contract.vehicles[0])
+  else assert.equal(site.p.tool,contract.p.tool)
+  j.free()
+  const run=takeShift(profile,shift)
+  assert.equal(takeShift(profile,shift),run)
+  const finish=(id,met,ticks)=>closeShift(profile,shift,id,ticks,{chain:{best:met?400:1},preserved:met})
+  assert.equal(finish(run,false,1200).pay,(n+1)%5?750:2250)
+  assert(!finish(run,true,1200))
+  assert.equal(finish(takeShift(profile,shift),true,990).pay,250)
+  assert.equal(finish(takeShift(profile,shift),true,1240).pay,0)
+  assert.equal(profile.card.best,990)
+  assert.equal(profile.card.punches,n+1)
+  assert.equal(profile.runs.shed,main)
+  assert.deepEqual(profile.owned,['hammer'])
+  assert.deepEqual(profile.records,{})
+  assert.deepEqual(restore(backup(profile)).card,profile.card)
+ }
+ assert.equal(profile.cash,13000)
+ const old=dispatch(start+20),run=takeShift(profile,old)
+ assert.notEqual(takeShift(profile,dispatch(start+21)),run)
+ assert(!closeShift(profile,old,run,30,{}))
+ console.log('Ten daily loaner kits, replay bonuses, missed days, rollover and backup passed')
+}

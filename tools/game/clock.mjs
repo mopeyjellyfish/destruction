@@ -1,6 +1,7 @@
 // Time is accumulated in tick units. Unspent fractions and whole steps survive
 // a yield to the worker event loop. Pausing explicitly ends the current epoch.
 export const hz=60, dt=1/hz, stepMs=1000/hz
+export const settleTicks=hz*3
 export class Clock{
  constructor(){this.reset(0)}
  reset(now){
