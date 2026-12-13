@@ -16,6 +16,22 @@ const {buildSync}=require('esbuild'),fs=require('node:fs'),assert=require('node:
   assert.equal(ticks,600)
   assert.equal(clock.lost,0)
  }
+ // Matching a long WebKit scheduler pause must not turn a 60 Hz
+ // simulation into permanent slow motion. Yield after each small batch.
+ for(const gap of [278,602,810]){
+  const timer=new Clock()
+  let ticks=0
+  for(let t=gap;t<2000;t+=10){
+   timer.advance(t)
+   for(let batch=0;batch<3&&timer.take();batch++)ticks++
+  }
+  timer.advance(2000)
+  while(timer.take())ticks++
+  assert.equal(ticks,120);assert.equal(timer.lost,0)
+ }
+ const overloaded=new Clock()
+ for(let t=50;t<=1000;t+=50){overloaded.advance(t);overloaded.take()}
+ assert(overloaded.lost>0&&overloaded.due<=15)
  const c=new Clock()
  c.advance(1000)
  assert.equal(c.due,15);assert(Math.abs(c.lost-750)<1e-6)

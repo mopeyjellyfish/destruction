@@ -113,7 +113,7 @@ self.onmessage=async({data:d})=>{
   case 'init':
    walk=d.walk;sample=d.sample;mode=d.mode;level=d.level;bytes=(level.nodes.length+extraPieces)*36
    pool.push(new ArrayBuffer(bytes),new ArrayBuffer(bytes))
-   if(d.benchmark)trial={steps:[],start:0}
+   if(d.benchmark)trial={steps:[],start:0,gap:0,prior:0,cold:0}
    await init();start(null,d.vehicle);break
   case 'recycle':
    if(pool.length<2&&d.raw.byteLength===bytes)pool.push(d.raw)
@@ -167,6 +167,7 @@ function loop(){
  if(!playing)return
  clearTimeout(timer)
  const now=performance.now()
+ if(trial?.prior)trial.gap=Math.max(trial.gap,now-trial.prior)
  clock.advance(now)
  const tick=job.tick
  // Yield between batches for input. Keep every remaining step in the bank,
@@ -181,7 +182,9 @@ function loop(){
   const cost=performance.now()-t
   peak=Math.max(peak,cost)
   if(mode==='auto'&&!job.fast&&clock.pressure(cost))job.useFast()
-  if(trial&&job.tick===60)trial.start=performance.now()
+  if(trial&&job.tick===60){
+   trial.start=performance.now();trial.cold=clock.lost
+  }
   if(trial&&job.tick>60){
    trial.steps.push(performance.now()-t)
    if(job.tick===360){playing=false;break}
@@ -191,12 +194,13 @@ function loop(){
  }
  if(job.tick!==tick)send()
  if(trial&&!playing){
-  postMessage({type:'report',ms:performance.now()-trial.start,steps:trial.steps,lost:clock.lost,
+  postMessage({type:'report',ms:performance.now()-trial.start,steps:trial.steps,gap:trial.gap,cold:trial.cold,lost:clock.lost-trial.cold,
    count:job.live.length,solver:job.fast?'Fast':'Rapier'})
   return
  }
  if(level.contract&&!job.won&&Math.floor(job.tick/1800)>Math.floor(tick/1800))save(true)
  if(job.won){playing=false;return}
+ if(trial?.start)trial.prior=performance.now()
  const wait=(1-clock.due)*stepMs-(performance.now()-clock.last)
  if(wait<=0)wake.port2.postMessage(0)
  else timer=setTimeout(loop,Math.ceil(wait))
