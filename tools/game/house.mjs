@@ -341,6 +341,8 @@ export function house(scene,level,models,bake,surface){
     for(let i=0;i<nodes.length;i++){
      if(!nodes[i])continue
      const o=i*8
+     // Interpolate the intact mesh only up to the moment of separation.
+     if(clip.split?.some(op=>op.id===i)){buffer.set(a.subarray(o,o+8),o);continue}
      for(let j=o;j<o+3;j++)buffer[j]=a[j]+(b[j]-a[j])*t
      T.Quaternion.slerpFlat(buffer,o+4,a,o+4,b,o+4,t)
     }

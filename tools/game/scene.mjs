@@ -285,12 +285,18 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    if(full)rumble=0
    lastCount=frame.score.count
   }
+  effects(site,fx,full)
+  equip.tokens(site?.tokens,tick)
+  building.apply(data,full)
+  if(!level.contract?.yard)replay.push(frame,building.next)
+  if(full||data.length||site?.changes?.length)shadowDirty=true
+ }
+ function effects(site,fx,full){
   if(full||site?.soot?.length){
    if(full)marks.fill(0)
    for(const [i,a] of site?.soot||[])marks.set(a.slice(0,4),i*4)
    soot.needsUpdate=true
   }
-  equip.tokens(site?.tokens,tick)
   if(full)blast.clear()
   if(fx.length){
    let count=0
@@ -303,9 +309,6 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    scan(!!survey.value)
    motes.forEach(o=>o.t=2);chips.forEach(o=>o.t=2)
   }
-  building.apply(data,full)
-  if(!level.contract?.yard)replay.push(frame,building.next)
-  if(full||data.length||site?.changes?.length)shadowDirty=true
   for(const [kind,x,y,z,power,mode,dx=0,dy=0,dz=0] of fx.slice(0,7)){
    if(kind==='burst'||kind==='land')continue
    const fiber=kind==='fiber'||kind==='batt',chalk=kind==='chalk'||kind==='gypsum'||kind==='mortar',glass=kind==='glass',stone=kind==='stone'||kind==='brick'||kind==='tile'||kind==='ceramic'
@@ -368,6 +371,8 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  let initial=true
  function draw(dt,m,view,stat,alpha){
   if(view.clip){
+   const {edits,reset}=view.clip
+   for(let i=0;i<edits.length;i++)effects(edits[i],edits[i].fx,reset&&i===0)
    building.replay(view.clip)
    shadowDirty=true
   }else building.blend(alpha)
@@ -440,8 +445,21 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    const size=level.highRise?31:level.preview?clamp(12-level.preview[0],9,21):18
    const y=level.highRise?10:level.preview?.[3]??2
    point.set(11.95,Math.max(.7,y*(1-k*.76)),1.8)
-   const a=-.77+k*1.01
-   desired.set(-Math.cos(a),.28+.36*k,Math.sin(a)).multiplyScalar(size*wide*(1.26-.23*k)).add(point)
+   if(view.angle==='crane'){
+    point.set(11.95,y*.56,1.8)
+    desired.set(-.14,1.54,-.61+.85*k).multiplyScalar(size*wide).add(point)
+   }else if(view.angle==='street'){
+    point.set(11.95,y*.86,1.8)
+    desired.set(-1.41,.06,-.44).multiplyScalar(size*wide).add(point)
+   }else if(view.angle==='detail'){
+    const target=view.clip.focus
+    if(target)point.fromArray(target)
+    else point.set(8.7,1.51,1.8)
+    desired.set(-6,.84,-2.75+k*4.2).multiplyScalar(wide).add(point)
+   }else{
+    const a=-.77+k*1.01
+    desired.set(-Math.cos(a),.28+.36*k,Math.sin(a)).multiplyScalar(size*wide*(1.26-.23*k)).add(point)
+   }
   }else if(stat.won&&level.preview){
    point.set(11.95,.28,1.8)
    desired.set(-Math.cos(yaw)*Math.cos(elev),Math.sin(elev),Math.sin(yaw)*Math.cos(elev)).multiplyScalar(dist).add(point)
@@ -484,5 +502,5 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    return [clamp((projected.x+1)*innerWidth/2,85,innerWidth-85),clamp((1-projected.y)*innerHeight/2,118,innerHeight-95)]
   }
  }
- return {draw,apply,scan,resize,r,auto,replay,restore(){building.replay(null);shadowDirty=true}}
+ return {draw,apply,scan,resize,r,auto,replay,restore(){effects(replay.final(),[],true);building.replay(null);shadowDirty=true}}
 }

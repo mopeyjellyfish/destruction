@@ -8,7 +8,7 @@ export class Sound {
   this.bus=c.createGain();this.bus.gain.value=.34;const limiter=c.createDynamicsCompressor()
   limiter.threshold.value=-6;limiter.knee.value=5;limiter.ratio.value=12
   limiter.attack.value=.002;limiter.release.value=.16
-  this.bus.connect(limiter);limiter.connect(c.destination)
+  this.bus.connect(limiter);limiter.connect(c.destination);this.output=limiter
   this.noise=c.createBuffer(1,c.sampleRate,c.sampleRate)
   const samples=this.noise.getChannelData(0)
   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
@@ -97,6 +97,14 @@ export class Sound {
    amp.gain.exponentialRampToValueAtTime(.001,at+length)
    tone.connect(amp);amp.connect(this.bus);tone.start(at);tone.stop(at+length)
   }
+ }
+ recordTrack(){
+  if(!this.enabled||!this.ctx?.createMediaStreamDestination)return
+  if(!this.recorder){
+   this.recorder=this.ctx.createMediaStreamDestination()
+   this.output.connect(this.recorder)
+  }
+  return this.recorder.stream.getAudioTracks()[0]?.clone()
  }
  stop(){this.ctx?.suspend()}
  strain(e,p,t){

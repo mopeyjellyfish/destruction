@@ -1,3 +1,4 @@
+import {cinema} from './cinema.mjs'
 import source from '../../assets/level.json' with {type:'json'}
 import {achievements,seasonalCard} from './honours.mjs'
 import {expenses,invoice} from './offers.mjs'
@@ -312,16 +313,7 @@ $('retry').onclick=()=>{
  $('retry').hidden=true
  play(true)
 }
-$('reel').onclick=()=>{
- if(!scene.replay.ready)return
- scene.replay.start();view.cut=true;view.survey=false;scene.scan(false)
- $('endReel').hidden=false;change('cinema')
-}
-function endReel(){
- view.clip=null;view.cut=true;scene.restore()
- $('endReel').hidden=true;change('complete')
-}
-$('endReel').onclick=endReel
+const viewer=cinema(canvas,view,change,()=>scene,fmt,audio)
 $('photo').onclick=()=>{change('hud');view.survey=false;scene.scan(false);view.mode=2;view.cut=true;message('Drag to orbit · Esc for results')}
 document.addEventListener('pointerlockchange',()=>{
  const locked=document.pointerLockElement===canvas
@@ -335,7 +327,12 @@ function hold(key){pressed.add(key);send('down',{key})}
 function release(key){if(pressed.delete(key)&&!driver.has(key))send('up',{key})}
 window.addEventListener('keydown',e=>{
  const key=e.key.toLowerCase()
- if(mode==='cinema'){if(key==='escape'||key===' ')endReel();return}
+ if(mode==='cinema'){
+  if(key==='escape'||document.activeElement?.tagName!=='SELECT'&&[' ','arrowleft','arrowright','c'].includes(key)){
+   e.preventDefault();viewer.key(key)
+  }
+  return
+ }
  if($('crewBox').open)return
  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
  if(walk&&/^[1-6]$/.test(key)&&frame?.site?.p.foot&&['start','hud'].includes(mode)){
@@ -547,17 +544,14 @@ function render(t){
  view.player=samplePose(previous&&previousPlayer,frame.site?.p,alpha)
  let machine=mixMachine(previous,frame.m,alpha)
  if(mode==='cinema'){
-  const clip=scene.replay.advance(dt)
-  if(!clip)endReel()
-  else{
-   view.clip=clip
-   machine=mixMachine(clip.a.m,clip.b.m,clip.t)
-   view.site=frame.site?{...frame.site,others:clip.a.others}:null
-  }
+  const clip=view.clip=viewer.advance(dt)
+  machine=mixMachine(clip.a.m,clip.b.m,clip.t)
+  view.site=frame.site?{...frame.site,others:clip.a.others}:null
+  if(clip.step&&!clip.done)audio.update(machine,clip.edits.flatMap(e=>e.fx),clip.a.player)
  }
  view.seconds=(view.clip?view.clip.a.tick+(view.clip.b.tick-view.clip.a.tick)*view.clip.t:frame.tick)/hz
  view.weather=weather.value
- const projected=scene.draw(running||view.clip?dt:0,machine,view,frame.score,alpha)
+ const projected=scene.draw(running?dt:view.clip?.step||0,machine,view,frame.score,alpha)
  if(mode==='hud'){
   if(!frame.score.won&&!view.survey&&quality.value==='auto')scene.auto.sample(t)
   if(stats)meter(t)
@@ -648,7 +642,7 @@ worker.onmessage=({data})=>{
  if(frame.score.won){
   change('complete')
   $('reel').hidden=!scene.replay.ready
-  audio.cue(0,true);stopSound=setTimeout(()=>audio.stop(),950)
+  audio.cue(0,true);stopSound=setTimeout(()=>{if(mode!=='cinema')audio.stop()},950)
   const peak=frame.score.chain.best
   $('highlights').innerHTML='<div><b>'+frame.score.count.toLocaleString()+'</b> Pieces released</div><div><b>'+peak.toLocaleString()+'</b> Biggest chain</div><div><b>'+fmt(frame.tick)+'</b> Time</div>'
   if(document.pointerLockElement)document.exitPointerLock()

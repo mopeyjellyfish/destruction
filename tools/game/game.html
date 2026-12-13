@@ -148,6 +148,12 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 #sequence em{font-style:normal}
 #sequence.busy kbd,#sequence.busy span,#sequence.empty em,#sequence.empty span,#sequence.empty span+em,#sequence.empty kbd:nth-of-type(2){display:none}
 @media(max-width:760px){#sequence{font-size:12px;bottom:96px;padding:8px;gap:5px}#sequence b{min-width:0}#sequence i{width:15px}}
+#cinema{position:fixed;left:50%;transform:translateX(-50%);bottom:4%;width:min(94vw,920px);padding:12px 15px;box-sizing:border-box;background:#0d1719ed;border-top:2px solid var(--amber);box-shadow:0 8px 48px #0005}
+#cinema .row{gap:8px}#cinema .tools{flex-wrap:wrap;margin-top:9px}
+#cinema .tools>*{min-height:37px;padding:8px 12px;font-size:14px;flex:1 0 auto;box-sizing:border-box}
+#cinema #scrub{flex:1;width:auto;accent-color:var(--amber);cursor:pointer;pointer-events:auto}
+#saveFilm{font:700 14px Sans;background:#76ebc7;color:#14201f;border-radius:4px;text-decoration:none;text-align:center}
+#filmNote{font:12px Mono;color:var(--amber)}
 </style></head>
 <body><canvas id="game"></canvas><div class="wash"></div>
 <section id="start" class="screen" hidden>
@@ -183,7 +189,19 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 <div class="btns"><button class="primary" id="resume">Back</button><button id="restart">Restart job</button><button class="crewHost">Co-op</button><button id="handoff" hidden>Hire cleanup</button><button id="pauseDesk">Job board</button></div>
 </div></section>
 <section id="complete" class="screen" hidden><div class="sheet"><div class="tag">Contract 01 &nbsp; / &nbsp; Complete</div><h2>Site cleared</h2><p id="result"></p><div id="highlights"></div><div id="earned" hidden></div><div id="receipt" hidden></div><p id="after"></p><div class="btns"><button class="primary" id="again">Play again</button><button id="retry" hidden>Replay</button><button id="copyScore" hidden>Copy challenge</button><button id="reel" hidden>Watch collapse</button><button id="photo">Inspect site</button><button id="home">Change machine</button></div></div></section>
-<button id="endReel" hidden style="position:fixed;bottom:5%;right:5%;z-index:10">Esc · Back to results</button>
+<div id="cinema" hidden>
+ <div id="filmNote" role="status"></div>
+ <div class="row"><span class="small" id="timeFilm"></span><input id="scrub" type="range" aria-label="Playback position" min="0" max="10000" value="0"></div>
+ <div class="row tools">
+  <button id="playFilm" class="primary">Pause</button>
+  <select id="spanFilm" aria-label="Footage"><option value="best">Biggest fall</option><option value="all">Full session</option></select>
+  <select id="angle" aria-label="Replay camera"><option value="orbit">Orbit</option><option value="crane">Overhead</option><option value="street">Street</option><option value="detail">Impact</option></select>
+  <select id="rate" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+  <button id="recordFilm">Export video</button><a id="saveFilm" hidden>Save video</a>
+  <button id="endReel">Back to results</button>
+ </div>
+</div>
+
 <section id="loading" class="screen">
 <div class="timecard">
 <div class="printHead">LOWLINE <small id="clockId">№ 0001</small></div>

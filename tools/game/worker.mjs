@@ -20,7 +20,7 @@ const resetInput=()=>{input={dx:0,dy:0,wheel:0,clicks:0,keys:new Set(),toggle:fa
 // a transfer buffer returns, and ship only the newest pose for each of them.
 const pool=[]
 let bytes=0,peak=0,trial
-function send(full=false){
+function send(full=false,remount=false){
  if(!pool.length&&!full&&!job.won)return
  const raw=pool.pop()??new ArrayBuffer(bytes)
  const out=new Float32Array(raw)
@@ -34,7 +34,7 @@ function send(full=false){
  job.changed.clear()
  const data=out.subarray(0,i)
  const pending=full?0:clock.due+(performance.now()-clock.last)/stepMs
- postMessage({type:'frame',data,site:job.site?.frame(full),m:job.m,score:job.score,fx:job.fx.splice(0),tick:job.tick,full,cost:peak,
+ postMessage({type:'frame',remount,data,site:job.site?.frame(full),m:job.m,score:job.score,fx:job.fx.splice(0),tick:job.tick,full,cost:peak,
   pending,measuredAt:performance.now(),lost:clock.lost,solver:job.fast?'Fast':'Rapier'},[raw])
  peak=0
 }
@@ -126,7 +126,7 @@ self.onmessage=async({data:d})=>{
    if(!fleet.includes(d.vehicle)||job.m.vehicle===d.vehicle)break
    resetInput();job.mount(d.vehicle)
    job.score.held=undefined
-   send(true)
+   send(true,true)
    if(d.checkpoint)save()
    break
   case 'play':

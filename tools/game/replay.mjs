@@ -1,47 +1,132 @@
-// Keep a short sliding window at 20 samples/s. Freeze the largest chain
-// after the debris lands. No pixel readback or second physics simulation.
+// Retain only moving bodies, with 4 mm position precision and signed
+// quaternion components. The two decoded poses are reused throughout play.
+const interval=3,limit=32*1024*1024
+const encode=(b,i)=>Math.max(-32767,Math.min(32767,Math.round(b*(i<4?256:32767))))
+function pack(changed,poses){
+ const out=new Int16Array(changed.size*8)
+ let k=0
+ for(const id of changed){
+  const o=id*8
+  out[k++]=id
+  for(let i=1;i<8;i++)out[k++]=encode(poses[o+(i<4?i-1:i)],i)
+ }
+ return out
+}
+function decode(data,poses){
+ for(let j=0;j<data.length;j+=8){
+  const o=data[j]*8
+  for(let i=1;i<4;i++)poses[o+i-1]=data[j+i]/256
+  const norm=Math.hypot(data[j+4],data[j+5],data[j+6],data[j+7])||1
+  for(let i=4;i<8;i++)poses[o+i]=data[j+i]/norm
+ }
+}
+
+function changes(){return {changes:new Map(),soot:new Map(),splits:[],fx:[]}}
+function append(to,site,fx){
+ for(const [id,list] of site?.changes||[])to.changes.set(id,list)
+ for(const [id,list] of site?.soot||[])to.soot.set(id,list)
+ if(site?.splits?.length)to.splits.push(...site.splits)
+ if(fx?.length)to.fx.push(...fx.slice(0,16))
+}
+function events(s){
+ return {changes:Array.from(s.changes),soot:Array.from(s.soot),splits:s.splits,fx:s.fx}
+}
+
 export function collapseReplay(){
- let buffer=[],best=[],last=-1,released=0,peak=0,deadline=0,dirty=false
- let cursor=0,time=0
- const save=()=>{best=buffer.slice();deadline=0}
+ let stateTick=-1
+ let frames=[],base,previous,next,bytes=0,stride=interval
+ let released=0,peak=0,moment=0,time=0,cursor=-1,mark=0,end=0
+ let waiting=changes(),dirty=false,focus
+ const changed=new Set()
+ // Lower temporal resolution for unusually busy sessions without losing
+ // the beginning of the job, structural splits or the settling frame.
+ function reduce(){
+  let write=1
+  for(let i=1;i<frames.length;i+=2){
+   const a=frames[i],b=frames[i+1]
+   if(!b){frames[write++]=a;break}
+   changed.clear()
+   for(const frame of [a,b]){
+    decode(frame.delta,next)
+    for(let k=0;k<frame.delta.length;k+=8)changed.add(frame.delta[k])
+   }
+   const delta=pack(changed,next)
+   const record=changes()
+   for(const frame of [a,b])if(frame.events)append(record,frame.events,frame.events.fx)
+   bytes+=delta.byteLength-a.delta.byteLength-b.delta.byteLength
+   frames[write++]={...b,delta,events:a.events||b.events?events(record):null}
+  }
+  changed.clear()
+  frames.length=write;stride*=2
+ }
  function push(frame,poses){
-  const {tick,score,full}=frame
-  if(full){
-   buffer=[];best=[];released=score.count;last=-1;peak=deadline=0
-  }
-  dirty||=full||frame.data.length>0
-  if(score.count>released&&score.chain.count>=peak){
-   peak=score.chain.count
-   deadline=tick+125
-  }
+  const {tick,score,full,site,data,fx}=frame
+  if(full&&!frame.remount||!base){
+   focus=null;stateTick=-1
+   base=poses.slice();previous=base.slice();next=base.slice()
+   bytes=peak=0;stride=interval;frames=[];cursor=-1;changed.clear()
+   released=score.count;moment=tick;dirty=false;waiting=changes()
+  }else for(let i=0;i<data.length;i+=9)changed.add(data[i])
+  if(score.count>released&&score.chain.count>=peak){peak=score.chain.count;moment=tick}
   released=score.count
-  if(!full&&!score.won&&last>=0&&tick-last<3)return
-  if(!dirty&&!deadline)return
-  // Reuse idle poses during the settling period. Recycle old typed arrays
-  // unless they belong to the selected highlight.
-  const previous=buffer.at(-1)
-  if(previous&&tick-previous.tick>12){
-   buffer.length=0
-   buffer.push({...previous,tick:tick-12})
+  if(!frame.remount&&(site?.changes?.length||site?.soot?.length||site?.splits?.length||fx?.length)){
+   dirty=true;append(waiting,site,fx)
+   const hit=fx?.find(e=>e[0]==='burst')||fx?.find(e=>e[0]!=='land')
+   if(hit&&(tick-stateTick>45||!focus)){focus=hit.slice(1,4);stateTick=tick}
   }
-  const old=buffer.length>=73?buffer.shift():null
-  let sample=previous?.sample
-  if(dirty||!sample){
-   sample=old&&old.sample!==buffer[0]?.sample&&!best.some(b=>b.sample===old.sample)?old.sample:new Float32Array(poses.length)
-   sample.set(poses)
-  }
-  buffer.push({sample,tick,m:frame.m,others:frame.site?.others})
-  dirty=false;last=tick
-  if(deadline&&(score.won||tick>=deadline))save()
+  if(!full&&!score.won&&tick-frames.at(-1).tick<stride)return
+  const delta=pack(changed,poses)
+  changed.clear()
+  bytes+=delta.byteLength
+  const p=site?.p
+  const player=p&&{x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:p.pitch,foot:p.foot,tool:p.tool,move:p.move,pace:p.pace,
+   vy:p.vy,swing:p.swing,motor:{age:p.motor?.age,power:p.motor?.power}}
+  frames.push({tick,focus,player,m:frame.m,others:site?.others,delta,events:dirty?events(waiting):null})
+  if(dirty){waiting=changes();dirty=false}
+  if(bytes>limit||frames.length>30000)reduce()
  }
- function start(){cursor=0;time=best[0].tick}
+ function start(all=false){
+  const last=frames.at(-1).tick
+  end=all||!peak?last:Math.min(last,moment+135)
+  mark=all||!peak?frames[0].tick:Math.max(frames[0].tick,end-245)
+  seek(0)
+ }
+ function seek(fraction){
+  cursor=-1
+  time=mark+Math.max(0,Math.min(1,fraction))*(end-mark)
+ }
+ function state(index){
+  const total=changes()
+  for(let j=0;j<=index;j++){
+   const e=frames[j].events
+   if(e)append(total,e,null)
+  }
+  return events(total)
+ }
  function advance(dt){
-  const end=best.at(-1).tick
-  time+=dt*36
-  if(time>end+14)return
-  while(cursor+2<best.length&&best[cursor+1].tick<time)cursor++
-  const a=best[cursor],b=best[cursor+1]
-  return {a,b,t:Math.min(1,(time-a.tick)/Math.max(1,b.tick-a.tick)),progress:Math.min(1,(time-best[0].tick)/Math.max(1,end-best[0].tick))}
+  const reset=cursor<0
+  if(!reset)time=Math.min(end,time+dt*60)
+  if(reset){
+   previous.set(base);next.set(base)
+   cursor=0
+   while(cursor+1<frames.length&&frames[cursor+1].tick<=time)decode(frames[++cursor].delta,previous)
+   next.set(previous)
+   if(cursor+1<frames.length)decode(frames[cursor+1].delta,next)
+  }
+  const edits=reset?[state(cursor)]:[]
+  while(cursor+1<frames.length&&frames[cursor+1].tick<=time){
+   cursor++
+   const swap=previous;previous=next;next=swap
+   next.set(previous)
+   if(cursor+1<frames.length)decode(frames[cursor+1].delta,next)
+   if(frames[cursor].events)edits.push(frames[cursor].events)
+  }
+  const a=frames[cursor],b=frames[cursor+1]||a
+  const t=(time-a.tick)/Math.max(1,b.tick-a.tick)
+  return {a:{tick:a.tick,m:a.m,player:a.player,others:a.others,sample:previous},b:{tick:b.tick,m:b.m,sample:next},
+   t,edits,reset,done:time>=end,progress:(time-mark)/Math.max(1,end-mark),
+   focus:a.focus,split:b.events?.splits,elapsed:time-mark,duration:end-mark}
  }
- return {push,start,advance,get ready(){return best.length>1}}
+ return {push,start,seek,advance,final:()=>state(frames.length-1),
+  get ready(){return frames.length>1&&frames.at(-1).tick>frames[0].tick}}
 }
