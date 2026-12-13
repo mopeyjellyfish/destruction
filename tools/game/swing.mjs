@@ -3,8 +3,9 @@ import {v,clamp} from './machine.mjs'
 import {windTicks,strokeAngle} from './tool-motion.mjs'
 const mix=T.MathUtils.lerp,curve=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
 const axis=v(0,1,0),forward=v(0,0,1),face=v(.129,.526,0)
+const direction=v(),cuff=v(),shoulder=v(),d=v(),pole=v(),elbow=v()
 function bone(mesh,root,tip,length){
- const dir=tip.clone().sub(root)
+ const dir=direction.subVectors(tip,root)
  mesh.position.copy(root)
  mesh.scale.y=dir.length()/length
  mesh.quaternion.setFromUnitVectors(axis,dir.normalize())
@@ -13,17 +14,18 @@ function bone(mesh,root,tip,length){
 // At full reach the shoulder follows the grip before the fabric stretches.
 function sleeve(arm,wrist,extension){
  const {sign:s,hand,fore,upper}=arm
- const cuff=v(-.095,-.013,s*.055).applyQuaternion(hand.quaternion).add(hand.position).applyQuaternion(wrist.quaternion).add(wrist.position)
- const shoulder=v(s*.211,-.219,.073-extension*.107)
- const d=cuff.clone().sub(shoulder)
+ cuff.set(-.095,-.013,s*.055).applyQuaternion(hand.quaternion).add(hand.position).applyQuaternion(wrist.quaternion).add(wrist.position)
+ shoulder.set(s*(.206+.017*extension),-.226+extension*.037,.073-extension*(s<0?.126:.081))
+ d.subVectors(cuff,shoulder)
  const len=Math.max(.001,d.length())
  d.multiplyScalar(1/len)
  if(len>.661)shoulder.addScaledVector(d,(len-.661)*.78)
- const distance=shoulder.distanceTo(cuff)
+ const distance=Math.max(.001,shoulder.distanceTo(cuff))
  const along=(.34**2-.321**2+distance**2)/(2*distance)
- const pole=v(s*.92,-.92,.14)
+ // Allow the elbow to follow wrist pronation on the wrap handle.
+ pole.set(s*(.79+.25*extension),-1,.14).addScaledVector(direction.set(0,0,s).applyQuaternion(hand.quaternion).applyQuaternion(wrist.quaternion),.32)
  pole.addScaledVector(d,-d.dot(pole)).normalize()
- const elbow=shoulder.clone().addScaledVector(d,along).addScaledVector(pole,Math.sqrt(Math.max(.0006,.34**2-along**2)))
+ elbow.copy(shoulder).addScaledVector(d,along).addScaledVector(pole,Math.sqrt(Math.max(.0006,.34**2-along**2)))
  bone(upper,shoulder,elbow,.338);bone(fore,elbow,cuff,.317)
 }
 export function handTools(holder,wrist,assets){
@@ -32,12 +34,13 @@ export function handTools(holder,wrist,assets){
   holder.add(fore,upper);wrist.add(hand)
   return {hand,fore,upper,sign}
  })
- const contact=v(),q=new T.Quaternion(),rot=new T.Quaternion()
+ const euler=new T.Euler(),right=v(1,0,0),contact=v(),q=new T.Quaternion(),rot=new T.Quaternion()
  const links=new T.InstancedMesh(assets.chainLink.geometry,assets.chainLink.material,65)
  wrist.add(links)
  const matrix=new T.Matrix4(),plane=new T.Quaternion(),tip=v(),tipOffset=v(),rollAxis=v(0,0,1)
  // Guide bar is a racetrack, with links returning on the underside.
  const run=.444,r=.058,arc=Math.PI*r,path=2*(run+arc)
+ let lastTravel=-1
  function chain(distance){
   for(let i=0;i<links.count;i++){
    const at=(i/links.count*path+distance)%path
@@ -62,10 +65,10 @@ export function handTools(holder,wrist,assets){
    return
   }
   if(p.tool===3){
-   const f=curve(m.feed,0,1),strike=m.phase===0?1:m.phase===1?-.5:-.25
+   const f=curve(m.feed,0,1),strike=Math.cos(m.phase*2*Math.PI/3)
    const pulse=strike*m.load,depth=mix(1.07,m.extension,f)
    const tilt=Math.max(.36-.09*f,Math.acos(clamp((depth-.17)/.71,0,1)))
-   wrist.quaternion.setFromEuler(new T.Euler(0,Math.PI/2+.46-.2*f,tilt+.004*pulse,'YXZ'))
+   wrist.quaternion.setFromEuler(euler.set(0,Math.PI/2+.46-.2*f,tilt+.004*pulse,'YXZ'))
    tip.set((.09+sway)*(1-f)+.0017*pulse,(-.126+bob)*(1-f)+.002*pulse,-depth+.006*pulse)
    assets.chisel.position.x=.012*pulse
    tipOffset.set(.71,.034,0)
@@ -87,33 +90,39 @@ export function handTools(holder,wrist,assets){
    const lifted=clamp(Math.abs(m.rollSpeed)*.13,0,1)
    const press=clamp(m.bite/(recip?.14:.21),0,1)
    const tipX=recip?.62:.735
-   const carry=clamp(m.extension-.11,tipX-.035,tipX+.44)
+   const carry=tipX+.414
    const depth=mix(carry,m.extension,f)
    // Swing the rear handle outward in tight quarters. The moving tooth
    // meets the picked entry point at any reach, including near a wall.
    const clearance=Math.acos(clamp((depth-.19)/tipX,0,1))
-   const tilt=Math.max(clearance,(recip?.19:.235)+f*(recip?.20:.24)+.115*press+.055*rock+.06*lifted)+shake
+   const tilt=Math.max(clearance,(recip?.17:.206)+f*(recip?.24:.28)+.115*press+.046*rock+.06*lifted)+shake
    const inset=clamp(m.bite/Math.max(.45,Math.cos(tilt)),0,recip?.207:.39)
    plane.setFromAxisAngle(rollAxis,roll)
-   q.setFromEuler(new T.Euler(0,Math.PI/2,tilt,'YXZ'))
+   q.setFromEuler(euler.set(0,Math.PI/2,tilt,'YXZ'))
    wrist.quaternion.copy(plane.multiply(q))
    // Yaw the whole carry pose in camera space after rolling. This keeps
    // the handle below the sight line even with the bar turned sideways.
-   rot.setFromAxisAngle(axis,(recip?.39:.48)*(1-f)*(1-.87*grip))
+   rot.setFromAxisAngle(axis,(recip?.39:.48)*(1-f)*(1-.76*grip))
    wrist.quaternion.premultiply(rot)
-   tip.set((.009+sway)*(1-f)+m.slideX*f,(-.105-.092*grip+bob)*(1-f)+shake+m.slideY*f,-depth+.082*lifted)
+   // Drop the rear housing below the cut as the blade turns broadside.
+   // Rotate around the engaged tooth so the kerf stays under the sight.
+   rot.setFromAxisAngle(right,grip*(.054+.097*f)+.017*m.load)
+   wrist.quaternion.premultiply(rot)
+   tip.set((.009+sway)*(1-f)+m.slideX*f,(-.089-.038*grip+bob)*(1-f)+shake+m.slideY*f,-depth+.038*lifted)
    tipOffset.set(tipX-inset,recip?.026:.033-Math.min(.057,inset*.81),0)
    wrist.position.copy(tip).sub(tipOffset.applyQuaternion(wrist.quaternion))
    wrist.position.z+=shake-(recip?.003:0)*crank*m.power
    assets.recipBlade.position.x=.0152*crank
-   if(!recip)chain(m.travel)
+   if(!recip&&m.travel!==lastTravel){chain(m.travel);lastTravel=m.travel}
    arms[1].hand.position.set(-.154,-.046,0)
    arms[1].hand.rotation.set(0,0,-.22)
    // The leading palm slides into the load on the rubber boot and
    // turns around the wrap handle as the chain rolls onto its side.
-   const wrap=curve(grip,0,1)
-   arms[0].hand.position.set(recip?.247+.022*f:.108-.014*f,recip?.034:.086+.112*Math.sin(wrap*Math.PI*.5),recip?0:-.139+.041*(1-Math.cos(wrap*Math.PI*.5)))
-   arms[0].hand.rotation.set(recip?-.09*grip:-.96*wrap,0,recip?Math.PI/2:-.174)
+   const wrap=curve(grip,.06,.98),corner=curve(wrap,.27,.66)
+   const up=curve(wrap,0,.4),across=curve(wrap,.48,1)
+   if(recip)arms[0].hand.position.set(.253+.017*f,.042,-.009)
+   else arms[0].hand.position.set(.105-.015*up-.02*corner,.088+.086*up+.027*corner,-.138+.025*corner+.086*across)
+   arms[0].hand.rotation.set(recip?0:-Math.PI*.5*corner,recip?.19-.44*grip:0,recip?Math.PI/2:-.174*(1-corner))
    for(const arm of arms)sleeve(arm,wrist,f)
    return
   }
@@ -129,26 +138,31 @@ export function handTools(holder,wrist,assets){
   const forwardTravel=clamp((depth-.655)/Math.sin(strokeAngle),.04,.99)
   // A moving grip and rotating haft trace an arc. A miss carries the head
   // past center, while a hard surface sends it back along the same arc.
-  const restX=.343+sway
-  const restY=.046+bob
+  const restX=.374+sway
+  const restY=.059+bob
   const restZ=-.845+bob*.4
-  const spring=m.age<0?0:p.kick*Math.sin(m.age*1.29)*Math.exp(-m.age*.31)
+  const age=Math.max(0,m.age-1+alpha)
+  const spring=p.kick*Math.sin(age*1.29)*Math.exp(-age*.31)
+  const deflect=curve(age,0,6)*stroke
   const scoop=Math.sin(recovery*Math.PI)
   // The hands peel away on a curved return rather than retracing the blow.
-  contact.set(restX*relax-.416*sine*stroke+.089*scoop+.014*spring,
-   restY*relax+(-.323*sine+.092*(1-Math.cos(angle)))*stroke-.127*scoop,
-   restZ*relax-(depth+forwardTravel*sine)*stroke+.128*scoop+.025*spring)
-  const pitch=-.54*relax+.092*wind-swing*clamp(.13+.69*(depth-.36),.1,.87)-Math.max(0,angle)*.45*stroke+.09*scoop
-  const yaw=.84*relax+1.22*wind+1.57*swing+.23*scoop
-  const roll=.387*relax+.08*wind+.49*swing+m.lean*relax+.06*spring-.21*scoop
-  q.setFromEuler(new T.Euler(0,yaw,pitch,'YXZ'))
+  contact.set(restX*relax-.376*sine*stroke+.084*scoop+.014*spring+m.glanceX*deflect,
+   restY*relax+(-.24*sine+.062*(1-Math.cos(angle)))*stroke-.084*scoop+m.glanceY*deflect,
+   restZ*relax-(depth+forwardTravel*sine)*stroke+.092*scoop+.025*spring-m.give*deflect)
+  const pitch=-.59*relax-.014*wind-swing*clamp(.13+.69*(depth-.36),.1,.87)-Math.max(0,angle)*.45*stroke+.09*scoop
+  const yaw=.84*relax+1.16*wind+1.57*swing+.22*scoop-.86*m.glanceX*deflect
+  const roll=.315*relax+.144*wind+.45*swing+m.lean*relax+.085*spring-.17*scoop
+  q.setFromEuler(euler.set(0,yaw,pitch,'YXZ'))
   rot.setFromAxisAngle(forward,roll)
   wrist.quaternion.copy(rot.multiply(q))
-  wrist.position.copy(contact).sub(face.clone().applyQuaternion(wrist.quaternion))
-  arms[0].hand.position.set(0,.209-.021*wind-.282*stroke*curve(progress,.06,.91),0)
-  arms[1].hand.position.set(0,-.17-.109*wind-.055*swing,0)
+  wrist.position.copy(contact).sub(tipOffset.copy(face).applyQuaternion(wrist.quaternion))
+  // Choke up on a short blow. The lead hand slides down the shaft
+  // through acceleration, then returns after the head clears the work.
+  const slide=curve(progress,.1,.96)*stroke
+  arms[0].hand.position.set(0,.252+.025*wind-slide*clamp(.036+.38*(depth-.61),.044,.291),0)
+  arms[1].hand.position.set(0,-.122-.109*wind-.058*swing,0)
   for(const arm of arms){
-   arm.hand.rotation.set(0,arm.sign*(.085*wind-.105*swing+.16*scoop),0)
+   arm.hand.rotation.set(0,arm.sign*(.26*relax+.29*wind-.16*swing+.21*scoop-.052*spring),0)
    sleeve(arm,wrist,swing)
   }
  }

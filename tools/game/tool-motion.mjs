@@ -6,7 +6,7 @@ import {dt} from './clock.mjs'
 export const windTicks=9,strokeAngle=.98
 export const headMass=4
 export function motor(){
- return {slideX:0,slideY:0,yaw:0,pitch:0,turn:0,lift:0,lean:0,heave:0,speed:0,angle:-strokeAngle,old:-strokeAngle,
+ return {gait:0,landing:0,glanceX:0,glanceY:0,give:0,slideX:0,slideY:0,yaw:0,pitch:0,turn:0,lift:0,lean:0,heave:0,speed:0,angle:-strokeAngle,old:-strokeAngle,
   age:-1,roll:0,rollSpeed:0,autoRoll:0,holdRoll:0,bite:0,phase:0,power:0,feed:0,load:0,travel:0,stroke:0,closing:0,extension:1,through:0,entry:1,depth:0,hitSpeed:0}
 }
 export function carry(p,dx,dy,strafe,vertical){
@@ -22,6 +22,20 @@ export function carry(p,dx,dy,strafe,vertical){
  m.lean+=(clamp(strafe*.022+m.turn*.041,-.185,.185)-m.lean)*.21
  m.heave+=(clamp(vertical*.013,-.041,.041)-m.heave)*.22
 }
+// The normal points out of the face. Project it onto the screen so a
+// glancing blow skates along that face. Never move the point of impact.
+const normal=v()
+export function contactResponse(p,hit,mat,opened){
+ const {u,side}=hit,m=p.motor
+ const strength=clamp(m.hitSpeed/7,0,1)
+ const travel=opened?.102:u.live?.053:mat.travel*(hit.backed?.45:1)
+ m.give=travel*strength
+ normal.setScalar(0).setComponent(Math.abs(side)-1,Math.sign(side)).applyQuaternion(u.q)
+ const c=Math.cos(p.yaw),s=Math.sin(p.yaw)
+ const drag=strength*(opened?.009:.028+.078*mat.bounce)
+ m.glanceX=drag*(normal.x*s+normal.z*c)
+ m.glanceY=drag*(normal.y*Math.cos(p.pitch)+(normal.z*s-normal.x*c)*Math.sin(p.pitch))
+}
 export function swingStep(p,hit,strike,rim){
  const m=p.motor
  m.old=m.angle
@@ -29,6 +43,7 @@ export function swingStep(p,hit,strike,rim){
   if(!p.running&&!p.queued)return
   p.queued=false
   p.kick=0;p.connected=false
+  m.glanceX=m.glanceY=m.give=0
   m.age=-1;m.angle=m.old=-strokeAngle;m.speed=0
  }
  p.swing++
@@ -59,12 +74,12 @@ export function swingStep(p,hit,strike,rim){
    strike(hit)
    m.recover=hit?28-Math.round(p.kick*5):29
    // Residual speed drives follow-through. Hard contact reverses it.
-   m.speed*=hit?.35-p.kick*1.17:.88
+   m.speed*=hit?.23+2.7*m.give-p.kick*1.13:.88
    return
   }
  }else{
   m.age++
-  const follow=p.connected?.19-p.kick*.29:.73
+  const follow=p.connected?.068+1.9*m.give-p.kick*.23:.73
   const a=95*(follow-m.angle)-14.4*m.speed
   m.speed+=a*dt
   m.angle+=m.speed*dt
@@ -87,7 +102,7 @@ function uprightRoll(p,hit){
  const up=width.y*Math.cos(p.pitch)+(width.z*s-width.x*c)*Math.sin(p.pitch)
  return 1+Math.atan2(up*Math.sign(right),Math.abs(right))/(Math.PI*.5)
 }
-export function sawStep(p,hit,compatible,override){
+export function sawStep(p,hit,compatible,override,material){
  const m=p.motor,chain=p.tool===2
  // Once the far face clears, do not chase the background with the arm.
  // Keep the entry fixed until the blade has backed out of the slot.
@@ -116,7 +131,12 @@ export function sawStep(p,hit,compatible,override){
  const contact=hit&&p.running&&m.feed>.74&&engaged&&!m.through
  if(hit?.pass&&!hit.pass.tangent)m.depth=0
  if(!m.through)m.bite+=((contact&&compatible?m.depth:0)-m.bite)*(engaged?.21:.52)
- m.load+=((contact?(compatible?.69:1):0)-m.load)*.24
+ // The same work rates that drive the kerf govern motor bog and hand
+ // vibration. A deep cut loads more teeth than the first touch.
+ const rateInMaterial=chain?material?.chain:material?.recip
+ const resistance=rateInMaterial?clamp((chain?1.30:.74)/rateInMaterial,.27,.91):.69
+ const load=clamp(resistance+.12*clamp(m.bite/.14,0,1),0,1)
+ m.load+=((contact?(compatible?load:1):0)-m.load)*.24
  const target=p.running?1-m.load*(chain?.28:.205):0
  m.power+=(target-m.power)*(p.running?(chain?.134:.26):chain?.086:.15)
  if(m.power<.001)m.power=0
@@ -129,4 +149,27 @@ export function sawStep(p,hit,compatible,override){
  }
  m.phase=(m.phase+dt*m.power*(chain?5.34:7.6))%(Math.PI*2)
  return contact&&m.power>.38
+}
+
+// Only sample continuous pose channels. Keep mouse aim, contacts, player
+// commands and the queued swing on the current simulation tick.
+const bodyFields=['x','y','z','pace','draw']
+const handFields=['slideX','slideY','lean','heave','gait','landing','yaw','pitch','roll','rollSpeed','extension','load','power','feed','bite']
+function cycle(a,b,t,period){
+ return a+(b-a+(b<a?period:0))*t
+}
+export function poseSampler(){
+ const pose={},motion={}
+ return (a,b,t)=>{
+  if(!a?.foot||!b?.foot||a.tool!==b.tool||t>=1||b.tool>=4)return b
+  Object.assign(pose,b)
+  pose.motor=Object.assign(motion,b.motor)
+  for(const k of bodyFields)pose[k]=a[k]+(b[k]-a[k])*t
+  const x=a.motor,y=b.motor
+  for(const k of handFields)motion[k]=x[k]+(y[k]-x[k])*t
+  motion.phase=cycle(x.phase,y.phase,t,b.tool===3?3:Math.PI*2)
+  motion.travel=cycle(x.travel,y.travel,t,128)
+  motion.stroke=cycle(x.stroke,y.stroke,t,Math.PI*2)
+  return pose
+ }
 }

@@ -4,6 +4,7 @@ import {takeShift,closeShift,shiftDay,shiftPay,cardPay,extraPay,accept,specialty
 import {fov} from './scale.mjs'
 import {hz,stepMs,settleTicks} from './clock.mjs'
 import {initialQuality} from './quality.mjs'
+import {poseSampler} from './tool-motion.mjs'
 import {makeScene} from './scene.mjs'
 import {describe} from './fleet.mjs'
 import {clamp,fleet} from './machine.mjs'
@@ -34,7 +35,8 @@ let vehicle=fleet.includes(params.get('vehicle'))?params.get('vehicle'):fleet[0]
 if(contract)vehicle=contract.vehicles[0]||fleet[0]
 let info=describe(vehicle,false)
 let stats=params.get('stats')==='1'
-let lastPacket=0,lastPulse=0,previous=null,phase=0
+const samplePose=poseSampler()
+let lastPacket=0,lastPulse=0,previous=null,previousPlayer=null,phase=0
 
 $('perf').hidden=!stats
 let statTime=0,statTick=0,statWorker=0,frames=0,peak=0
@@ -445,6 +447,7 @@ function render(t){
  }
  const alpha=running&&previous?clamp(phase+(now-lastPacket)/stepMs,0,1):1
  view.site=frame.site
+ view.player=samplePose(previous&&previousPlayer,frame.site?.p,alpha)
  const projected=scene.draw(running?dt:0,mixMachine(previous,frame.m,alpha),view,frame.score,alpha)
  if(mode==='hud'){
   if(!frame.score.won&&!view.survey&&quality.value==='auto')scene.auto.sample(t)
@@ -507,6 +510,7 @@ worker.onmessage=({data})=>{
  if(resetting&&!data.full){recycle(data);return}
  lastPacket=performance.now()
  previous=!data.full&&frame&&frame.tick+1===data.tick?frame.m:null
+ previousPlayer=previous&&frame.site?.p
  phase=data.pending||0
  const changed=frame?.site?.p.foot!==data.site?.p.foot
  frame=data;resetting=false;canvas.dataset.vehicle=frame.m.vehicle

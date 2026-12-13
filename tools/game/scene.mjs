@@ -404,7 +404,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
     const rig=attachments(m)
     projected.copy(rig.tip).lerp(rig.wrist,m.vehicle==='dozer'?.75:.21)
    }
-   equip.first(m,p,view,now,alpha,projected,dt)
+   equip.first(m,view.player??p,view,now,alpha,projected,dt)
   }
   const flash=blast.draw(camera,dt,view.survey)
   equip.flash(flash)

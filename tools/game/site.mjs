@@ -10,7 +10,7 @@ import {Ray} from 'three'
 import {v,quat,spawn,fleet,attachments,clamp} from './machine.mjs'
 import {pose,shape,contact} from './contacts.mjs'
 import {capacity,axes,spansSection,cutBasis,cuttingWork,materialFor,impactWork,accumulate,perforated,restoreMark} from './materials.mjs'
-import {motor,carry,swingStep,sawStep} from './tool-motion.mjs'
+import {motor,carry,swingStep,sawStep,contactResponse} from './tool-motion.mjs'
 import {timberMount,knockTimber,fracturedCut} from './timber.mjs'
 import {SwingDoor} from './hinges.mjs'
 function ground(x,z){
@@ -131,7 +131,11 @@ export class Site{
  choose(id){
   if(!this.tools.includes(id))return
   this.stroke=null;this.pass=null;this.notch.held=false;this.notch.locked=false
-  Object.assign(this.p,{tool:id,draw:0,cast:0,secondary:false,swapDown:false,undoDown:false,focusMark:0,target:null,unsuitable:false,guide:null,swing:0,kick:0,running:false,motor:motor(),connected:false,held:false,queued:false,burst:0})
+  // Switching grips resets the tool, not the player's stride.
+  const next=motor()
+  next.gait=this.p.motor?.gait??0
+  next.landing=this.p.motor?.landing??0
+  Object.assign(this.p,{tool:id,draw:0,cast:0,secondary:false,swapDown:false,undoDown:false,focusMark:0,target:null,unsuitable:false,guide:null,swing:0,kick:0,running:false,motor:next,connected:false,held:false,queued:false,burst:0})
  }
  moveFixed(u){
   pose(u.box,u.p,u.q)
@@ -476,6 +480,7 @@ export class Site{
   if(!tool){
    p.kick=open?.09:Math.min(.96,mat.bounce+(backed?.22:0))
    p.kick*=Math.min(1,load.energy/80)
+   if(!breaker)contactResponse(p,hit,mat,open)
    if(wood)p.kick*=u.live?.44:1-.54*Math.min(1,u.wear+load.joint)
   }
   if(!tool||j.tick%4===0||record?.opened){
@@ -540,7 +545,7 @@ export class Site{
      // Release seeds generic debris motion. Replace it with the actual strike.
      u.body.setLinvel(v(),true);u.body.setAngvel(v(),true)
      knockTimber(j,hit,ray,p.motor.hitSpeed)
-     if(snap){p.kick=.15;u.crosscut=u.kind==='stud'&&u.grainAxis===1}
+     if(snap){p.kick=.15;p.motor.give=.074;u.crosscut=u.kind==='stud'&&u.grainAxis===1}
     }else if(sever){
      const twist=delta.copy(point).sub(u.p).cross(ray).multiplyScalar(2.5).clampLength(0,1.4)
      // A standing post pivots about the foot that is still bearing its
@@ -639,7 +644,13 @@ export class Site{
   if(p.x===beforeX)p.vx=0
   if(p.z===beforeZ)p.vz=0
   const travel=Math.hypot(p.x-beforeX,p.z-beforeZ)
-  p.move=travel*60;p.pace+=travel*4.2
+  p.move=travel*60
+  // Steps lengthen at a run. Let the arms coast into a stop instead of
+  // snapping to rest when a foot meets an obstruction.
+  p.pace+=travel*(4.2-.46*Math.max(0,p.move-person.walk))
+  const landingSpeed=p.vy
+  const gait=p.vy?0:p.move
+  p.motor.gait+=(gait-p.motor.gait)*.24
   const floor=this.footing(p.x,p.z)
   if(toggle&&p.y<=floor+.015)p.vy=person.jump
   p.vy-=9.81/60
@@ -647,6 +658,8 @@ export class Site{
   if(y>p.y&&this.blocked(p.x,y,p.z))p.vy=0
   else p.y=y
   if(p.y<=floor)p.vy=0
+  p.motor.landing*=.78
+  if(!p.vy&&landingSpeed<-.85)p.motor.landing=Math.min(.043,-landingSpeed*.012)
   this.nearest()
   if(wheel&&j.tick>=(p.scroll||0)){this.choose(this.tools[(this.tools.length+this.tools.indexOf(p.tool)+Math.sign(wheel))%this.tools.length]);p.scroll=j.tick+12;saw=p.tool===1||p.tool===2}
   p.draw=Math.min(1,p.draw+(down?.26:.074))
@@ -693,14 +706,15 @@ export class Site{
    m.feed+=((p.running?1:0)-m.feed)*.28
    if(hit||!p.running)m.extension+=(p.distance-m.extension)*.54
    const engaged=p.running&&hit&&this.compatible(hit.u)&&m.feed>.76
-   m.load+=((engaged?1:0)-m.load)*.42
+   const resistance=engaged?clamp(.22+1.1*materialFor(hit.u).bounce,.3,1):0
+   m.load+=(resistance-m.load)*.42
    m.phase=(m.phase+1)%3
    if(engaged&&m.phase===0){
     m.hitSpeed=3.45*m.power
     this.strike(hit)
    }
   }
-  else if(sawStep(p,hit,hit&&this.compatible(hit.u),keys.has('right'))){
+  else if(sawStep(p,hit,hit&&this.compatible(hit.u),keys.has('right'),hit&&materialFor(hit.u))){
    if(onTree){if(notch.held){this.use(store[p.tool].id);notch.advance()}}
    else if(this.pass){this.stroke=null;this.strike(hit)}
    else if(!framing(hit.u)){

@@ -68,19 +68,25 @@ for upper in [False,True]:
  # Subdivide the long spans so the fabric shader's diagonal folds have
  # enough silhouette samples. Gather the excess cloth above the wrist.
  for (z,r),(t,w) in zip(rings,rings[1:]):
-  steps=ceil((t-z)/.015)
+  # Sew the high-vis band into the sleeve profile. Sharing the exact
+  # edge rings keeps the weave and tape together through the folds.
+  band=not upper and z==.096
+  steps=8 if band else ceil((t-z)/.015)
   def radius(i):
    u=i/steps
    return m.n(r+(w-r)*u+.002*sin(pi*u))
   for i in range(steps):
-   part(f'cone({radius(i)},{radius(i+1)},{m.n((t-z)/steps)},segs=40)','canvas' if upper else 'denim',(0,0,z+(t-z)*(i+.5)/steps))
+   fabric='canvas' if upper else 'denim'
+   if band and i in [1,2,3]:fabric='alloy' if i==2 else 'tape'
+   part(f'cone({radius(i)},{radius(i+1)},{m.n((t-z)/steps)},segs=40)',fabric,(0,0,z+(t-z)*(i+.5)/steps))
  for i,(z,r) in enumerate(rings[1:-2]):
+  if not upper and z==.096:continue
   part(f'cone({m.n(r+.003)},{m.n(r-.002)},.014,segs=36)','canvas',(0,0,z+.003),(5*(-1)**i,3,0))
  for a in [-1,1]:
   line('piping',[(a*r,0,z) for z,r in rings[1:-1]],.0014)
  if not upper:
-  for z,r,t,mat in [(.11,.071,.024,'tape'),(.111,.0715,.009,'lip'),(.242,.058,.018,'rib'),(.276,.049,.061,'shadow'),(.311,.046,.018,'grip')]:
-   c('alloy' if mat=='lip' else mat,(0,0,z),r,t,'z',40)
+  for z,r,t,mat in [(.242,.058,.018,'rib'),(.276,.049,.061,'shadow'),(.311,.046,.018,'grip')]:
+   c(mat,(0,0,z),r,t,'z',40)
   for i in range(12):c('rib',(0,0,.25+.0046*i),.05,.002,'z',24)
   # Piped side seam with two rows of top stitching and a woven cuff tab.
   for a in [-1.2,1.94]:
@@ -111,7 +117,11 @@ for s in [-1,1]:
        (reach-.002,.03,h-.002),(reach,.015,h-.004),(reach-.001,0,h-.006),
        (reach-.006,-.015,h-.008),(reach-.015,-.026,h-.009),(reach-.026,-.031,h-.009)]
   cord('glove',pts,r,18)
-  pad('tan',*pts[-1],r)
+  pad('wax',*pts[-1],r+.0004)
+  cord('leather',pts[8:],r+.0005,14)
+  # Top-stitch around the rolled edge of the fingertip.
+  x,z,y=pts[-1]
+  cord('seam',[(x-.002+r*sin(a),z-r*cos(a),y-.003) for a in [-1.9,-1.5,-1.1,-.7,-.3,.1,.5]],.00105,8)
   cord('suede',pts[5:9],r+.0006)
   cord('seam',[(x+r*.87,z+.003,y+r*.51) for x,z,y in pts[5:9]],.0011,8)
   for j in range(4):palm('stitched',reach+r,.004+j*.006,h+.002,.0016,.003,.0016,.0006)
@@ -126,11 +136,17 @@ for s in [-1,1]:
         (-.029,-.021,.053),(-.014,-.029,.052),(.001,-.033,.046),(.013,-.034,.036)]
  cord('wax',thumb,.019,22)
  cord('suede',thumb[2:],.0197,22)
- pad('suede',*thumb[-1],.0197)
- cord('seam',[(x-.003,z-.011,h+.016) for x,z,h in thumb[2:]],.0013,8)
- for a,bp in zip(thumb[2:],thumb[3:]):
-  cord('stitched',[(x-.002,z-.008,h+.018) for x,z,h in [a,tuple((u+v)/2 for u,v in zip(a,bp))]],.00085,8)
- cord('wax',[(x+.001,z-.018,h+.007) for x,z,h in thumb[3:]],.0022,10)
+ cord('leather',thumb[5:],.0201,20)
+ pad('leather',*thumb[-1],.0201)
+ # Follow the outside of the thumb instead of offsetting its centreline
+ # by a constant amount (the direction changes at the first joint).
+ edge=[(-.066,-.006,.044),(-.056,-.023,.049),(-.04,-.038,.052),(-.021,-.048,.051),
+       (-.005,-.052,.044),(.01,-.054,.035),(.021,-.051,.028),(.026,-.044,.024)]
+ cord('wax',edge,.0027,10)
+ cord('seam',[(x,z,h-.001) for x,z,h in edge],.0019,10)
+ for a,bp in zip(edge,edge[1:]):
+  for offset in [.04,.55]:
+   cord('stitched',[(a[0]+t*(bp[0]-a[0]),a[1]+t*(bp[1]-a[1]),a[2]+t*(bp[2]-a[2])+.003) for t in [offset,offset+.27]],.00082,8)
  for i in range(4):
   palm('welt',-.017,.085,.037-.025*i,.025,.011,.019,.005)
   palm('knit',-.017,.092,.037-.025*i,.022,.006,.015,.002)

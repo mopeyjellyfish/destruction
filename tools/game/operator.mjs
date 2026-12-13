@@ -158,17 +158,17 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain){
   const lag=p.tool?1-m.feed:1-T.MathUtils.smoothstep(p.swing,1,9)
   // The off-hand carries part of the weight. Relax into a lower stance
   // at a run, then plant both wrists as the blade meets the work.
-  const rest=moving?lag:0,pace=p.pace,walk=Math.min(1,p.move/1.55)
-  const run=T.MathUtils.smoothstep(p.move,1.55,4.45)
+  const rest=moving?lag:0,pace=p.pace,walk=Math.min(1,m.gait/person.walk)
+  const run=T.MathUtils.smoothstep(m.gait,person.walk,person.run)
   const draw=1-T.MathUtils.smoothstep(p.draw??1,0,1)
   const breath=Math.sin(t*.00184)*(1-walk)
-  const lean=rest*(m.lean*.43+Math.sin(pace-.56)*walk*.021)
-  holder.position.y-=rest*(.09*run+.32*draw)
-  holder.rotation.set(p.pitch+rest*(m.pitch+.004*breath-.072*run-.32*draw),
-   p.yaw+rest*(m.yaw-.14*draw)-Math.PI/2,lean-rest*(.14*run+.24*draw),'YXZ')
+  const lean=rest*(m.lean*.43+Math.sin(pace-.56)*walk*(.021+.019*run))
+  holder.position.y-=rest*(.067*run+.32*draw+m.landing*.46)
+  holder.rotation.set(p.pitch+rest*(m.pitch+.004*breath-.062*run-.32*draw+.013*walk*Math.sin(2*pace-.93)),
+   p.yaw+rest*(m.yaw-.14*draw+.015*walk*Math.sin(pace+.23))-Math.PI/2,lean-rest*(.14*run+.24*draw),'YXZ')
   const stride=walk*(.009+.009*run)
   const sway=(Math.sin(pace-.47)*stride-.12*m.lean+.0018*breath)*rest
-  const bob=(Math.sin(2*pace-.8)*stride*.63-m.heave+.0038*breath)*rest
+  const bob=((Math.sin(2*pace-.8)+.16*Math.sin(4*pace-.14))*stride*.63-m.heave+.0038*breath)*rest
   powers.hand.visible=p.tool>=4
   if(p.tool>=4)powers.update(p)
   cutting=p.tool>0&&p.tool<4
@@ -190,10 +190,10 @@ export function equipment(scene,camera,renderer,files,bake,maps,grain){
   },
   first(m,p,view,t,alpha,target,dt){
    if(p.foot){
-    camera.position.set(p.x,p.y+person.eyes+(moving?.003*p.move*Math.sin(2*p.pace):0),p.z)
+    camera.position.set(p.x,p.y+person.eyes+(moving?(.0026*p.motor.gait*Math.sin(2*p.pace)-p.motor.landing):0),p.z)
     camera.rotation.set(p.pitch,p.yaw-Math.PI/2,0,'YXZ')
     if(moving&&!p.tool&&p.motor.age>0&&p.motor.age<13){
-     const age=p.motor.age
+     const age=p.motor.age-1+alpha
      camera.rotation.x+=p.kick*.026*Math.sin(age*.57)*Math.exp(-age*.25)
     }
     if(!view.clean)hand(p,t,alpha)

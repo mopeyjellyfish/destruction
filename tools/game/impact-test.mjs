@@ -4,7 +4,7 @@ import {Job,init} from './physics.mjs'
 import {Site,parked} from './site.mjs'
 import {v} from './machine.mjs'
 import {materialFor,perforated,accumulate,impactWork} from './materials.mjs'
-import {motor,carry,swingStep,sawStep} from './tool-motion.mjs'
+import {motor,carry,swingStep,sawStep,contactResponse,poseSampler} from './tool-motion.mjs'
 await init()
 function start(fast){
  const j=new Job(data)
@@ -52,6 +52,45 @@ function swing(distance,closing,contact){
 }
 assert(swing(1,.68,true)>swing(1,-.68,true))
 assert(swing(.39,0,true)<swing(1.1,0,false))
+// Glancing strikes deflect in opposite directions on mirrored faces.
+// Opening a sheet permits more follow-through than striking a fixed stud.
+{
+ const p={motor:motor(),yaw:.5,pitch:0}
+ p.motor.hitSpeed=7
+ const hit={...sample,side:-1,u:{...sample.u,q:{x:0,y:0,z:0,w:1}}}
+ contactResponse(p,hit,materialFor(hit.u),false)
+ const {glanceX,give}=p.motor
+ assert(glanceX<0&&p.motor.glanceY===0)
+ p.yaw=-.5
+ contactResponse(p,hit,materialFor(hit.u),false)
+ assert.equal(p.motor.glanceX,-glanceX)
+ contactResponse(p,hit,materialFor({kind:'gypsum'}),true)
+ assert(p.motor.give>give&&p.motor.glanceX<-glanceX)
+}
+{
+ const sample=poseSampler()
+ const a={foot:true,tool:1,x:2,y:0,z:0,pace:0,draw:1,yaw:0,motor:motor()}
+ a.motor.stroke=2*Math.PI-.1
+ const b={...a,x:3,yaw:.4,motor:{...motor(),stroke:.1,feed:1}}
+ const halfway=sample(a,b,.5)
+ assert.equal(halfway.x,2.5)
+ assert.equal(halfway.yaw,b.yaw)
+ assert.equal(halfway.motor.feed,.5)
+ assert(Math.abs(halfway.motor.stroke-2*Math.PI)<1e-6)
+ assert.equal(a.motor.feed,0)
+ assert.equal(b.motor.feed,1)
+ b.tool=2
+ assert.equal(sample(a,b,.5),b)
+}
+function underLoad(kind,tool){
+ const p={motor:motor(),tool,running:true,distance:1}
+ for(let i=0;i<64;i++)sawStep(p,true,true,false,materialFor({kind}))
+ return p.motor
+}
+for(const tool of [1,2]){
+ const stud=underLoad('stud',tool),siding=underLoad('siding',tool)
+ assert(stud.load>siding.load&&stud.power<siding.power)
+}
 const operator={motor:motor(),tool:2,running:true,distance:1}
 carry(operator,.19,0,0,0)
 assert(operator.motor.yaw>.08)
