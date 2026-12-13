@@ -54,17 +54,28 @@ export function buy(state,id){
  state.cash-=item.price;state.owned.push(id)
  return true
 }
+// Rental is a deduction from this invoice only. No cash or deposit is
+// required, so buying an optional tool cannot strand a career.
+export const hireCost=job=>Math.ceil(job.pay*.26)
+export function hire(state,i){
+ const j=jobs[i]
+ if(!j||!open(state,i)||!missing(state,j)||state.runs[j.id])return
+ ;(state.hire??={})[j.id]=j.need[0]
+ return accept(state,i)
+}
 export function accept(state,i){
  const job=jobs[i]
- if(!job||!open(state,i)||missing(state,job))return
+ if(!job||!open(state,i)||missing(state,job)&&!state.hire?.[job.id])return
  return state.runs[job.id]??=state.next++
 }
 export function settle(state,job,run,ticks,score,used=[]){
  if(!run||state.runs[job.id]!==run)return
  delete state.runs[job.id]
+ const rental=state.hire?.[job.id]?hireCost(job):0
+ if(rental)delete state.hire[job.id]
  const bonus=ticks<=job.par*60?Math.round(job.pay*.2):0
  const salvage=job.salvage&&score?.preserved?job.salvage:0
- state.cash+=job.pay+bonus+salvage
+ state.cash+=job.pay+bonus+salvage-rental
  const prev=state.records[job.id]
  state.records[job.id]={count:(prev?.count||0)+1,best:Math.min(prev?.best??ticks,ticks)}
  const peak=Math.max(prev?.peak||0,score?.chain?.best||0)
@@ -73,7 +84,7 @@ export function settle(state,job,run,ticks,score,used=[]){
  const specialist=job.glazing?score?.preserved:used.length>0&&used.every(id=>allowed.includes(id))
  if(specialist||prev?.specialist)state.records[job.id].specialist=true
  const old=stamps(job,prev),earned=stamps(job,state.records[job.id]).map((v,i)=>v&&!old[i])
- return {earned,bonus,salvage,first:!prev,previous:prev?.best,pay:job.pay+bonus+salvage}
+ return {earned,bonus,salvage,rental,first:!prev,previous:prev?.best,pay:job.pay+bonus+salvage-rental}
 }
 export function load(){
  try{
@@ -86,6 +97,8 @@ export function write(state){
  try{localStorage.setItem(key,JSON.stringify(state));return true}catch{return false}
 }
 export function loadout(state,job){
+ const hire=state.hire?.[job.id]
+ if(hire)state={...state,owned:[...state.owned,hire]}
  const tools=store.flatMap(s=>s.key&&state.owned.includes(s.id)?[s.key-1]:[])
  const vehicles=store.filter(s=>!s.key&&state.owned.includes(s.id)).map(s=>s.id)
  const p=job.id==='stack'?{x:9.69,y:.225,z:6.04,yaw:0,pitch:-.67,tool:3}:
@@ -102,8 +115,8 @@ export function loadout(state,job){
 
 // Transfer durable progress only. World snapshots belong to a particular
 // build and can be large, so leave them on their original device.
-export function backup({cash,owned,records,card}){
- return JSON.stringify({format:'lowline-1',cash,owned,records,card})
+export function backup({cash,owned,records,card,times,project,nextTicket,company}){
+ return JSON.stringify({format:'lowline-1',cash,owned,records,card,times,project,nextTicket,company})
 }
 export function restore(text){
  const s=JSON.parse(text),state=fresh()
@@ -115,6 +128,9 @@ export function restore(text){
   if(![day,punches,best,peak].every(natural)||!punches||typeof bonus!=='boolean')throw Error('Invalid time card')
   state.card={day,punches,best,peak,bonus}
  }
+ if(s.project&&natural(s.project.week)&&natural(s.project.stage)&&s.project.stage<=3)state.project={week:s.project.week,stage:s.project.stage}
+ if(s.times)state.times=Object.fromEntries(Object.entries(s.times).filter(([key,value])=>/^[1-9]\d{0,7}$/.test(key)&&natural(value)).slice(-200))
+ if(natural(s.nextTicket)&&s.nextTicket<=99999999)state.nextTicket=s.nextTicket
  state.cash=s.cash
  state.owned=store.map(item=>item.id).filter(id=>s.owned.includes(id))
  for(const {id} of jobs){

@@ -21,7 +21,7 @@ export function survey(renderer,building,canvas,level){
  grid.position.set(11.95,.206,1.8)
  const plane=new T.Box3Helper(new T.Box3(new T.Vector3(7.675,1.104,-5.475),new T.Vector3(16.225,1.104,9.075)),0x44f5f3)
  plane.material.depthTest=false;plane.renderOrder=5
- plane.visible=!level.contract?.glazing&&!level.contract?.decks
+ plane.visible=!level.contract?.selective&&!level.contract?.glazing&&!level.contract?.decks
  const marker=new T.Mesh(new T.ConeGeometry(.39,1.13,4),new T.MeshBasicMaterial({color:0x68fff4,depthTest:false}))
  marker.renderOrder=6
  scene.add(pieces,floor,grid,plane,marker)
@@ -53,14 +53,14 @@ export function survey(renderer,building,canvas,level){
   marker.rotation.set(0,p.yaw??m.turn,-Math.PI/2,'YXZ')
   let n=0
   for(const u of nodes){
-   if(!u||u.tree||!u.scored&&u.kind!=='glass')continue
+   if(!u||u.tree||!u.scored&&!u.protect&&u.kind!=='glass')continue
    const o=u.i*8
    part.position.fromArray(buffer,o)
    part.quaternion.fromArray(buffer,o+4)
    part.scale.fromArray(u.s).multiplyScalar(.98)
    part.updateMatrix()
    pieces.setMatrixAt(n,part.matrix)
-   pieces.setColorAt(n++,buffer[o+3]?above:u.scored?clear:muted)
+   pieces.setColorAt(n++,u.protect?clear:buffer[o+3]?above:muted)
   }
   pieces.count=n
   pieces.instanceMatrix.needsUpdate=true

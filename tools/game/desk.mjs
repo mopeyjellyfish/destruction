@@ -1,3 +1,5 @@
+import {order,takeOrder,validSeed,weeklyOrder,weeklyStage,share,maxSeed} from './orders.mjs'
+import {hire,hireCost} from './career.mjs'
 import {office} from './office.mjs'
 import {preferences,remember} from './preferences.mjs'
 import {officeSound} from './office-sound.mjs'
@@ -31,7 +33,9 @@ export function select(params,launch){
  const abort=new AbortController(),opts={signal:abort.signal}
  const photos=OFFICE_PHOTOS,clock=$('loading'),start=performance.now(),date=new Date()
  let state=load(),index=Math.min(rank(state),campaign.length-1),page='home',focus=0,prior='home'
- let daily=null
+ let daily=null,ticket=null
+ const linkSeed=Number(params.get('ticket')),beat=Number(params.get('beat'))
+ const rival=job=>job.seed===linkSeed&&Number.isSafeInteger(beat)&&beat>0?beat:0
  let timer,entrance,leaving=false,stamped=false
  const done=()=>Object.values(state.records).reduce((n,r)=>n+r.count,0)
  const shift=()=>String(done()+1).padStart(2,'0')
@@ -56,11 +60,12 @@ export function select(params,launch){
    <span id="shift"></span></div>
   <div id="darken"></div>
   <section id="listing" hidden>
-   <div class="officeTop">${back}<div id="count"></div><button id="daily"></button><button id="shopLink"></button></div>
+   <div class="officeTop">${back}<div id="count"></div><button id="dispatch">Dispatch</button><button id="project">Weekly</button><button id="daily"></button><button id="shopLink"></button></div>
    <div id="brief" aria-live="polite"></div>
+   <div id="dispatchRow" hidden><button id="ticketLink">Copy challenge</button><button id="ticketBack">Work orders</button></div>
    <div id="jobs" aria-label="Work orders"></div>
    <div class="officeBottom"><button id="prev"><kbd>Q</kbd> Previous</button>
-    <button id="accept"></button><button id="next">Next <kbd>E</kbd></button></div>
+    <div class="actions"><button id="hire" hidden></button><button id="accept"></button></div><button id="next">Next <kbd>E</kbd></button></div>
   </section>
   <section id="shop" hidden></section><section id="options" hidden></section>
   <div role="status" id="notice" hidden></div>`
@@ -113,7 +118,7 @@ export function select(params,launch){
  })
  function show(name){
   if(leaving)return
-  if(name==='home'||name==='free')daily=null
+  if(name==='home'||name==='free'){daily=null;ticket=null}
   if(name==='equipment')prior=page
   if(name==='career'&&page!=='equipment'){
    const current=jobs.findIndex(j=>state.runs[j.id])
@@ -143,6 +148,14 @@ export function select(params,launch){
   const job=jobs[index]
   if(page==='free')return leave({free:job})
   state=load()
+  if(ticket){
+   if(ticket.weekly&&ticket.seed!==weeklyOrder(state,shiftDay()).seed){ticket=weeklyOrder(state,shiftDay());return workOrder()}
+   const slot=ticket.weekly?'weekly':'dispatch'
+   if(!ticket.weekly&&state.runs.dispatch&&state.dispatchSeed!==ticket.seed&&!confirm('Replace the current dispatch checkpoint?'))return
+   const run=takeOrder(state,ticket)
+   if(persist())leave({job:ticket,state,run,beat:rival(ticket)})
+   return
+  }
   if(daily){
    if(daily.day!==shiftDay()){daily=dispatch();return workOrder()}
    const run=takeShift(state,daily)
@@ -150,7 +163,7 @@ export function select(params,launch){
    return
   }
   if(!open(state,index))return workOrder()
-  if(missing(state,job))return show('equipment')
+  if(missing(state,job)&&!state.hire?.[job.id])return show('equipment')
   const run=accept(state,index)
   if(!run||!persist())return
   leave({state,job,run})
@@ -175,11 +188,33 @@ export function select(params,launch){
   },prefs.motion?370:0)
  }
  function pick(n){
-  daily=null
+  if(ticket&&!ticket.weekly){
+   const seed=(ticket.seed+(n-index)+maxSeed-1)%maxSeed+1
+   ticket=order(seed);sound.play('paper');return workOrder()
+  }
+  ticket=null;daily=null
   index=(n+jobs.length)%jobs.length
   sound.play('paper');workOrder()
  }
+ $('hire').onclick=()=>{
+  state=load()
+  const run=hire(state,index)
+  if(run&&persist())leave({job:jobs[index],state,run})
+  else paint()
+ }
+ $('dispatch').onclick=()=>{
+  daily=null
+  ticket=ticket&&!ticket.weekly?null:order(state.runs.dispatch?state.dispatchSeed:state.nextTicket||12)
+  sound.play('paper');workOrder()
+ }
+ $('project').onclick=()=>{
+  daily=null;ticket=ticket?.weekly?null:weeklyOrder(state,shiftDay())
+  sound.play('paper');workOrder()
+ }
+ $('ticketBack').onclick=()=>{ticket=null;workOrder()}
+ $('ticketLink').onclick=()=>share(ticket,state.times?.[ticket.seed],notify)
  $('daily').onclick=()=>{
+  ticket=null
   daily=daily?null:dispatch()
   sound.play('paper');workOrder()
  }
@@ -207,9 +242,32 @@ export function select(params,launch){
   $('accept').innerHTML='<kbd>↵</kbd>'+(active?'Continue shift':done?'Replay shift':'Take daily shift')
   for(const button of $('jobs').children)button.setAttribute('aria-pressed','false')
  }
+ function ticketOrder(){
+  const j=ticket,slot=j.weekly?'weekly':'dispatch'
+  const stage=weeklyStage(state,shiftDay()),active=state.runs[slot]&&state[slot+'Seed']===j.seed
+  const target=rival(j),best=state.times?.[j.seed]
+  const label=j.weekly?'Weekly project   /   '+(stage===3?'Complete':(stage+1)+' of 3'):'Dispatch   /   № '+j.seed
+  const kit=store.find(s=>s.id===j.gear||s.key===j.gear+1).name
+  $('count').textContent=label
+  $('brief').innerHTML=`<div class="snapshot"><img alt="${j.name}" src="${image(photos[j.site])}"><em>${j.address}</em>
+    <div class="punches">${j.weekly?'<strong>Finish all three · +$20,000</strong>':'<strong>'+(best?'Best '+time(best/60):'Open contract')+(target?' · Beat '+time(target/60):'')+'</strong>'}</div></div>
+   <div class="order dispatch"><div class="printHead">LOWLINE <small>${label}</small></div>
+    <h1>${j.name}</h1><small>${kit} ${typeof j.gear==='string'?'+ dozer ':''}on loan</small>
+    <div class="terms">${j.selective?'Preservation +'+money(j.salvage):'Clear '+j.goal+'% below 0.90 m'}<br>Bonus +${money(Math.round(j.pay*.2))} within ${time(j.par)}</div>
+    <div class="pencil">${j.brief}</div>
+    <div class="fee">${money(j.pay)}</div></div>`
+  $('accept').disabled=false
+  $('accept').textContent=active?'Continue order':j.weekly&&stage===3?'Replay finale':'Sign work order'
+ }
  function workOrder(){
   const job=jobs[index],practice=page==='free',record=state.records[job.id]
-  const locked=!practice&&!open(state,index),need=!practice&&missing(state,job),active=state.runs[job.id]
+  for(const id of ['dispatch','project'])$(id).hidden=practice
+  $('jobs').hidden=!!ticket
+  $('dispatchRow').hidden=!ticket
+  $('prev').hidden=$('next').hidden=!!ticket?.weekly
+  $('ticketLink').hidden=!!ticket?.weekly
+  $('hire').hidden=true
+  const locked=!practice&&!open(state,index),need=!practice&&missing(state,job)&&!state.hire?.[job.id],active=state.runs[job.id]
   const gear=job.need?.map(id=>store.find(s=>s.id===id).name).join(' or ')
   const action=practice?'Enter free play':locked?'Locked':need?'Get equipment':active?'Continue job':record?'Sign again':'Sign work order'
   const rule=practice?'All equipment included':locked?'Finish '+jobs[index-1].name+' to unlock':need?'Requires '+gear:active?'Job in progress':record?'Best '+time(record.best/60)+(record.peak?' · Best collapse '+record.peak:' · '+record.count+' cleared'):gear||'Sledgehammer included'
@@ -221,7 +279,12 @@ export function select(params,launch){
   $('daily').hidden=practice
   $('daily').setAttribute('aria-pressed',String(!!daily))
   $('daily').textContent=daily?'Work orders':state.card?.day===shiftDay()?'✓ Daily shift':'Daily shift  +'+money(shiftPay)
+  if(ticket)return ticketOrder()
   if(daily)return dailyOrder()
+  if(!locked&&need){
+   $('hire').hidden=false
+   $('hire').textContent='Hire '+store.find(s=>s.id===job.need[0]).name+' · −'+money(hireCost(job))+' at finish'
+  }
   $('brief').innerHTML=`
    <div class="snapshot"><img alt="${job.name}" src="${image(photos[job.id])}"><em>${job.address}</em>
      ${practice?'':'<div class="stamps">'+checklist.map((label,i)=>'<span class="'+(earned[i]?'ink':'')+'">'+(earned[i]?'✓ ':'')+label+'</span>').join('')+'</div>'}</div>
@@ -359,13 +422,15 @@ export function select(params,launch){
  highlight(0)
  if(returning==='career'||returning==='free'){
   show(returning)
-  const order=jobs.findIndex(j=>j.id===params.get('order'))
+  const targetIndex=jobs.findIndex(j=>j.id===params.get('order'))
+  if(returning==='career'&&validSeed(linkSeed)){ticket=order(linkSeed);workOrder()}
+  if(returning==='career'&&params.get('order')==='weekly'){ticket=weeklyOrder(state,shiftDay());workOrder()}
   if(returning==='career'&&params.get('order')==='daily'){daily=dispatch();workOrder()}
-  if(returning==='career'&&order>=0&&open(state,order)){
-   index=order
-   if(missing(state,jobs[index]))show('equipment')
+  if(returning==='career'&&targetIndex>=0&&open(state,targetIndex)){
+   index=targetIndex
+   if(missing(state,jobs[index])&&!state.hire?.[jobs[index].id])show('equipment')
    else paint()
   }
-  const url=new URL(location);url.searchParams.delete('office');url.searchParams.delete('order');history.replaceState(null,'',url)
+  const url=new URL(location);url.searchParams.delete('ticket');url.searchParams.delete('beat');url.searchParams.delete('office');url.searchParams.delete('order');history.replaceState(null,'',url)
  }
 }

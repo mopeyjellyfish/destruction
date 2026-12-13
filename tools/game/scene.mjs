@@ -172,7 +172,7 @@ function surface(survey,grain,maps,glass=false,building=false,soot){
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.017,.011,.008)+diffuseColor.rgb*.092,ash*.93);
    }`:''}
   `).replace('#include <opaque_fragment>',`
-    if(survey>0.5&&mark>0.5&&wp.y>1.104){
+    if(survey>0.5&&mark>0.5&&(survey>1.5||wp.y>1.104)){
       outgoingLight=mix(outgoingLight,vec3(1.,.184,.012),.38+.54*step(.5,fract((gl_FragCoord.x+gl_FragCoord.y)/10.)));
     }
     #include <opaque_fragment>
@@ -218,7 +218,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  line.material.depthTest=false;line.material.transparent=true;line.material.opacity=.91;line.renderOrder=5
  line.visible=false;scene.add(line)
  function scan(on){
-  survey.value=+on;line.visible=on
+  survey.value=on?(level.contract?.selective?2:1):0;line.visible=on&&!level.contract?.selective
 
  }
  const dust=document.createElement('canvas');dust.width=dust.height=96

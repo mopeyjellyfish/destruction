@@ -3,7 +3,7 @@ import extra from '../../assets/modules.json' with {type:'json'}
 const half=Math.PI/2,base=.204,cx=11.95,cz=1.8
 // Blockout and bearing IDs are shared between rendering, hand tools and
 // both contact solvers. Every node uses a real, centred Sculta mesh.
-export function assemble(source,id){
+export function assemble(source,id,layout={}){
  if(!id||id==='bungalow')return source
  const home=id==='house'
  const nodes=home?structuredClone(source.nodes):[]
@@ -33,10 +33,11 @@ export function assemble(source,id){
   // Two staggered runs of timber-framed windbreaks, open on both sides.
   for(const side of [-1,1]){
    const x=cx+side*1.35,z=cz+side*1.5,posts=[]
-   for(let i=-2;i<=2;i++)posts.push(place('hutPost',x,base,z+i*1.2,0,[],{post:true,mass:19}))
+   const bays=layout.bays??4
+   for(let i=0;i<=bays;i++)posts.push(place('hutPost',x,base,z+(i-bays/2)*1.2,0,[],{post:true,mass:19}))
    support.push(posts)
-   for(let i=0;i<4;i++){
-    const center=z+(i-1.5)*1.2,pins=posts.slice(i,i+2)
+   for(let i=0;i<bays;i++){
+    const center=z+(i-(bays-1)/2)*1.2,pins=posts.slice(i,i+2)
     place('hutCap',x,base+2.4,center,half,pins)
     place('bayPanel',x,base,center,half,pins)
     for(let k=0;k<4;k++){
@@ -83,34 +84,38 @@ export function assemble(source,id){
    }
   }
  }else if(id==='shed'||id==='garage'){
-  const garage=id==='garage',rows=garage?5:3,r=rows*.6,type=garage?'bay':'hut'
+  const garage=id==='garage',rows=garage?5:3,r=rows*.6,length=garage?layout.length??rows:rows,depth=.6*length,type=garage?'bay':'hut'
   const pins=[]
   function post(x,z){
    const index=place(type+'Post',cx+x,base,cz+z,0,[],{post:true,mass:19})
    pins.push({x,z,index});support.push(index)
   }
   for(const sign of [-1,1]){
-   for(const side of [-1,1])post(sign*r,side*r)
-   if(garage){post(0,sign*r);post(r,sign*1.2);post(-r,sign*1.8)}
+   for(const side of [-1,1])post(sign*depth,side*r)
+   if(garage){post(0,sign*r);post(depth,sign*1.2);post(-depth,sign*1.8)}
   }
   const near=(x,z)=>pins.slice().sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0].index
   for(const sign of [-1,1]){
    const yaw=sign*half,front=sign<0
    const roof=[]
-   for(let i=0;i<rows;i++){
+   for(let i=0;i<Math.max(length,rows);i++){
     const d=(i-(rows-1)/2)*1.2
-    const end=[near(sign*r,d)],edge=[near(d,sign*r)]
-    const wall=(model,y,extra={})=>place(model,cx+sign*(r-.066),base+y,cz+d,yaw,end,extra)
-    const flank=(model,y)=>place(model,cx+d,base+y,cz+sign*(r-.066),front?Math.PI:0,edge)
-    const rail=flank(type+'Cap',2.4)
-    roof.push(wall(type+'Cap',2.4))
-    // Ridge to eave, the two halves bear on opposite long walls.
-    place(type+'Roof',cx+d,base+2.544+.33*r,cz,front?Math.PI:0,[rail],{mass:garage?54:35})
-    for(let j=0;j<3;j++){
-     if(j===1&&d===0){
-      for(const y of [.8,1.2]){flank('sideFrame',y);flank('sideGlass',y)}
-     }else flank(type+'Panel',j*.8)
+    const along=(i-(length-1)/2)*1.2
+    const end=[near(sign*depth,d)],edge=[near(along,sign*r)]
+    const wall=(model,y,extra={})=>place(model,cx+sign*(depth-.066),base+y,cz+d,yaw,end,extra)
+    const flank=(model,y)=>place(model,cx+along,base+y,cz+sign*(r-.066),front?Math.PI:0,edge)
+    const rail=i<length?flank(type+'Cap',2.4):null
+    if(i<rows)roof.push(wall(type+'Cap',2.4))
+    if(i<length){
+     // Ridge to eave, the two halves bear on opposite long walls.
+     place(type+'Roof',cx+along,base+2.544+.33*r,cz,front?Math.PI:0,[rail],{mass:garage?54:35})
+     for(let j=0;j<3;j++){
+      if(j===1&&along===0){
+       for(const y of [.8,1.2]){flank('sideFrame',y);flank('sideGlass',y)}
+      }else flank(type+'Panel',j*.8)
+     }
     }
+    if(i>=rows)continue
     if(front&&Math.abs(d)<(garage?1.3:.5)){
      if(garage){
       for(let j=0;j<5;j++){
@@ -120,7 +125,7 @@ export function assemble(source,id){
      }else for(const s of [-1,1])place('gate'+s,cx-r,base+.036,cz+.3*s,yaw,[near(-r,s)])
     }else for(let j=0;j<3;j++)wall(type+'Panel',j*.8)
    }
-   place(type+'Peak',cx+sign*r,base+2.544,cz,yaw,roof,{mass:garage?47:24})
+   place(type+'Peak',cx+sign*depth,base+2.544,cz,yaw,roof,{mass:garage?47:24})
   }
  }else if(home){
   // Keep the original lower walls and rooms. Lift the roof as an assembly,
@@ -174,10 +179,10 @@ export function assemble(source,id){
  }else{
   // A pier carries a tributary slab, a perimeter bay and the pier above.
   // Failure travels up one stack, then redistributes across each storey.
-  const tower=id==='tower',parking=id==='parking',floors=tower?8:parking?4:3,skin=tower?'high':'low'
+  const tower=id==='tower',parking=id==='parking',floors=layout.floors??(tower?8:parking?4:3),skin=tower?'high':'low'
   const decks=new Map(),groups=[]
   for(let f=0;f<floors;f++){
-   const y=base+3.08*f,n=tower&&f>=5?1:2,group=[]
+   const y=base+3.08*f,n=tower&&f>=5?1:parking?2:layout.width??2,group=[]
    groups.push(group)
    for(let x=-1;x<=1;x++)for(let z=-n;z<=n;z++){
     if(parking&&f>1&&z<0)continue

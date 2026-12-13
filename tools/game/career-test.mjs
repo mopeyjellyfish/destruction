@@ -197,3 +197,56 @@ for(const job of jobs.filter(j=>j.glazing)){
  assert(!closeShift(profile,old,run,30,{}))
  console.log('Ten daily loaner kits, replay bonuses, missed days, rollover and backup passed')
 }
+
+// Dispatch uses its own checkpoint, loan kit and payments. Each seeded
+// contract must have a real target and a reachable, clear starting position.
+{
+ const {order,ticketKit,markOrder,takeOrder,closeOrder,weeklyOrder,weeklyStage}=await import('./orders.mjs')
+ const {hire,hireCost}=await import('./career.mjs')
+ const book=fresh(),day=20500
+ book.records.shed={best:1200,count:1}
+ const lease=hire(book,1)
+ assert(lease&&loadout(book,jobs[1]).tools.includes(1))
+ assert.equal(settle(book,jobs[1],lease,1e5).pay,jobs[1].pay-hireCost(jobs[1]))
+ assert.deepEqual(book.owned,['hammer'])
+ for(let seed=12;seed<36;seed++){
+  const t=order(seed),level=assemble(source,t.site,t.layout)
+  assert.deepEqual(order(seed),t)
+  markOrder(level,t)
+  level.contract=ticketKit(t)
+  const job=new Job(level)
+  job.site=new Site(job,level.contract)
+  const {x,y,z}=job.site.p
+  assert(job.left>0&&!job.site.blocked(x,y,z))
+  assert(level.nodes.every(n=>n.links.every(k=>level.nodes[k])))
+  if(t.selective){
+   assert.equal(job.left,job.units.filter(u=>u.target).length)
+   assert(job.units.some(u=>u.protect))
+   if(t.site==='shed'&&t.scope==='gates'){
+    job.useFast()
+    for(const part of job.units.filter(u=>u.target)){
+     const p=job.site.p
+     p.z=part.p.z;p.pitch=-.52
+     for(let i=0;i<480&&!part.live;i++)job.step({keys:new Set(['left'])})
+     assert(part.live)
+    }
+    for(let i=0;i<230&&!job.won;i++)job.step({keys:new Set()})
+    assert(job.won&&job.score.preserved)
+   }else{
+    job.release(job.units.find(u=>u.protect))
+    job.grade()
+    assert(!job.score.preserved)
+   }
+  }
+  job.free()
+ }
+ for(let i=0;i<4;i++){
+  const t=weeklyOrder(book,day),run=takeOrder(book,t)
+  const bill=closeOrder(book,t,run,3600,{preserved:true},day)
+  assert.equal(bill.milestone,i===2?20000:0)
+  assert(!closeOrder(book,t,run,3600,{},day))
+ }
+ assert.equal(weeklyStage(restore(backup(book)),day),3)
+ assert.equal(weeklyStage(book,day+7),0)
+ console.log('Dispatch objectives, door removal, rentals and weekly project passed')
+}

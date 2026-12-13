@@ -191,7 +191,7 @@ export function house(scene,level,models,bake,surface){
  const templates={},solid=[],glass=[]
  level.nodes.forEach((u,i)=>{
   u.i=i
-  u.scored=level.contract?.decks?u.model==='slabTile':level.contract?.glazing?u.kind==='glass':!u.tree&&!['loose','glass','wrap','batt'].includes(u.kind)
+  u.scored=level.contract?.selective?!!u.target:level.contract?.decks?u.model==='slabTile':level.contract?.glazing?u.kind==='glass':!u.tree&&!['loose','glass','wrap','batt'].includes(u.kind)
   templates[u.model]??=bake(models[u.model],u.tilt,u.local)
   if(u.kind==='glass')glass.push(u)
   else solid.push(u)
@@ -312,7 +312,7 @@ export function house(scene,level,models,bake,surface){
   for(const u of level.nodes){
    const j=u.i*8,[x,y,z,w]=u.q
    const top=u.p[1]+Math.abs(x*y+z*w)*u.s[0]+Math.abs(.5-x*x-z*z)*u.s[1]+Math.abs(y*z+x*w)*u.s[2]
-   buffer.set(u.p,j);buffer[j+3]=u.scored&&top>1.104?1:0;buffer.set(u.q,j+4)
+   buffer.set(u.p,j);buffer[j+3]=u.scored&&(level.contract?.selective||top>1.104)?1:0;buffer.set(u.q,j+4)
   }
   poses.needsUpdate=true
  }
@@ -368,7 +368,7 @@ export function house(scene,level,models,bake,surface){
     const first=spawned.delete(i)
     for(let k=0;k<8;k++)prev[o+k]=first&&k!==3?data[j+(k<3?k+1:k)]:next[o+k]
     next[o]=data[j+1];next[o+1]=data[j+2];next[o+2]=data[j+3]
-    buffer[o+3]=nodes[i].scored&&data[j+8]>1.104?1:0
+    buffer[o+3]=nodes[i].scored&&data[j+8]>(level.contract?.selective?0:1.104)?1:0
     next[o+4]=data[j+4];next[o+5]=data[j+5];next[o+6]=data[j+6];next[o+7]=data[j+7]
    }
    if(full)blend(1)

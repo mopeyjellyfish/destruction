@@ -209,3 +209,19 @@ body{--office:url(TRAILER_IMAGE)}
 @media(max-aspect-ratio:1/1){.punches{font-size:.86em}.dispatch .reset{font-size:.7em}#board #daily{font-size:3.6vw!important}}
 #feedback.settling{font:15px Mono;text-transform:uppercase;letter-spacing:.05em;background:#0e201fee;color:#a4fff3;padding:13px 24px;overflow:hidden}
 #feedback.settling:after{content:'';position:absolute;inset:auto 0 0;height:4px;background:var(--cyan);transform:scaleX(var(--hold));transform-origin:left}
+#listing [hidden]{display:none!important}
+#dispatchRow{position:absolute;left:0;right:0;bottom:12%;display:flex;justify-content:center;gap:1em}
+#board #dispatchRow button,#board #hire{font:1em Mono;background:#19150dea;color:#ffda8a}
+#listing .actions{display:flex;align-items:center;gap:.9em}
+#listing:has(#prev[hidden]) .officeBottom{justify-content:center}
+@media(max-aspect-ratio:1/1){
+ #listing .officeTop{flex-wrap:wrap;justify-content:center;gap:.4em}
+ #listing .officeTop button{font-size:3.5vw!important}
+ #board #hire{font-size:2.3vw;max-width:34vw;white-space:normal}
+}
+#listing .actions{justify-content:center}
+#listing .actions #accept{position:static;transform:rotate(-1deg)}
+@media(min-aspect-ratio:1/1){
+ #listing .officeTop{top:2%;background:#1d170fc9;padding:0 .7em;border-bottom:1px solid #fff1ba30}
+ #listing #brief{transform:translate(-50%,-49%) scale(.91)}
+}

@@ -62,7 +62,7 @@ export class Job {
    if(mask===heavyMask)desc.setActiveEvents(R.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(720)
    const col=world.createCollider(desc,body)
    this.index.set(col.handle,i)
-   const score=this.contract?.decks?n.model==='slabTile':this.contract?.glazing?n.kind==='glass':!n.tree&&!['glass','loose','wrap','batt'].includes(n.kind)
+   const score=this.contract?.selective?!!n.target:this.contract?.decks?n.model==='slabTile':this.contract?.glazing?n.kind==='glass':!n.tree&&!['glass','loose','wrap','batt'].includes(n.kind)
    // Lightweight surface sheets shed speed quickly. Dense masonry and
    // large structural sections keep their downward momentum on long falls.
    const drag=n.kind==='batt'?2.9:mask===heavyMask&&n.mass>=40?.035:.39
@@ -70,13 +70,14 @@ export class Job {
    body.userData=u
    u.height=p.y+radius(u.s,q);u.above=this.weight(u)
    this.total+=u.above
-   if(score&&u.height>line){
+   if(score&&(this.contract?.selective||u.height>line)){
     this.left++
     if(!this.top||this.top.height<u.height)this.top=u
    }
    return u
   })
   this.above=this.total
+  this.lost=0
   for(const u of this.units)for(const i of u.links)this.units[i].children.push(u)
   this.bearings=(level.bearings||[]).map(group=>group.map(i=>this.units[i]))
   this.masonry=new Masonry(this)
@@ -112,6 +113,7 @@ export class Job {
   this.index.clear()
  }
  weight(u){
+  if(this.contract?.selective)return u.score?1:0
   return u.score?u.mass*clamp((u.height-line)/Math.max(.001,2*(u.height-u.p.y)),0,1):0
  }
  // Resize both collision proxies at the cut. The original ID follows
@@ -120,6 +122,7 @@ export class Job {
   const p=u.p.clone(),mass=u.mass,normal=v(...op.plane.n)
   const base={...u,restingOnTop:null,fixedCells:null,id:u.id+'_'+op.base,i:op.base,p:p.clone(),q:u.q.clone(),
    links:u.links.slice(),children:[],wear:0,height:0,above:0}
+  if(this.contract?.selective){base.score=false;base.target=false}
   if(u.tree)base.tree=false
   this.units.push(base)
   if(op.plane.brick){
@@ -260,7 +263,8 @@ export class Job {
   b.setLinvel(speed,true)
   b.setAngvel(v((drift-.5)*1.6,u.seed-.5,(u.seed-.5)*2).multiplyScalar((u.bed?4:1)*jitter),true)
   tie(this,u)
-  if((this.contract?.glazing||this.contract?.decks)&&u.score){
+  if(u.protect)this.lost++
+  if((this.contract?.selective||this.contract?.glazing||this.contract?.decks)&&u.score){
    this.left--;this.above-=u.above;u.score=false;u.above=0
    if(this.top===u)this.top=null
   }
@@ -512,7 +516,7 @@ export class Job {
  updatePose(u){
    this.changed.add(u)
    const height=u.p.y+radius(u.s,u.q)
-   if(u.score){
+   if(u.score&&!this.contract?.selective){
     this.left+=Number(height>line)-Number(u.height>line)
     if(this.top===u&&height<u.height)this.top=null
     this.above-=u.above
@@ -527,7 +531,7 @@ export class Job {
   const {left,above}=this
   if(!left)this.top=null
   else if(!this.top){
-   for(const u of this.units)if(u.score&&u.height>line&&(!this.top||u.height>this.top.height))this.top=u
+   for(const u of this.units)if(u.score&&(this.contract?.selective||u.height>line)&&(!this.top||u.height>this.top.height))this.top=u
   }
   const top=this.top
   let moving=false
@@ -545,8 +549,8 @@ export class Job {
    posts=0
    for(const u of this.bearings[0])if(!u.live)posts++
   }
-  const preserved=this.contract?.glazing&&this.bearings.every(group=>group.every(u=>!u.live))
-  this.score={chain:this.chain,left,posts,preserved,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,held:this.lift?.u.kind,count:this.live.length}
+  const preserved=this.contract?.selective?!this.lost:this.contract?.glazing&&this.bearings.every(group=>group.every(u=>!u.live))
+  this.score={lost:this.lost,chain:this.chain,left,posts,preserved,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,held:this.lift?.u.kind,count:this.live.length}
  }
  step(input){
   if(this.won)return
