@@ -56,7 +56,11 @@ export function achievements(state){
   ['Skyline','Clear the tower',record.tower?.count,1],
   ['City works','District phases',state.district,6],
   ['Seven figures','Total income',c.income,1000000],
-  ['All year','Seasonal challenges',c.seasons,4]
+  ['All year','Seasonal challenges',c.seasons,4],
+  ['Safety inspector','Clean Safe-Prep utility clearances',c.prepped,3],
+  ['Kaboom!','Gas & utility explosions triggered',c.blasts,5],
+  ['Heavy hitter','Sledgehammer Power Slams landed',c.slams,15],
+  ['Chain master','Release 250 pieces in one chain',c.best,250]
  ]
  return goals.map(([name,description,n=0,goal])=>({name,description,n:Math.min(n,goal),goal,done:n>=goal}))
 }

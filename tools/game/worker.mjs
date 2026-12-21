@@ -38,7 +38,7 @@ function send(full=false,remount=false){
  job.changed.clear()
  const data=out.subarray(0,i)
  const pending=full?0:clock.due+(performance.now()-clock.last)/stepMs
- postMessage({type:'frame',remount,data,site:job.site?.frame(full),m:job.m,score:job.score,fx:job.fx.splice(0),tick:job.tick,full,cost:peak,
+ postMessage({type:'frame',remount,data,site:job.site?.frame(full),utilities:job.utilities?.frame(full),m:job.m,score:job.score,fx:job.fx.splice(0),tick:job.tick,full,cost:peak,
   pending,measuredAt:performance.now(),lost:clock.lost,solver:job.fast?'Fast':'Rapier'},[raw])
  peak=0
 }
@@ -47,7 +47,7 @@ function save(auto=false){
  const wear=job.units.filter(u=>u.wear&&!u.live).map(u=>[u.i,u.wear])
  const ties=Array.from(job.ties,({p,u,r,s,limit,wear})=>[p.i,u.i,r.toArray(),s.toArray(),limit,wear])
  const tips=Array.from(job.tips,([u,t])=>[u.i,t.dir.toArray(),t.edge,t.angle,t.speed])
- postMessage({type:'save',auto,state:{floors:job.floors.state(),chain:job.chain,fast:!!job.fast,tips,site:job.site?.state(),pieces,ties,wear,m:job.m,tick:job.tick,length:level.nodes.length}})
+ postMessage({type:'save',auto,state:{floors:job.floors.state(),chain:job.chain,fast:!!job.fast,tips,site:job.site?.state(),utilities:job.utilities?.state(),pieces,ties,wear,m:job.m,tick:job.tick,length:level.nodes.length}})
 }
 function start(state,vehicle){
  job?.free();job=new Job(level,vehicle)
@@ -96,6 +96,7 @@ function start(state,vehicle){
   }
   for(const [id,dir,edge,angle,speed] of state.tips||[])
    job.tip(job.units[id],v(...dir),edge,{angle,speed})
+  if(state.utilities)job.utilities?.restore(state.utilities)
   job.restoring=false
   // Rebuilding a paused snapshot must not advance gravity or resolve an
   // impact off the clock. The first play tick owns the next physics step.
@@ -126,7 +127,16 @@ self.onmessage=async({data:d})=>{
   case 'reset':start(d.state,d.state?.m.vehicle||d.vehicle);break
   case 'interact':
    if(playing&&job.site&&job.site.p.foot===d.foot){
-    job.site.interact();resetInput();send()
+    if(d.foot&&job.utilities?.interact(job.site.p)){
+     job.grade();send()
+    }else{
+     job.site.interact();resetInput();send()
+    }
+   }
+   break
+  case 'flare':
+   if(playing&&job.site&&job.site.p.foot){
+    if(job.utilities?.tossFlare(job.site.p)){job.grade();send()}
    }
    break
   case 'tool':

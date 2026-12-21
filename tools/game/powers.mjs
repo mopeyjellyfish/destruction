@@ -6,8 +6,8 @@ import {person} from './scale.mjs'
 // even when debris moves back into a later band.
 const stride=8 // piece ID, damage, velocity xyz, rotation xyz
 const local=v(),inv=quat(),contact=v(),nearest=v(),direction=v()
-function wave(job,center,large,soot,changed){
- const radius=large?3.65:2.12,bands=Array.from({length:7},()=>[])
+export function blastWave(job,center,radius,damageScale,kickScale,soot,changed){
+ const bands=Array.from({length:7},()=>[])
  for(const u of job.units){
   if(u.flat||u.tree||u.kind==='anchor'||u.kind==='cup'||job.tips.has(u))continue
   const span=radius+(u.s[0]+u.s[1]+u.s[2])*.5
@@ -19,21 +19,30 @@ function wave(job,center,large,soot,changed){
   if(d>=1)continue
   // Remember the nearest burn in local coordinates. A scorched board
   // keeps its mark even after the solver turns it over or drops it.
-  const old=soot.get(u.i)
-  if(d<.91&&(!old||old[4]>d)){
-   soot.set(u.i,[local.x,local.y,local.z,radius,d])
-   changed.add(u.i)
+  if(soot){
+   const old=soot.get(u.i)
+   if(d<.91&&(!old||old[4]>d)){
+    soot.set(u.i,[local.x,local.y,local.z,radius,d])
+    changed?.add(u.i)
+   }
   }
   const point=nearest.copy(contact).applyQuaternion(u.q).add(u.p)
   const gain=(1-d)**1.45
   const dir=direction.copy(u.p).lerp(point,.55).sub(center)
-  dir.y+=.22
-  const kick=dir.normalize().multiplyScalar((large?15:11)*Math.sqrt(gain)/(1+Math.sqrt(u.mass)*.14))
-  const spin=point.sub(u.p).cross(kick).multiplyScalar(3).clampLength(0,9)
+  dir.y+=.26
+  const kick=dir.normalize().multiplyScalar(kickScale*Math.sqrt(gain)/(1+Math.sqrt(u.mass)*.14))
+  const spin=point.sub(u.p).cross(kick).multiplyScalar(3).clampLength(0,11)
   // One flat array per tick avoids thousands of short-lived objects.
-  bands[Math.floor(d*7)].push(u.i,(large?4.9:2.95)*gain,kick.x,kick.y,kick.z,spin.x,spin.y,spin.z)
+  bands[Math.floor(d*7)].push(u.i,damageScale*gain,kick.x,kick.y,kick.z,spin.x,spin.y,spin.z)
  }
+ return bands
+}
+function wave(job,center,large,soot,changed){
+ const amp=job.contract?.assets?.includes('blast_amp')?1.28:1
+ const radius=(large?3.65:2.12)*Math.sqrt(amp)
+ const bands=blastWave(job,center,radius,(large?4.9:2.95)*amp,(large?15:11)*amp,soot,changed)
  job.fx.unshift(['burst',...center.toArray(),large?2:1])
+ job.utilities?.onBlast(center,radius,large?2:1,false)
  return bands
 }
 function loadBand(band){

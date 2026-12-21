@@ -2,13 +2,17 @@ import {Vector3,Quaternion,Euler} from 'three'
 import {heightAt,maple,sitePoint} from './lots.mjs'
 import {brickGarage} from './lockup.mjs'
 import {remodel} from './ranch.mjs'
+import {generateUtilities} from './utilities.mjs'
 import extra from '../../assets/modules.json' with {type:'json'}
 const half=Math.PI/2,base=.204,cx=11.95,cz=1.8
 // Blockout and bearing IDs are shared between rendering, hand tools and
 // both contact solvers. Every node uses a real, centred Sculta mesh.
 export function assemble(source,id,layout={}){
  const generated=layout.seed!==undefined
- if(!id||id==='bungalow'&&!generated)return source
+ if(!id||id==='bungalow'&&!generated){
+  const utilities=generateUtilities('bungalow',source,layout,false)
+  return {...source,utilities}
+ }
  const home=id==='house'||id==='bungalow'
  const {nodes,rests}=!home?{nodes:[],rests:[]}:generated?remodel(source,layout):
   {nodes:structuredClone(source.nodes),rests:source.rests.slice()}
@@ -335,6 +339,7 @@ export function assemble(source,id,layout={}){
   support.push(...groups)
  }
  if(!home)nodes.push({...source.nodes.find(u=>u.tree)})
+ const utilities=generateUtilities(id,{nodes},layout,false)
  if(generated){
   if(layout.offset||layout.turn){
    const spin=new Quaternion().setFromEuler(new Euler(0,(layout.turn||0)*half,0))
@@ -343,11 +348,19 @@ export function assemble(source,id,layout={}){
     n.p=[x,n.p[1],z]
     if(layout.turn)n.q=new Quaternion(...n.q).premultiply(spin).toArray()
    }
+   for(const it of utilities){
+    const [x,z]=sitePoint(layout,it.p[0],it.p[2])
+    it.p=[x,it.p[1],z]
+    if(layout.turn){
+     it.q=new Quaternion(...it.q).premultiply(spin).toArray()
+     it.yaw+=(layout.turn||0)*half
+    }
+   }
   }
   const tree=nodes.find(n=>n.tree),[x,z]=maple(layout.seed)
   tree.p=[x,tree.p[1],z]
  }
  const shellSize=nodes.length
  for(const bay of rooms)furnish(bay)
- return {nodes,picking,rests,shellSize,residential:!!layout.residential||id==='lockup',offset:layout.offset??0,bearings:home?[]:typeof support[0]==='number'?[support]:support}
+ return {nodes,picking,rests,shellSize,utilities,residential:!!layout.residential||id==='lockup',offset:layout.offset??0,bearings:home?[]:typeof support[0]==='number'?[support]:support}
 }

@@ -221,6 +221,8 @@ export class Site{
    const distance=Math.hypot(m.x-p.x,m.z-p.z)
    if(distance<(m.vehicle==='dozer'?4.08:3.52)&&distance<best){p.near=m.vehicle;best=distance}
   }
+  const u=this.job.utilities?.nearestInteract(p)
+  p.nearUtility=u?{id:u.id,net:u.net,label:u.label}:null
  }
  footing(x,z){
   let y=ground(x,z,this.job.residential)
@@ -436,7 +438,25 @@ export class Site{
  }
  strike(hit){
   if(!hit)return
-  const {u,point,pass}=hit,p=this.p,j=this.job,breaker=p.tool===3,tool=breaker?0:p.tool,mat=materialFor(u)
+  const p=this.p,j=this.job,breaker=p.tool===3,tool=breaker?0:p.tool
+  const isSlam=!p.tool&&(p.motor.slam||0)>0
+  const heavySledge=j.contract?.assets?.includes('heavy_sledge')
+  if(hit.utility){
+   const uItem=hit.utility.item
+   const dmg=isSlam?(heavySledge?1.5:1.15):breaker?.52:tool?.16:(heavySledge?.82:.62)
+   const res=j.utilities.damageItem(uItem,dmg,hit.utility.point,true,isSlam?'power_slam':'tool')
+   p.kick=isSlam?.42:.58
+   if(res.shock&&!j.contract?.assets?.includes('hazmat_gear')){
+    p.shock=18;p.kick=.85
+    p.vx=(p.vx||0)-ray.x*2.4;p.vz=(p.vz||0)-ray.z*2.4
+   }
+   if(isSlam){
+    j.fx.push(['slam',...hit.utility.point.toArray(),1.25,'metal'])
+    j.utilities.powerSlams++
+   }
+   return
+  }
+  const {u,point,pass}=hit,mat=materialFor(u)
   if(pass&&!pass.tangent)return
   if(!this.compatible(u)){p.unsuitable=true;return}
   this.use(store[p.tool].id)
@@ -448,16 +468,19 @@ export class Site{
    up.multiplyScalar(Math.cos(roll)).addScaledVector(v(Math.sin(p.yaw),0,Math.cos(p.yaw)),-Math.sin(roll))
    hit.angle=cutBasis(hit,direction.clone().applyQuaternion(inv.copy(u.q).invert()),up.applyQuaternion(inv))
   }
-  const load=tool?cuttingWork(hit,tool,p.motor.power):impactWork(hit,dir.copy(direction).applyQuaternion(inv.copy(u.q).invert()),backed,p.motor.hitSpeed)
+  const speedBoost=isSlam?1+(p.motor.slam*.35)+(heavySledge?.16:0):(!p.tool&&heavySledge?1.15:1)
+  const hitSpeed=p.motor.hitSpeed*speedBoost
+  const load=tool?cuttingWork(hit,tool,p.motor.power):impactWork(hit,dir.copy(direction).applyQuaternion(inv.copy(u.q).invert()),backed,hitSpeed)
+  if(isSlam){load.local*=1.45;load.joint*=1.65;load.energy*=1.55}
   const wood=!p.tool&&framing(u)
   const mount=wood&&!u.live?timberMount(j,hit,direction):null
   if(wood&&u.live){
-   const share=knockTimber(j,hit,direction,p.motor.hitSpeed)
+   const share=knockTimber(j,hit,direction,hitSpeed)
    if(!share){p.kick=0;return}
    load.local*=share
    load.energy*=share
   }else if(u.live){
-   const impulse=direction.multiplyScalar(Math.min(4*p.motor.hitSpeed,u.mass*3.85))
+   const impulse=direction.multiplyScalar(Math.min((isSlam?7.2:4)*hitSpeed,u.mass*(isSlam?6.2:3.85)))
    if(j.fast){
     j.fast.wake(u);u.motion.velocity.addScaledVector(impulse,1/u.mass)
     const torque=delta.copy(point).sub(u.p).cross(impulse).applyQuaternion(inv.copy(u.q).invert())
@@ -465,9 +488,11 @@ export class Site{
     torque.x*=12/(u.mass*(y*y+z*z))
     torque.y*=12/(u.mass*(x*x+z*z))
     torque.z*=12/(u.mass*(x*x+y*y))
-    u.motion.spin.add(torque.applyQuaternion(u.q).clampLength(0,8))
+    u.motion.spin.add(torque.applyQuaternion(u.q).clampLength(0,isSlam?12:8))
    }else u.body.applyImpulseAtPoint(impulse,point,true)
-   j.fx.push([hit.joint?'mortar':mat.sound,...point.toArray(),1.3]);p.kick=.23;return
+   j.fx.push([hit.joint?'mortar':mat.sound,...point.toArray(),isSlam?1.85:1.3,isSlam?'slam':'hit']);p.kick=isSlam?.34:.23
+   if(isSlam)j.fx.push(['slam',...point.toArray(),1.1,mat.sound])
+   return
   }
   const list=this.cuts.get(u.i)||[]
   if(breaker&&u.kind==='brick'){
@@ -576,7 +601,37 @@ export class Site{
     if(sever||wood){
      if(u.crosscut&&u.s[1]>Math.max(u.s[0],u.s[2])*2.4&&Math.abs(u.box.axes[4])>.96)
       j.tip(u,ray,Math.min(u.s[0],u.s[2])*.43)
-     j.fx.unshift([mat.sound,...point.toArray(),1.12,'break',...ray.toArray()])
+     j.fx.unshift([mat.sound,...point.toArray(),isSlam?1.55:1.12,'break',...ray.toArray()])
+     if(sever)j.fx.push(['snap',...point.toArray(),1.2,'wood'])
+    }
+    if(isSlam){
+     j.fx.unshift(['slam',...point.toArray(),1.35,mat.sound])
+     if(j.utilities)j.utilities.powerSlams++
+     // Shockwave from a Power Slam rattles & loosens nearby panels and studs!
+     const shockR=heavySledge?1.35:1.05
+     for(const other of j.units){
+      if(other===u||other.flat||other.tree)continue
+      const dist=other.p.distanceTo(point)
+      if(dist>shockR+Math.max(...other.s)*.4)continue
+      if(!other.live){
+       const falloff=clamp(1-dist/(shockR+.6),.15,1)
+       j.damage(other,.42*falloff*(heavySledge?1.3:1),direction.clone().multiplyScalar(2.4*falloff))
+       if(!other.live)this.flex(other,point,direction,.032*falloff)
+      }else if(other.mass<140){
+       const push=other.p.clone().sub(point).normalize().multiplyScalar(Math.min(3.5,140/Math.max(10,other.mass)))
+       if(j.fast){j.fast.wake(other);other.motion.velocity.add(push)}
+       else other.body.applyImpulse(push.multiplyScalar(other.mass*.65),true)
+      }
+     }
+     // Power Slam can rupture a utility pipe hidden right behind drywall!
+     for(const uit of j.utilities?.items||[]){
+      if(uit.state!=='blown'&&uit.pos.distanceTo(point)<.92){
+       j.utilities.damageItem(uit,.85,uit.pos,true,'power_slam')
+      }
+     }
+    }
+    if(!tool&&mat.sound==='metal'||mat.sound==='stone'||breaker||tool){
+     j.utilities?.igniteNear(point.x,point.y,point.z,2.3,isSlam?.9:.36)
     }
     if(u.kind==='glass'&&u.model.includes('_pane')&&load.energy>48){
      for(const other of j.units){
@@ -681,6 +736,10 @@ export class Site{
   p.draw=Math.min(1,p.draw+(down?.26:.074))
   carry(p,dx*.00275,dy*.00275,p.vx*sin+p.vz*cos,p.vy)
   let hit=this.pass?null:this.aim()
+  const utilHit=!this.pass&&j.utilities?j.utilities.raycast(eye,ray,p.tool>=4?42:reach[p.tool]):null
+  const pickUtil=utilHit&&(!hit||utilHit.distance<hit.distance+.03)
+  p.utilityTarget=pickUtil?{id:utilHit.item.id,label:utilHit.item.label,net:utilHit.item.net,state:utilHit.item.state,shutoff:utilHit.item.shutoff}:null
+  if(p.shock>0)p.shock--
   if(p.tool>=4){
    this.powers.play(hit,clicks??(down&&!p.held),flip&&!p.secondary,keys)
    p.held=down;p.secondary=flip
@@ -690,6 +749,7 @@ export class Site{
    hit=this.pass.hit.u.live?null:this.pass.hit
    ray.copy(this.pass.ray)
   }
+  const activeHit=pickUtil?{utility:utilHit,distance:utilHit.distance,point:utilHit.point}:hit
   const onTree=saw&&notch.target(hit)
   if(onTree){
    const plan=notch.prepare(hit,flip)
@@ -710,28 +770,29 @@ export class Site{
   if(onTree||this.pass||!p.running||!p.tool||hit?.u!==this.stroke?.u||this.stroke&&(
    hit.side!==this.stroke.side||hit.local.distanceToSquared(this.stroke.local)>.000081||
    this.doors.has(hit.u.i)||hit.u.material==='panel'))this.stroke=null
-  if(!hit||!p.running||!this.compatible(hit.u))p.motor.depth=0
-  p.distance=hit?.distance??reach[p.tool]
+  if(!activeHit||!p.running||(!activeHit.utility&&!this.compatible(activeHit.u)))p.motor.depth=0
+  p.distance=activeHit?.distance??reach[p.tool]
   if(!p.tool){
-   swingStep(p,hit,h=>this.strike(h),()=>this.hammerRim())
+   swingStep(p,activeHit,h=>this.strike(h),()=>this.hammerRim(),flip)
    if(press>1)p.queued=true
   }
   else if(p.tool===3){
    const m=p.motor
    m.power+=((p.running?1:0)-m.power)*.29
    m.feed+=((p.running?1:0)-m.feed)*.28
-   if(hit||!p.running)m.extension+=(p.distance-m.extension)*.54
-   const engaged=p.running&&hit&&this.compatible(hit.u)&&m.feed>.76
-   const resistance=engaged?clamp(.22+1.1*materialFor(hit.u).bounce,.3,1):0
+   if(activeHit||!p.running)m.extension+=(p.distance-m.extension)*.54
+   const engaged=p.running&&activeHit&&(activeHit.utility||this.compatible(activeHit.u))&&m.feed>.76
+   const resistance=engaged?clamp(.22+1.1*(activeHit.utility?.55:materialFor(activeHit.u).bounce),.3,1):0
    m.load+=(resistance-m.load)*.42
    m.phase=(m.phase+1)%3
    if(engaged&&m.phase===0){
     m.hitSpeed=3.45*m.power
-    this.strike(hit)
+    this.strike(activeHit)
    }
   }
-  else if(sawStep(p,hit,hit&&this.compatible(hit.u),keys.has('right'),hit&&materialFor(hit.u))){
-   if(onTree){if(notch.held){this.use(store[p.tool].id);notch.advance()}}
+  else if(sawStep(p,activeHit,activeHit&&(activeHit.utility||this.compatible(activeHit.u)),keys.has('right'),activeHit&&(activeHit.utility?{recip:1.2,chain:.9}:materialFor(activeHit.u)))){
+   if(activeHit.utility)this.strike(activeHit)
+   else if(onTree){if(notch.held){this.use(store[p.tool].id);notch.advance()}}
    else if(this.pass){this.stroke=null;this.strike(hit)}
    else if(!framing(hit.u)){
     // Advance past a completed kerf to the next visible layer.
@@ -743,7 +804,7 @@ export class Site{
   const target=this.stroke||hit
   p.target=target?.u.kind||null
   if(this.job.contract?.selective)p.role=target&&!target.u.live?(target.u.target?1:target.u.protect?-1:0):0
-  p.unsuitable=!!target&&!this.compatible(target.u)
+  p.unsuitable=!pickUtil&&!!target&&!this.compatible(target.u)
  }
  guard(m,old){
   const body=hull(m)

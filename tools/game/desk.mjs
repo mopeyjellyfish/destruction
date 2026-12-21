@@ -1,4 +1,4 @@
-import {crewSeed,estatesSeed,commercialSeed,districtSeed,districtOpen,districtNumber,refitSeed,scores,order,takeOrder,validSeed,weeklyOrder,weeklyStage,share,nextTicket} from './orders.mjs'
+import {utilitySeed,crewSeed,estatesSeed,commercialSeed,districtSeed,districtOpen,districtNumber,refitSeed,scores,order,takeOrder,validSeed,weeklyOrder,weeklyStage,share,nextTicket} from './orders.mjs'
 import {achievements,finishesFor,seasonalCard} from './honours.mjs'
 import {currentOffer,expenses,offer,sign} from './offers.mjs'
 import {company,invest,fittings,titles,finishes} from './company.mjs'
@@ -69,10 +69,10 @@ export function select(params,launch){
    <span id="shift"></span></div>
   <div id="darken"></div>
   <section id="listing" hidden>
-   <div class="officeTop">${back}<div id="count"></div><button id="listMode">All jobs</button><button id="special">More work</button><button id="offers">Clients</button><button id="dispatch">Dispatch</button><button id="project">Weekly</button><button id="daily"></button><button id="shopLink"></button></div>
+   <div class="officeTop">${back}<div id="count"></div><button id="hazardsBtn">⚡ Gas &amp; Hazards</button><button id="listMode">All jobs</button><button id="special">More work</button><button id="offers">Clients</button><button id="dispatch">Dispatch</button><button id="project">Weekly</button><button id="daily"></button><button id="shopLink"></button></div>
    <div id="brief" aria-live="polite"></div>
    <div id="quotes" hidden></div>
-   <div id="dispatchRow" hidden><button id="district">Districts</button><button id="crewJobs">Co-op</button><button id="estates">Estates</button><button id="commercial">Commercial</button><button id="refits">Refits</button><button id="ticketLink">Copy challenge</button><button id="ticketBack">Work orders</button></div>
+   <div id="dispatchRow" hidden><button id="hazardJobs">⚡ Hazards</button><button id="district">Districts</button><button id="crewJobs">Co-op</button><button id="estates">Estates</button><button id="commercial">Commercial</button><button id="refits">Refits</button><button id="ticketLink">Copy challenge</button><button id="ticketBack">Work orders</button></div>
    <div id="jobs" aria-label="Work orders"></div>
    <div class="officeBottom"><button id="prev"><kbd>Q</kbd> Previous</button>
     <div class="actions"><button id="hire" hidden></button><button id="accept"></button></div><button id="next">Next <kbd>E</kbd></button></div>
@@ -257,6 +257,8 @@ export function select(params,launch){
   sound.play('paper');workOrder()
  }
  $('ticketBack').onclick=()=>{ticket=null;workOrder()}
+ $('hazardsBtn').onclick=()=>{daily=null;ticket=order(utilitySeed);sound.play('paper');workOrder()}
+ $('hazardJobs').onclick=()=>{ticket=order(ticket.hazardJob?12:utilitySeed);workOrder()}
  $('district').onclick=()=>{ticket=order(ticket.district?12:districtNumber(state));workOrder()}
  $('crewJobs').onclick=()=>{ticket=order(ticket.crewBonus?12:crewSeed);workOrder()}
  $('estates').onclick=()=>{ticket=order(ticket.estate&&!ticket.crewBonus?12:estatesSeed);workOrder()}
@@ -324,15 +326,15 @@ export function select(params,launch){
   const stage=weeklyStage(state,shiftDay()),active=state.runs[slot]&&state[slot+'Seed']===j.seed
   const target=rival(j),best=state.times?.[j.seed]
   const table=j.weekly?null:scores(j.seed,best,j.seed===linkSeed?params.get('scores')||'':'')
-  const label=j.crewBonus?'Co-op   /   № '+j.seed:j.district?'District '+(1+Math.floor((j.seed-districtSeed)/6))+' · '+(1+j.stage)+' / 6':j.weekly?'Weekly project   /   '+(stage===3?'Complete':(stage+1)+' of 3'):'Dispatch   /   № '+j.seed
+  const label=j.hazardJob?(j.hazard==='safeprep'?'Safe Prep   /   № ':'Volatile Blast   /   № ')+j.seed:j.crewBonus?'Co-op   /   № '+j.seed:j.district?'District '+(1+Math.floor((j.seed-districtSeed)/6))+' · '+(1+j.stage)+' / 6':j.weekly?'Weekly project   /   '+(stage===3?'Complete':(stage+1)+' of 3'):'Dispatch   /   № '+j.seed
   const kit=store.find(s=>s.id===j.gear||s.key===j.gear+1).name
   $('count').textContent=label
   const photo=j.estate?j.site:j.district?'district'+j.stage:j.start?j.scope:j.site
   $('brief').innerHTML=`<div class="snapshot"><img alt="${j.name}" src="${image(photos[photo]||photos[j.site])}"><em>${j.address}</em>
-    <div class="punches">${j.crewBonus?'<strong>Both contribute · +'+money(j.crewBonus)+'</strong>':j.weekly?'<strong>Finish all three · +$20,000</strong>':'<strong>'+(best?'Best '+time(best/60):'Open contract')+(target?' · Beat '+time(target/60):'')+'</strong>'}</div></div>
+    <div class="punches">${j.hazardJob?'<strong>'+(j.hazard==='safeprep'?'⚡ Shut off Gas, Power & Water · +'+money(j.prepPay):'💥 Live Gas & Propane · Chain Blasts!')+'</strong>':j.crewBonus?'<strong>Both contribute · +'+money(j.crewBonus)+'</strong>':j.weekly?'<strong>Finish all three · +$20,000</strong>':'<strong>'+(best?'Best '+time(best/60):'Open contract')+(target?' · Beat '+time(target/60):'')+'</strong>'}</div></div>
    <div class="order dispatch"><div class="printHead">LOWLINE <small>${label}</small></div>
-    <h1>${j.name}</h1><small>${j.district?'All machines on loan':kit+(typeof j.gear==='string'?' + dozer':'')+' on loan'}</small>
-    <div class="terms">${j.selective?'Preservation +'+money(j.salvage):'Clear '+j.goal+'% below 0.90 m'}<br>Bonus +${money(Math.round(j.pay*.2))} within ${time(j.par)}</div>
+    <h1>${j.name}</h1><small>${j.district?'All machines on loan':j.hazardJob?kit+' + hand tools + flares on loan':kit+(typeof j.gear==='string'?' + dozer':'')+' on loan'}</small>
+    <div class="terms">${j.hazardJob&&j.hazard==='safeprep'?'Safe utility prep +'+money(j.prepPay)+' · Clear '+j.goal+'%':j.selective?'Preservation +'+money(j.salvage):'Clear '+j.goal+'% below 0.90 m'}<br>Bonus +${money(Math.round(j.pay*.2))} within ${time(j.par)}</div>
     <div class="pencil">${j.brief}</div>
     <div class="fee">${money(j.pay)}</div></div>`
   if(table?.entries.length){
@@ -360,6 +362,7 @@ export function select(params,launch){
   $('listing').dataset.mode=special?'special':local?'local':'directory'
   for(const id of ['dispatch','project','offers','daily'])$(id).hidden=!special
   $('special').hidden=practice||special
+  $('hazardsBtn').hidden=practice||special
   $('special').textContent=state.runs.client?'Client job · More work':'More work'
   $('listMode').hidden=practice
   $('listMode').textContent=local?'All jobs':'Job board'
@@ -368,11 +371,12 @@ export function select(params,launch){
   $('quotes').hidden=!ticket?.offer
   $('dispatchRow').hidden=!ticket||!!ticket.offer
   $('prev').hidden=$('next').hidden=!!(daily||ticket?.weekly||ticket?.district)
+  $('hazardJobs').textContent=ticket?.hazardJob?'Construction':'⚡ Hazards'
   $('district').hidden=!!ticket?.weekly
   $('district').textContent=ticket?.district?'Dispatch':'Districts'
   $('crewJobs').textContent=ticket?.crewBonus?'Construction':'Co-op'
   $('estates').textContent=ticket?.estate&&!ticket.crewBonus?'Construction':'Estates'
-  $('ticketLink').hidden=$('crewJobs').hidden=$('estates').hidden=$('commercial').hidden=$('refits').hidden=!!(daily||ticket?.weekly||ticket?.district)
+  $('ticketLink').hidden=$('hazardJobs').hidden=$('crewJobs').hidden=$('estates').hidden=$('commercial').hidden=$('refits').hidden=!!(daily||ticket?.weekly||ticket?.district)
   $('commercial').textContent=ticket?.commercial?'Construction':'Commercial'
   $('refits').textContent=ticket?.start&&!ticket.commercial&&!ticket.estate?'Construction':'Renovations'
   $('hire').hidden=true

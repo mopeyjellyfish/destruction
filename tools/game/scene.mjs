@@ -11,6 +11,7 @@ import {fov as perspective} from './scale.mjs'
 import {house} from './house.mjs'
 import {tiers,adaptive} from './quality.mjs'
 import {bursts} from './burst.mjs'
+import {utilitiesView} from './utilities-view.mjs'
 import {preferences} from './preferences.mjs'
 import {lighting} from './lighting.mjs'
 import * as T from 'three'
@@ -54,14 +55,16 @@ function noiseMap(){
  map.needsUpdate=true
  return map
 }
-function surface(survey,grain,maps,glass=false,building=false,soot){
+function surface(survey,grain,maps,glass=false,building=false,soot,style=null){
  const mat=glass?new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.46,roughness:.11,metalness:.32,envMapIntensity:2.1,side:T.DoubleSide,depthWrite:false}):new T.MeshLambertMaterial({vertexColors:true})
  mat.customProgramCacheKey=()=>building?'house':'lot'
  mat.onBeforeCompile=s=>{
   if(building){
    s.uniforms.burns={value:soot}
+   s.uniforms.sidingTint={value:style?.siding||new T.Color(1,1,1)}
+   s.uniforms.roofTint={value:style?.roof||new T.Color(1,1,1)}
    s.vertexShader='uniform highp sampler2D burns; flat varying vec4 burn;\n'+s.vertexShader
-   s.fragmentShader='flat varying vec4 burn;\n'+s.fragmentShader
+   s.fragmentShader='uniform vec3 sidingTint,roofTint; flat varying vec4 burn;\n'+s.fragmentShader
   }
   Object.assign(s.uniforms,maps.clouds.def)
   s.uniforms.wet=maps.wet
@@ -182,7 +185,9 @@ function surface(survey,grain,maps,glass=false,building=false,soot){
     if(f==7.)diffuseColor.rgb+=vec3(.17,.21,.22)*water*step(.7,noise(local*85.));
    }
    diffuseColor.rgb*=.76+.24*smoothstep(.02,.37,wp.y);
-   ${building?`if(burn.w>0.){
+   ${building?`if(f>5.5&&f<6.5)diffuseColor.rgb*=sidingTint;
+   else if(f>4.5&&f<5.5)diffuseColor.rgb*=roofTint;
+   if(burn.w>0.){
     float mottling=.28*noise(local*4.3)+.12*noise(local*24.)+.08*noise(local*161.);
     float ash=1.-smoothstep(.28,1.08,length(lp-burn.xyz)/burn.w+.24-mottling);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.017,.011,.008)+diffuseColor.rgb*.092,ash*.93);
@@ -243,12 +248,25 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  const marks=new Float32Array(256*rows*4)
  const soot=new T.DataTexture(marks,256,rows,T.RGBAFormat,T.FloatType)
  soot.needsUpdate=true
- const building=house(scene,level,models,bake,(glass,part)=>surface(survey,grain,maps,glass,part,soot))
+ // Seeded architectural siding & roof color schemes so every building looks distinct!
+ const palettes=[
+  [[1,1,1],[1,1,1]],                    // Classic original
+  [[1.12,.76,.64],[.82,.82,.86]],       // Barn red & slate
+  [[.78,.94,1.08],[.76,.80,.86]],       // Coastal slate blue
+  [[.86,1.04,.84],[.88,.84,.78]],       // Sage craftsman
+  [[1.14,1.02,.76],[.98,.80,.66]],      // Warm ochre & terracotta
+  [[.84,.86,.90],[.72,.74,.78]],        // Modern charcoal
+  [[1.08,.96,.84],[.84,.72,.62]],       // Cedar & chestnut
+  [[.96,.98,1.04],[.88,.76,.74]]        // Colonial birch & rose slate
+ ]
+ const pIdx=Math.abs(level.shiftSeed||0)%palettes.length
+ const style={siding:new T.Color(...palettes[pIdx][0]),roof:new T.Color(...palettes[pIdx][1])}
+ const building=house(scene,level,models,bake,(glass,part)=>surface(survey,grain,maps,glass,part,soot,style))
  const listen=listener(building)
  const climate=atmosphere(scene,building,camera,sun,rim,hemi,maps,level)
  const replay=collapseReplay()
  const movement=preferences().motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
- let lastCount=0,rumble=0
+ let lastCount=0,rumble=0,trauma=0,shakeClock=0,fovKick=0,hitStop=0,lastUtilityFrame=null
  const tactical=gpu?.(building,canvas,level)
  const blast=bursts(scene,maps.plumes,rng,preferences().motion)
  const guide=cutGuide(),drawMarkers=markers()
@@ -270,6 +288,7 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  gradient.addColorStop(0,'#fff');gradient.addColorStop(.36,'#ffffff83');gradient.addColorStop(1,'#ffffff00')
  ctx.fillStyle=gradient;ctx.fillRect(0,0,96,96)
  const tex=new T.CanvasTexture(dust)
+ const utilView=utilitiesView(scene,level.utilities,tex,rng,movement)
  const shade=new T.Mesh(new T.PlaneGeometry(6.8,5.1),new T.MeshBasicMaterial({map:tex,color:0x261c14,transparent:true,opacity:.64,depthWrite:false}))
  shade.rotation.x=-Math.PI/2;scene.add(shade)
  // Camera-facing dust shares one instanced draw, even during a roof collapse.
@@ -294,13 +313,18 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
  const chips=Array.from({length:splinters.count},()=>({p:v(),vel:v(),t:2,color:new T.Color(),size:v()}))
  let ci=0,mi=0
  function apply(frame){
-  const {m,data,fx,full,site,tick}=frame
+  const {m,data,fx,full,site,tick,utilities}=frame
   if(movement){
    const delta=frame.score.count-lastCount
-   if(!full&&delta>=5)rumble=Math.max(rumble,Math.min(1,delta/34))
-   if(full)rumble=0
+   if(!full&&delta>=5){
+    rumble=Math.max(rumble,Math.min(1,delta/30))
+    trauma=Math.min(1,trauma+Math.min(.42,delta/52))
+   }
+   if(full){rumble=0;trauma=0;fovKick=0;hitStop=0}
    lastCount=frame.score.count
   }
+  if(utilities)lastUtilityFrame=utilities
+  utilView.apply(utilities,fx,full)
   effects(site,fx,full)
   equip.tokens(site?.tokens,tick)
   building.apply(data,full)
@@ -316,30 +340,61 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   if(full)blast.clear()
   if(fx.length){
    let count=0
-   for(const e of fx)if(e[0]==='burst')count++
-   if(count)for(const [kind,x,y,z,power] of fx)if(kind==='burst')blast.erupt(x,y,z,power,tier.shadow===0,count)
-   for(const [kind,x,y,z,power] of fx)if(kind==='land')blast.land(x,y,z,power,tier.shadow===0)
+   for(const e of fx)if(e[0]==='burst'||e[0]==='ublast')count++
+   if(count)for(const [kind,x,y,z,power] of fx)if(kind==='burst'||kind==='ublast'){
+    blast.erupt(x,y,z,power,tier.shadow===0,count)
+    if(movement){
+     const dist=Math.max(2,camera.position.distanceTo(v(x,y,z)))
+     const amp=clamp(12/dist,.28,1)*(power>=3?1:.75)
+     trauma=Math.min(1,trauma+.52*amp)
+     fovKick=Math.min(7.5,fovKick+3.4*amp)
+     if(power>=2)hitStop=Math.max(hitStop,power>=3?.052:.034)
+    }
+   }
+   for(const e of fx){
+    const [kind,x,y,z,power]=e
+    if(kind==='land'){
+     blast.land(x,y,z,power,tier.shadow===0)
+     if(movement&&power>.55)trauma=Math.min(1,trauma+power*.18)
+    }else if(kind==='slam'){
+     blast.land(x,y,z,.9,tier.shadow===0)
+     if(movement){
+      trauma=Math.min(1,trauma+.48)
+      fovKick=Math.min(6,fovKick+3.2)
+      hitStop=Math.max(hitStop,.044)
+     }
+    }else if(kind==='snap'&&movement){
+     trauma=Math.min(1,trauma+.14)
+    }else if(e[5]==='break'&&movement){
+     trauma=Math.min(1,trauma+.24)
+     fovKick=Math.min(5,fovKick+1.6)
+     hitStop=Math.max(hitStop,.024)
+    }else if(kind==='uarc'&&movement){
+     const d=camera.position.distanceTo(v(x,y,z))
+     if(d<7)trauma=Math.min(1,trauma+.22*(1-d/7))
+    }
+   }
   }
   building.cut(site?.changes,full,site?.splits)
   if(full){
    scan(!!survey.value)
    motes.forEach(o=>o.t=2);chips.forEach(o=>o.t=2)
   }
-  for(const [kind,x,y,z,power,mode,dx=0,dy=0,dz=0] of fx.slice(0,7)){
-   if(kind==='burst'||kind==='land')continue
+  for(const [kind,x,y,z,power,mode,dx=0,dy=0,dz=0] of fx.slice(0,9)){
+   if(['burst','ublast','land','uarc','uspark','ugas','uwater','uvalve','uflare','callout','slam'].includes(kind))continue
    const fiber=kind==='fiber'||kind==='batt',chalk=kind==='chalk'||kind==='gypsum'||kind==='mortar',glass=kind==='glass',stone=kind==='stone'||kind==='brick'||kind==='tile'||kind==='ceramic'
    const metal=kind==='metal'||kind==='hardware'||kind==='appliance'
-   const color=chalk?0xf1e8d9:glass?0xaad5e5:metal?0x86898b:stone?kind==='brick'||kind==='stone'?0xa35a43:0xe6dfd2:fiber?0xffb4a2:0xe6b779
+   const color=chalk?0xf1e8d9:glass?0xaad5e5:metal?0x9ba3a8:stone?kind==='brick'||kind==='stone'?0xa35a43:0xe6dfd2:fiber?0xffb4a2:0xe6b779
    const o=motes[mi++%tier.dust]
    o.t=0;o.vel.set((rng()-.5)*.36-dx*.36,.22+rng()*.32,(rng()-.5)*.36-dz*.36)
-   o.p.set(x,y,z);o.power=(mode?.21:.51)+power*.089
+   o.p.set(x,y,z);o.power=(mode?.25:.54)+power*.11
    o.color.setHex(chalk?0xf9f6ed:stone?0xd5b399:0xe6d6b8)
-   o.density=mode==='bruise'?.028:glass||metal||fiber?.045:chalk?.49:mode?.19:.29
-   if(kind==='strain'){
-    o.vel.set(.06,-.56,0);o.density=.28;o.power=.41
-    continue
+   o.density=mode==='bruise'?.032:glass||metal||fiber?.052:chalk?.52:mode?.22:.32
+   if(kind==='strain'||kind==='snap'){
+    o.vel.set((rng()-.5)*.2,kind==='snap'?.28:-.56,(rng()-.5)*.2);o.density=.32;o.power=.46
+    if(kind==='strain')continue
    }
-   const count=mode==='bruise'?1:mode==='grain'?8:mode==='chip'?6:fiber?(mode==='break'?18:4):mode?(mode==='cut'?5:mode==='break'||glass?23:metal?2:Math.round(4+5*power)):3
+   const count=mode==='bruise'?2:mode==='grain'?10:mode==='chip'?8:kind==='snap'?10:fiber?(mode==='break'?20:5):mode?(mode==='cut'?6:mode==='break'||mode==='slam'||glass?28:metal?4:Math.round(5+6*power)):4
    for(let i=0;i<count;i++){
     const c=chips[ci++%chips.length],speed=mode?.59+.34*power:1.65
     const scale=(.004+rng()**2*.029)*(mode==='bruise'?.22:mode==='grain'?.59:mode==='chip'?.38:mode==='cut'?.31:mode==='hit'&&!glass?.5:1)
@@ -405,8 +460,17 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    headingPin.position.set(here.x,here.y+1.8,here.z)
    headingPin.rotation.set(0,here.yaw??m.turn,-Math.PI/2,'YXZ')
   }
-  const fov=fp?(p.foot?perspective.walk:perspective.cab):44
-  if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
+  // Brief render-only hit-stop on heavy impacts (decays in real time, never stalls physics!)
+  const realDt=dt
+  if(hitStop>0&&!view.survey&&!view.clip){
+   hitStop=Math.max(0,hitStop-realDt)
+   dt*=0.14
+  }
+  const baseFov=fp?(p.foot?perspective.walk:perspective.cab):44
+  if(fovKick>0.01)fovKick*=Math.exp(-realDt*14)
+  else fovKick=0
+  const fov=baseFov+(movement&&!view.survey&&!view.menu?fovKick:0)
+  if(Math.abs(camera.fov-fov)>.02){camera.fov=fov;camera.updateProjectionMatrix()}
   const parked=level.contract?.vehicles.length!==0&&!(view.menu&&level.preview)
   shade.visible=parked
   const actor=view.clip?view.clip.pose??view.clip.a.player:!view.menu&&!stat.won?view.player??p:null
@@ -509,9 +573,31 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
   if(rumble>.001&&!view.survey&&!stat.won){
    camera.rotateX(.008*rumble*Math.sin(now*.067))
    camera.rotateZ(.004*rumble*Math.cos(now*.041))
-   rumble*=Math.exp(-dt*5.7)
+   rumble*=Math.exp(-realDt*5.7)
+  }
+  // Squirrel Eiserloh trauma^2 camera shake + subtle tool vibration & electric shock jolt!
+  if(movement&&!view.survey&&!stat.won){
+   if(trauma>0){
+    trauma=Math.max(0,trauma-realDt*1.65)
+    const sq=trauma*trauma
+    shakeClock+=realDt*34
+    camera.rotateX(sq*.034*Math.sin(shakeClock*1.7))
+    camera.rotateY(sq*.022*Math.sin(shakeClock*2.3))
+    camera.rotateZ(sq*.028*Math.sin(shakeClock*1.1))
+   }
+   if(fp&&p?.foot&&p.tool>0&&p.tool<4&&p.motor.load>.25){
+    const vib=p.motor.load*p.motor.power*(p.tool===3?.0038:.0018)
+    camera.rotateX(Math.sin(now*.09)*vib)
+    camera.rotateZ(Math.cos(now*.11)*vib)
+   }
+   if(fp&&p?.foot&&p.shock>0){
+    const s=p.shock/18
+    camera.rotateZ(Math.sin(now*.14)*.055*s)
+    camera.rotateX(Math.cos(now*.17)*.042*s)
+   }
   }
   const flash=blast.draw(camera,dt,view.survey)
+  utilView.draw(dt,camera,view.survey,view.seconds,tier.shadow===0)
   equip.flash(flash)
   if(!view.survey)drawMarkers(fp&&!view.clean?view.site:null,camera)
   guide(fp&&!view.clean&&p.foot?p.guide:null,camera)
@@ -520,10 +606,11 @@ export async function makeScene(canvas,level,files,quality,scenery,gpu){
    r.shadowMap.needsUpdate=true;lastShadow=now;shadowDirty=false
   }
   drawScene(scene,quality==='high'?1:0,equip.finish)
+  view.beacons=!view.menu&&!view.clean&&!stat.won?utilView.beacons(camera,p,view.survey):[]
   if(view.survey&&stat.top!=null){
    building.position(stat.top,projected);projected.y=stat.height;projected.project(camera)
    return [clamp((projected.x+1)*innerWidth/2,85,innerWidth-85),clamp((1-projected.y)*innerHeight/2,118,innerHeight-95)]
   }
  }
- return {draw,apply,scan,resize,r,auto,replay,listen:(time,cab)=>listen(camera.position,cab,time,maps.wet.value**2),restore(frame){equip.tokens(frame.site?.tokens,frame.tick);effects(replay.final(),[],true);building.replay(null);shadowDirty=true}}
+ return {draw,apply,scan,resize,r,auto,replay,xray(on){utilView.setXray(on)},pingUtilities(){utilView.ping()},listen:(time,cab)=>listen(camera.position,cab,time,maps.wet.value**2),restore(frame){equip.tokens(frame.site?.tokens,frame.tick);effects(replay.final(),[],true);building.replay(null);shadowDirty=true}}
 }

@@ -256,6 +256,7 @@ export function street(scene,kit,plan,bake,maps){
  }
  for(const [kind,a,d,scale] of [['drive','gravel','gravel_road_detail',4.1],['paving','slab','brushed_concrete_detail',2.56],['road','road','asphalt_02_detail',5.68],['lawn','lawn','grass_ground_detail',2.55]]){
   const m=finish(maps[a],maps[d],kind,scale,contact,plan.kind==='estate',maps.wet,maps.clouds)
+  if(kind==='lawn'&&maps.land?.grass)m.color.setRGB(...maps.land.grass)
   const mesh=new T.Mesh(mergeGeometries(surfaces[kind]),m)
   mesh.receiveShadow=true;mesh.renderOrder=kind==='lawn'?3:2;scene.add(mesh)
  }

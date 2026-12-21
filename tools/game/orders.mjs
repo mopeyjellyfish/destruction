@@ -75,8 +75,20 @@ const paired=[
  ['barn','Field clearance','clear','loader',14800,220,'Work from opposite flanks with the loader and dozer.','15 County Line',null,[-1.25,-4.15]],
  ['warehouse','Last shipment','clear','crane',19200,275,'Bring the roof down and clear the floor with the dozer.','82 Dock Road',null,[-1.25,-4.15]]
 ]
+export const utilitySeed=5000
+const hazards=[
+ ['bungalow','Live Gas House','safeprep','excavator',14500,360,'Gas, power & water are ALL LIVE! Press U to scan pipes and E at all 3 shutoff valves for +40% Safe Prep bonus — or wreck it live and watch it BLOW!','27 Alder Lane'],
+ ['garage','Propane Blitz','volatile',0,4200,180,'Timber workshop packed with live gas lines & propane tanks. Smash a tank with RMB Power Slam or toss a flare (T) for a domino chain blast!','48 Willow Drive'],
+ ['twins','Pyro Twin Sheds','volatile',0,3600,170,'Two sheds rigged with propane racks & fuel drums. Trigger massive chain explosions to flatten both buildings!','24 Allotment Row'],
+ ['house','Boiler Blowout','volatile','dozer',27500,460,'Two-story house with live dual boilers, gas risers & heating oil tank. Shut off mains first or drive straight in for a massive fireball!','83 Juniper Way'],
+ ['office','High-Voltage Strip','safeprep','crane',46000,520,'Commercial block with live HV transformer, switchgear & multi-floor gas risers. Cut street-side mains first or watch every floor erupt!','6 Station Square'],
+ ['warehouse','Fuel Depot Firestorm','volatile','excavator',22000,340,'Industrial warehouse loaded with fuel drums, propane racks & a live boiler. Light the fuse with T or plow straight in!','6 Foundry Way']
+]
 const routes=[[23,refitSeed],[refitSeed+refits.length-1,commercialSeed],[commercialSeed+commercial.length-1,estatesSeed],[estatesSeed+estates.length-1,crewSeed],[crewSeed+paired.length-1,24]]
 export function nextTicket(seed,step=1){
+ if(seed>=utilitySeed&&seed<utilitySeed+hazards.length){
+  return utilitySeed+(seed-utilitySeed+step+hazards.length)%hazards.length
+ }
  for(const [from,to] of routes){
   if(step===1&&seed===from)return to
   if(step===-1&&seed===to)return from
@@ -85,6 +97,15 @@ export function nextTicket(seed,step=1){
 }
 export function order(seed,weekly=false){
  if(!validSeed(seed))throw Error('Invalid ticket')
+ const haz=!weekly&&hazards[seed-utilitySeed]
+ if(haz){
+  const [site,name,hazard,gear,pay,par,brief,address]=haz
+  const safe=hazard==='safeprep'
+  return {id:'ticket'+seed,side:true,hazardJob:true,hazard,seed,site,scope:'clear',gear,name,pay,par,brief,address,
+   layout:{hazard},selective:false,goal:site==='bungalow'||site==='house'?88:84,
+   prepPay:safe?Math.round(pay*.4):Math.round(pay*.15),
+   hint:safe?'Press U for Utility X-Ray · Press E at valves to shut off gas, power & water!':'RMB charges Power Slam · Press T to toss a burning flare at gas leaks & tanks!'}
+ }
  const pair=!weekly&&paired[seed-crewSeed]
  const estate=pair||!weekly&&estates[seed-estatesSeed]
  if(estate){
@@ -166,10 +187,10 @@ export function ticketKit(job){
    p:{x,y:x<7.66||z< -5.48?0:.225,z,yaw,pitch,tool}}
  }
  const [x,z]=heavy?[-1.25,gear==='loader'?4.11:gear==='crane'?9.95:2.32]:
-  site==='garage'?[10.95-layout.length*.6,1.8]:site==='twins'?[9.06,-3.1]:
-  site==='screens'?[9.55,layout.bays%2?.3:.9]:site==='office'?[7.34,2.4]:
+  site==='garage'?[10.95-(layout.length??5)*.6,1.8]:site==='twins'?[9.06,-3.1]:
+  site==='screens'?[9.55,(layout.bays??4)%2?.3:.9]:site==='office'?[7.34,2.4]:
   site==='shed'?(job.scope==='glass'?[11.95,-1.04]:[9.2,1.5]):site==='glasshouse'?[9.06,1.8]:[9.06,-.6]
- return {vehicles,second:job.second,tools:tool?[0,tool]:[0],goal:job.goal,selective:job.selective,
+ return {vehicles,second:job.second,tools:job.hazardJob?[0,1,2,3,4]:tool?[0,tool]:[0],goal:job.goal,selective:job.selective,hazard:job.hazard||null,
   p:{x,y:heavy?0:.225,z,yaw:site==='shed'&&job.scope==='glass'?-Math.PI/2:0,pitch:heavy?0:job.scope==='gates'?-.52:-.29,tool}}
 }
 export function takeOrder(state,job){
@@ -211,11 +232,12 @@ export function closeOrder(state,job,run,ticks,score,day,used=[]){
   if(job.stage===5)milestone=50000
  }
  const crew=score.crewWork===3&&job.crewBonus||0
- const pay=job.pay+bonus+salvage+milestone+crew
+ const prepBonus=score.utilities?.prepped?(job.prepPay||Math.round(job.pay*.15)):0
+ const pay=job.pay+bonus+salvage+milestone+crew+prepBonus
  state.cash+=pay
  record(state,score,pay,used)
  if(!job.weekly&&!job.district)state.nextTicket=nextTicket(job.seed)
- return {previous,salvage,bonus,milestone,crew,pay}
+ return {previous,salvage,bonus,milestone,crew,prepBonus,pay}
 }
 export function challengeLink(job,ticks){
  const url=new URL(location.pathname,location.href)

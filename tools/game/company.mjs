@@ -1,5 +1,10 @@
 import {season,advanceSeason,seasonalPaints,finishesFor} from './honours.mjs'
 export const fittings=[
+ ['pipe_scanner','Pipe Scanner Pro',550,'Continuously reveals live gas, power & water shutoffs through walls.'],
+ ['heavy_sledge','16-lb Power Sledge',750,'Boosts sledgehammer Power Slams (RMB) with wider shockwaves & extra smash force.'],
+ ['flare_kit','Road Flare Pack',950,'Unlimited burning road flares (T) to ignite leaking gas & propane tanks.'],
+ ['hazmat_gear','Hazmat Suit & Gloves',1600,'Blocks electric shock recoil, cuts blast knockback & boosts Safe Prep bonus to +25%.'],
+ ['blast_amp','Blast Amplifier',2200,'Increases Pulse, TNT & triggered gas explosion shockwaves by +28%.'],
  ['grab','Salvage grapple',6200,'Lift pieces up to 220 kg with a reinforced grip.'],
  ['forks','Loader pallet forks',3900,'Two narrow tines for lifting cargo. Refit the scoop here.'],
  ['rake','Sorting rake',8700,'A 2 m edge for sweeping rubble. Reduced breaking force.'],
@@ -23,6 +28,7 @@ export function company(raw={}){
   forks:assets.includes('forks')&&raw?.forks===true,
   head:['grab','rake'].includes(raw?.head)&&assets.includes(raw.head)?raw.head:'',
   orders:count(raw?.orders),expenses:count(raw?.expenses),
+  prepped:count(raw?.prepped),blasts:count(raw?.blasts),slams:count(raw?.slams),
   reputation:Math.min(100,count(raw?.reputation??raw?.jobs)),jobs:count(raw?.jobs),tonnes:count(raw?.tonnes),best:count(raw?.best),largest:count(raw?.largest),income:count(raw?.income)}
 }
 export function invest(state,id){
@@ -41,6 +47,9 @@ export function record(state,score,pay,used){
  c.largest=Math.max(c.largest,pay)
  c.tonnes+=score?.kg||0
  if(score?.preserved)c.saved++
+ if(score?.utilities?.prepped)c.prepped++
+ if(score?.utilities?.blasts)c.blasts+=score.utilities.blasts
+ if(score?.utilities?.powerSlams)c.slams+=score.utilities.powerSlams
  advanceSeason(c,score,used)
  for(const id of new Set(used))if(id!=='unknown')c.skill[id]=(c.skill[id]||0)+1
 }

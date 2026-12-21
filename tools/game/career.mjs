@@ -135,7 +135,9 @@ export function settle(state,job,run,ticks,score,used=[]){
  const specialist=job.glazing?score?.preserved:used.length>0&&used.every(id=>allowed.includes(id))
  const met=job.chainGoal?score?.chain?.best>=job.chainGoal:specialist
  const extra=!fee&&met?job.extraPay||0:0
- const pay=job.pay+bonus+salvage+scrap+extra-rental-fee
+ const prepRate=assets?.includes('hazmat_gear')?.25:.15
+ const prepBonus=!fee&&score?.utilities?.prepped?Math.round(job.pay*prepRate):0
+ const pay=job.pay+bonus+salvage+scrap+extra+prepBonus-rental-fee
  state.cash+=pay
  if(score)record(state,score,pay,used)
  if(state.records.tower)state.route=(state.route??0)+1
@@ -145,7 +147,7 @@ export function settle(state,job,run,ticks,score,used=[]){
  if(peak)state.records[job.id].peak=peak
  if(specialist&&!fee||prev?.specialist)state.records[job.id].specialist=true
  const old=stamps(job,prev),earned=stamps(job,state.records[job.id]).map((v,i)=>v&&!old[i])
- return {earned,bonus,salvage,rental,fee,scrap,extra,first:!prev,previous:prev?.best===Number.MAX_SAFE_INTEGER?undefined:prev?.best,pay}
+ return {earned,bonus,salvage,rental,fee,scrap,extra,prepBonus,first:!prev,previous:prev?.best===Number.MAX_SAFE_INTEGER?undefined:prev?.best,pay}
 }
 export function load(){
  try{
@@ -184,7 +186,7 @@ export function loadout(state,job){
    p.yaw+=(l.turn||0)*Math.PI/2
   }
  }
- return {tools,vehicles,p,goal:job.goal,glazing:!!job.glazing,decks:!!job.decks}
+ return {tools,vehicles,p,goal:job.goal,glazing:!!job.glazing,decks:!!job.decks,hazard:job.hazard||null}
 }
 
 // Transfer durable progress only. World snapshots belong to a particular

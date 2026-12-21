@@ -82,13 +82,15 @@ function text(id,s){
  if(el.textContent!==s)el.textContent=s
 }
 const worker=new Worker(URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'})))
-const level=assemble(source,yard?'shed':job?.site||task?.id,job?.layout)
+const level=assemble(source,yard?'shed':job?.site||task?.id,job?.layout||(params.has('seed')?{seed:Number(params.get('seed'))||1,trim:Math.abs(Number(params.get('seed'))||0)%3,opening:Math.abs(Number(params.get('seed'))||0)%3,windows:Math.abs(Number(params.get('seed'))||0)%3,length:3+(Math.abs(Number(params.get('seed'))||0)%3),floors:3+(Math.abs(Number(params.get('seed'))||0)%4),profile:Math.abs(Number(params.get('seed'))||0)%4}:{}))
 if(yard)for(const n of level.nodes)if(!n.tree)n.p[2]+=4.15
 if(ticket)markOrder(level,job)
 level.contract=contract
-level.mapSeed=job?.layout?.seed
+const urlSeed=params.has('seed')?Number(params.get('seed')):undefined
+level.mapSeed=job?.layout?.seed??urlSeed
 level.shiftSeed=level.mapSeed??(ticket||daily?.day||Math.max(1,index+1))
-level.environment=job?.environment||(job?.site==='barn'?'farm':job?.site==='warehouse'||job?.site==='parking'?'estate':
+const envParam=params.get('env')
+level.environment=['suburb','farm','town','estate'].includes(envParam)?envParam:job?.environment||(job?.site==='barn'?'farm':job?.site==='warehouse'||job?.site==='parking'?'estate':
  job?.district||job?.commercial||['office','tower'].includes(job?.site||task?.id)?'town':'suburb')
 
 level.highRise=(job?.site||task?.id)==='tower'
@@ -148,13 +150,28 @@ if(task){
  $('message').textContent='Preparing '+title+'…'
  document.querySelector('#start h1').textContent=title
  document.querySelector('#start .tag').textContent=(job?(job.draw?job.client?job.client+' property':'Local contract':job.side?'Side job':'Contract '+serial(index)):'Free play')+'   /   '+task.address
- document.querySelector('#start p').textContent=job?.selective||job?.glazing||job?.decks?job.brief:job?task.brief+' Clear '+job.goal+'% of the mass above the 0.90 m line.':'Bring the building below the 0.90 m line and let the rubble settle.'
+ document.querySelector('#start p').textContent=job?.selective||job?.glazing||job?.decks?job.brief:job?task.brief+' Clear '+job.goal+'% of the mass above the 0.90 m line.'+(level.utilities?.length?' Press U for Pipe X-Ray & E at shutoff valves to prep safely — or smash live utilities!':''):'Bring the building below the 0.90 m line and let the rubble settle. Live gas, power & water utilities inside — press U for Pipe X-Ray, E at valves, RMB for Power Slam, T for Road Flare!'
  document.querySelector('#mission strong').textContent=title
  document.querySelector('#complete .tag').textContent=job?'Contract '+serial(index)+'   /   Complete':'Free play   /   Complete'
  if(job)document.querySelector('#mission .bright').textContent=job.selective?(job.goal<100?job.goal+'% goal':'Remove'):job.decks?'Decks':job.glazing?'Glazing':job.goal+'% goal'
 }
 for(const id of ['backDesk','pauseDesk'])$(id).onclick=desk
 
+if(!job&&!yard){
+ const rollBtn=document.createElement('button')
+ rollBtn.id='rerollLot'
+ rollBtn.textContent='🎲 New Land & Building'
+ rollBtn.onclick=()=>{
+  const url=new URL(location.href)
+  const envs=['suburb','farm','town','estate']
+  const nextSeed=Math.floor(Math.random()*999999)+1
+  url.searchParams.set('free',practice?.id||'bungalow')
+  url.searchParams.set('seed',String(nextSeed))
+  url.searchParams.set('env',envs[nextSeed%envs.length])
+  location.replace(url.href)
+ }
+ document.querySelector('#start .btns').append(rollBtn)
+}
 $('continue').hidden=!save?.pieces
 function choose(id){
  if(id===vehicle||!fleet.includes(id)||mode==='loading'||mode==='complete'||frame.score.won)return
@@ -220,12 +237,12 @@ function guide(p){
   return
  }
  const saw=p.tool===1||p.tool===2
- $('toolNote').textContent=p.tool===4?'Click a building piece to send a pulse.':p.tool===5?'Click up to four pieces. Q switches pattern, X removes the selected or last marker. Right click to trigger.':p.tool===3?'Hold left on brick to fracture it. Aim at mortar to loosen a joint.':saw?'Drag across a beam to cut at any angle. Hold Shift + left for a guided crosscut.':'Walk with WASD. Click to swing or hold to repeat.'
- $('lesson').textContent='Walk up to a machine and press E to climb in. Press R to step out. Leave room for a full swing. Drag either saw across a beam with left held. Start at one edge and pull to the other. Press 4 for the masonry breaker.'
+ $('toolNote').textContent=p.tool===4?'Click a building piece to send a pulse.':p.tool===5?'Click up to four pieces. Q switches pattern, X removes the selected or last marker. Right click to trigger.':p.tool===3?'Hold left on brick to fracture it. Aim at mortar to loosen a joint.':saw?'Drag across a beam to cut at any angle. Hold Shift + left for a guided crosscut.':'LMB to swing · Hold RMB to charge a heavy Power Slam! Press U for Pipe X-Ray, E at valves to shut off utilities, T to toss a flare.'
+ $('lesson').textContent='Press U for Utility X-Ray to spot live gas, power & water pipes inside walls. Press E at shutoff valves/breakers to prep the house safely — or leave them live for explosive chain reactions! Hold RMB with the sledgehammer for a Power Slam, or press T to toss a road flare.'
  if(daily)$('lesson').textContent=daily.hint+' '+daily.label+' for the shift bonus.'+(job.glazing?'':' Release another piece within 1.5 seconds to keep your chain going.')
- else if(job)$('lesson').textContent=job.selective||job.glazing||job.decks?job.brief:job.hint+' Press F to survey. Keep '+job.goal+'% of the starting mass below the line for three seconds.'
+ else if(job)$('lesson').textContent=job.selective||job.glazing||job.decks?job.brief:job.hint+' Press U to scan utilities or F to survey. Keep '+job.goal+'% of the starting mass below the line for three seconds.'
  if(p.tool>=4)$('lesson').textContent=$('toolNote').textContent
- const shortcuts=[['WASD','Walk'],['Shift','Run'],[contract?contract.tools.map(i=>i+1).join(' / '):'1–6','Tools'],['LMB',p.tool===4?'Pulse':p.tool===5?'Mark':saw?'Drag to saw':p.tool?'Break':'Swing'],...(contract?.vehicles.length===0?[]:[['E','Enter']]),p.tool===5?['RMB','Trigger']:saw?['RMB','Rotate saw']:['F','Survey']]
+ const shortcuts=[['WASD','Walk'],[contract?contract.tools.map(i=>i+1).join(' / '):'1–6','Tools'],['LMB',p.tool===4?'Pulse':p.tool===5?'Mark':saw?'Drag to saw':p.tool?'Break':'Swing'],!p.tool?['RMB','Power Slam']:p.tool===5?['RMB','Trigger']:saw?['RMB','Rotate saw']:['Shift','Run'],['E','Valve / Cab'],['U','Pipe X-Ray'],['T','Flare'],['F','Survey']]
  $('bindings').innerHTML=shortcuts.map(([k,n])=>'<span><kbd>'+k+'</kbd>'+n+'</span>').join('')
  $('guide').innerHTML=[...shortcuts,['Mouse','Look around'],['Wheel','Cycle tools'],['Space','Jump'],['P / Esc','Pause and save']].map(([k,n])=>'<div><kbd>'+k+'</kbd>'+n+'</div>').join('')
 }
@@ -251,6 +268,10 @@ function play(reset=false,state=null){
  if(reset){
   scene.replay.resume(state&&restoredFilm)
   restoredFilm=null
+  xrayOn=!!contract?.assets?.includes('pipe_scanner')
+  scene.xray(xrayOn)
+  calloutBox.replaceChildren()
+  drawBeacons([])
   view.clean=false;$('hud').style.visibility=''
   if(state){vehicle=state.m.vehicle||fleet[0];info=describe(vehicle,false)}
   resetting=true;send('reset',{state,vehicle})
@@ -368,10 +389,27 @@ window.addEventListener('keydown',e=>{
   return
  }
  if(key==='g'){stats=!stats;$('perf').hidden=!stats;statTime=0;return}
+ if(key==='u'||key==='tab'){
+  e.preventDefault()
+  xrayOn=!xrayOn
+  scene.xray(xrayOn)
+  message(xrayOn?'Utility X-Ray ON · Gas (yellow) · Power (red) · Water (cyan) · U to hide':'Utility X-Ray OFF')
+  return
+ }
+ if(walk&&frame.site.p.foot&&key==='t'){
+  const u=frame.score.utilities
+  if(u&&u.flares<=0){message('Out of road flares · Buy Road Flare Pack in Workshop for unlimited flares!');return}
+  send('flare')
+  message('Road flare tossed! Lights up gas leaks & heats propane tanks')
+  return
+ }
  if(walk&&((frame.site.p.foot&&key==='e')||(!frame.site.p.foot&&key==='r'))){
   const foot=frame.site.p.foot
+  if(foot&&frame.site.p.nearUtility){
+   send('interact',{foot:true});return
+  }
   if(foot&&yard&&insideShop(frame.site.p))return desk('workshop')
-  if(foot&&!frame.site.p.near){message('Move closer to a machine to climb in');return}
+  if(foot&&!frame.site.p.near){message('Move closer to a shutoff valve or machine');return}
   pressed.clear();driver.clear();send('interact',{foot});return
  }
  if(key==='t'&&walk&&!frame.site.p.foot){
@@ -437,8 +475,60 @@ canvas.onwheel=e=>{
  if(looking())view.dist=clamp(view.dist*Math.exp(dy*.0016),5,27)
  else send('move',{dx:0,dy:0,wheel:dy})
 }
-const chainBar=$('collapse'),digits=chainBar.querySelector('b'),fuse=chainBar.querySelector('i')
-let lastTier=0,lastCue=0,stopSound
+const chainBar=$('collapse'),digits=chainBar.querySelector('b'),chainLabel=chainBar.querySelector('span'),fuse=chainBar.querySelector('i')
+let lastTier=0,lastCue=0,stopSound,xrayOn=false
+const calloutCopy={
+ gas_off:['🔥 Gas Main Shut Off — SAFE','safe'],
+ elec_off:['⚡ Main Power Cut — SAFE','safe'],
+ water_off:['💧 Water Main Shut Off — SAFE','safe'],
+ house_prepped:['✅ House Prepped! +Safe Prep Bonus','safe'],
+ gas_leak:['⚠️ GAS LEAK! Watch for sparks!','danger'],
+ boiler_rupture:['⚠️ PRESSURIZED BOILER RUPTURED!','danger'],
+ propane_puncture:['💣 PROPANE PUNCTURED — CLEAR OUT!','danger'],
+ fuel_leak:['🔥 FUEL DRUM RUPTURED!','danger'],
+ live_arc:['⚡ LIVE WIRE ARCING! Cut power!','danger'],
+ spark_ignite:['⚡🔥 SPARK IGNITED LEAKING GAS!!','blast'],
+ water_burst:['💧 WATER MAIN BURST!','slam'],
+ gas_blast:['💥 GAS EXPLOSION!','blast'],
+ tank_blast:['💥 TANK EXPLOSION!','blast'],
+ boiler_blast:['💥 BOILER EXPLOSION!','blast'],
+ transformer_blast:['⚡💥 TRANSFORMER BLAST!','blast'],
+ chain_blast:['🔥 CHAIN DETONATION!','blast'],
+ mega_blast:['💥 MEGA CHAIN BLAST!!','blast'],
+ power_slam:['🔨 POWER SLAM!','slam']
+}
+const calloutBox=$('callouts')
+let lastSlamToast=0
+function pushCallout(code,val){
+ if(view.clean||mode!=='hud')return
+ const entry=calloutCopy[code]
+ if(!entry)return
+ const [base,cls]=entry
+ const label=code==='chain_blast'||code==='mega_blast'?base+' ×'+val:code.endsWith('_blast')&&val>4?base+' · '+val+' PCS':base
+ const el=document.createElement('div')
+ el.className='toast '+cls
+ el.textContent=label
+ calloutBox.append(el)
+ while(calloutBox.children.length>3)calloutBox.firstChild.remove()
+ setTimeout(()=>el.remove(),2600)
+}
+const beaconLayer=$('beacons')
+function drawBeacons(list){
+ if(!list?.length){if(beaconLayer.childElementCount)beaconLayer.replaceChildren();return}
+ while(beaconLayer.children.length>list.length)beaconLayer.lastChild.remove()
+ const placed=[]
+ list.forEach((b,i)=>{
+  let el=beaconLayer.children[i]
+  if(!el){el=document.createElement('div');beaconLayer.append(el)}
+  let y=b.y
+  for(const prev of placed)if(Math.abs(prev.x-b.x)<125&&Math.abs(prev.y-y)<26)y=prev.y-28
+  placed.push({x:b.x,y})
+  el.className='uBeacon '+b.cls+(b.close?' close':'')
+  el.textContent=b.tag+(b.close?'':' · '+b.dist+'m')
+  el.style.left=b.x+'px';el.style.top=y+'px'
+ })
+}
+const chainRanks=['Piece chain','Smashing!','Wrecking crew!','Total collapse!','Earthquake!','Cataclysm!','LEGENDARY!']
 function collapse({count,until},tick){
  const left=until-tick
  const tier=count>=500?6:count>=250?5:count>=100?4:count>=50?3:count>=20?2:count>=5?1:0
@@ -446,6 +536,7 @@ function collapse({count,until},tick){
  if(chainBar.hidden!==hide)chainBar.hidden=hide
  if(hide){lastTier=0;return}
  if(digits.textContent!==String(count))digits.textContent=count
+ if(chainLabel.textContent!==chainRanks[tier])chainLabel.textContent=chainRanks[tier]
  fuse.style.transform='scaleX('+clamp(left/90,0,1)+')'
  if(tier>lastTier){
   chainBar.classList.toggle('big',tier>=3)
@@ -458,6 +549,30 @@ function insideShop(p){return p.x>8.5&&p.x<15&&p.z> -4.75&&p.z<1.2}
 function status(){
  const {m,score:s,tick}=frame
  collapse(s.chain,tick)
+ const u=s.utilities
+ const uRow=$('utilities'),gBar=$('gasBar')
+ if(u&&(u.hasGas||u.hasElec||u.hasWater)){
+  const chips=[]
+  if(u.hasGas){
+   const cls=u.leaks||u.burning?'danger':u.gasOn?'live-gas':'safe'
+   chips.push('<span class="uChip '+cls+'">🔥 GAS '+(u.leaks?'LEAK!':u.burning?'FIRE!':u.gasOn?'LIVE':'SAFE ✓')+'</span>')
+  }
+  if(u.hasElec){
+   const cls=u.arcs?'danger':u.elecOn?'live-elec':'safe'
+   chips.push('<span class="uChip '+cls+'">⚡ PWR '+(u.arcs?'ARC!':u.elecOn?'LIVE':'SAFE ✓')+'</span>')
+  }
+  if(u.hasWater){
+   const cls=u.sprays?'danger':u.waterOn?'live-water':'safe'
+   chips.push('<span class="uChip '+cls+'">💧 H2O '+(u.sprays?'BURST!':u.waterOn?'LIVE':'SAFE ✓')+'</span>')
+  }
+  if(frame.site?.p.foot)chips.push('<span class="uChip flare">🧨 T:'+(u.flares>=99?'∞':u.flares)+'</span>')
+  const html=chips.join('')
+  if(uRow.hidden)uRow.hidden=false
+  if(uRow.dataset.h!==html){uRow.dataset.h=html;uRow.innerHTML=html}
+  const showGas=u.leaks>0&&u.gasMax>.05
+  if(gBar.hidden!==!showGas)gBar.hidden=!showGas
+  if(showGas)gBar.firstChild.style.width=Math.round(Math.min(1,u.gasMax)*100)+'%'
+ }else if(!uRow.hidden){uRow.hidden=true;gBar.hidden=true}
  const gap=Math.max(0,.65+m.c-m.d)
  text('speed',(Math.abs(m.left+m.right)*1.8).toFixed(1)+' KM/H')
  text('jaw',m.vehicle==='crane'?(m.drop?'Free fall':m.a.toFixed(1)+' m line')+' · '+Math.round(1.09*(m.vx**2+m.vy**2+m.vz**2))+' kJ':
@@ -487,6 +602,8 @@ function status(){
   text('speed',job?'KEY '+(p.tool+1):'0'+(p.tool+1)+' / 06')
   text('jaw',names[p.tool])
   if(performance.now()<until)hint=tip
+  else if(p.nearUtility)hint='E  ·  Shut off '+p.nearUtility.label
+  else if(p.utilityTarget)hint=p.utilityTarget.label+' ('+(p.utilityTarget.state==='safe'?'SAFE':p.utilityTarget.state.toUpperCase())+')'+(p.utilityTarget.shutoff&&p.utilityTarget.state==='live'?' · Press E up close to shut off safely, or smash to break!':' · Careful — LIVE utility!')
   else if(p.tool>=4)hint=p.tool===4&&!p.target?'Aim at a building piece':''
   else if(p.guide?.stage!=null){
    const g=p.guide
@@ -580,6 +697,7 @@ function render(t){
   if(!frame.score.won&&!view.survey&&quality.value==='auto')scene.auto.sample(t)
   if(stats)meter(t)
   status()
+  drawBeacons(view.beacons)
   if($('label').hidden!==!projected)$('label').hidden=!projected
   if(projected){
    const l=$('label')
@@ -680,13 +798,21 @@ worker.onmessage=({data})=>{
  peak=Math.max(peak,data.cost||0)
  if(!ready){boot();return}
  scene.apply(frame);recycle(frame)
- if(mode==='hud')audio.update(frame.m,frame.fx,frame.site?.p)
+ if(mode==='hud'){
+  audio.update(frame.m,frame.fx,frame.site?.p,frame.score?.utilities)
+  for(const e of frame.fx||[]){
+   if(e[0]==='callout')pushCallout(e[1],e[5])
+   else if(e[0]==='slam'&&performance.now()-lastSlamToast>1400){lastSlamToast=performance.now();pushCallout('power_slam',0)}
+  }
+ }
  if(frame.score.won){
   change('complete')
+  drawBeacons([])
   $('reel').hidden=!scene.replay.ready
   audio.cue(0,true);stopSound=setTimeout(()=>{if(mode!=='cinema')audio.stop()},950)
-  const peak=frame.score.chain.best
-  $('highlights').innerHTML='<div><b>'+frame.score.count.toLocaleString()+'</b> Pieces released</div><div><b>'+peak.toLocaleString()+'</b> Biggest chain</div><div><b>'+fmt(frame.tick)+'</b> Time</div>'
+  const peak=frame.score.chain.best,us=frame.score.utilities
+  const utilStat=us?.blasts?'<div><b>'+us.blasts+'</b> Utility blasts</div>':us?.prepped?'<div><b>✓ SAFE</b> House prepped</div>':''
+  $('highlights').innerHTML='<div><b>'+frame.score.count.toLocaleString()+'</b> Pieces released</div><div><b>'+peak.toLocaleString()+'</b> Biggest chain</div><div><b>'+fmt(frame.tick)+'</b> Time</div>'+utilStat
   if(document.pointerLockElement)document.exitPointerLock()
   $('result').textContent='All tracked pieces stayed below the line for three seconds.'
   const previousCareer=job?load():null
@@ -700,7 +826,7 @@ worker.onmessage=({data})=>{
    $('result').textContent=job.name+' · '+(pb?'Personal best':'Best '+fmt(bill.previous))+(beat?(frame.tick<beat?' · Challenge beaten':' · Rival '+fmt(beat)):'')
    const row=(name,n)=>'<div>'+name+' <b>'+(typeof n==='string'?n:money(n))+'</b></div>'
    $('receipt').hidden=false
-   $('receipt').innerHTML=row('Fee',job.pay)+row('Time',bill.bonus)+(job.salvage?row('Preservation',bill.salvage):'')+(bill.crew?row('Crew bonus',bill.crew):'')+(bill.milestone?row('Project',bill.milestone):'')+row('Balance',current.cash)
+   $('receipt').innerHTML=row('Fee',job.pay)+row('Time',bill.bonus)+(bill.prepBonus?row('Safe utility prep','+'+money(bill.prepBonus)):'')+(job.salvage?row('Preservation',bill.salvage):'')+(bill.crew?row('Crew bonus',bill.crew):'')+(bill.milestone?row('Project',bill.milestone):'')+row('Balance',current.cash)
    $('after').textContent=bill.milestone?'Weekly project complete':job.weekly?'Stage paid in full':'Share this ticket and your finish time.'
    $('again').hidden=false
    $('again').textContent=job.weekly?'Weekly project':'Next ticket'
@@ -738,13 +864,14 @@ worker.onmessage=({data})=>{
    $('earned').hidden=!fresh.length
    $('earned').innerHTML=fresh.map(label=>'<span>✓ '+label+'</span>').join('')
    $('receipt').hidden=false
-   $('receipt').innerHTML='<div>Contract fee <b>'+money(job.pay)+'</b></div><div>Time bonus <b>'+money(bill.bonus)+'</b></div>'+(job.request?'<div>'+job.request+' <b>'+money(bill.extra)+'</b></div>':'')+(bill.fee?'<div>Cleanup <b>−'+money(bill.fee)+'</b></div>':'')+(bill.scrap?'<div>Recovered <b>+'+money(bill.scrap)+'</b></div>':'')+(bill.rental?'<div>Hire <b>−'+money(bill.rental)+'</b></div>':'')+(job.salvage?'<div>Post salvage <b>'+money(bill.salvage)+'</b></div>':'')+'<div class="bright">Balance <b>'+money(current.cash)+'</b></div>'
+   $('receipt').innerHTML='<div>Contract fee <b>'+money(job.pay)+'</b></div><div>Time bonus <b>'+money(bill.bonus)+'</b></div>'+(bill.prepBonus?'<div>Safe utility prep <b>+'+money(bill.prepBonus)+'</b></div>':'')+(job.request?'<div>'+job.request+' <b>'+money(bill.extra)+'</b></div>':'')+(bill.fee?'<div>Cleanup <b>−'+money(bill.fee)+'</b></div>':'')+(bill.scrap?'<div>Recovered <b>+'+money(bill.scrap)+'</b></div>':'')+(bill.rental?'<div>Hire <b>−'+money(bill.rental)+'</b></div>':'')+(job.salvage?'<div>Post salvage <b>'+money(bill.salvage)+'</b></div>':'')+'<div class="bright">Balance <b>'+money(current.cash)+'</b></div>'
    if(!paid){
     $('after').textContent='Unable to save payment. Free some browser storage and resume the job.'
     return
    }
    $('retry').hidden=!!bill.rental
-   $('after').textContent=next.name+' · '+next.address+' · '+money(next.pay)
+   const nextGear=store.find(s=>!current.owned.includes(s.id)&&s.price>0&&s.price<=current.cash)
+   $('after').textContent=next.name+' · '+next.address+' · '+money(next.pay)+(nextGear?' · Can afford '+nextGear.name+'!':'')
    $('again').textContent='Review new quotes'
    $('again').hidden=false
    $('again').onclick=()=>desk('leads')

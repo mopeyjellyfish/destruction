@@ -47,7 +47,13 @@ export function constrain(job){
   rel.copy(u.p).add(s).sub(p.p).sub(r)
   const strain=rel.length()/limit
   bond.wear+=Math.max(0,strain-.18)*dt*3.4
-  if(strain+bond.wear>=1){job.ties.delete(bond);continue}
+  if(strain+bond.wear>=1){
+   if(job.fx.length<22){
+    const mx=(p.p.x+r.x+u.p.x+s.x)*.5,my=(p.p.y+r.y+u.p.y+s.y)*.5,mz=(p.p.z+r.z+u.p.z+s.z)*.5
+    job.fx.push(['snap',mx,my,mz,clamp(strain,.5,1.4),u.kind==='brick'||u.kind==='ceramic'?'stone':'wood'])
+   }
+   job.ties.delete(bond);continue
+  }
   dv.copy(u.body.linvel()).sub(p.body.linvel())
   dv.add(spin.copy(u.body.angvel()).cross(s)).sub(spin.copy(p.body.angvel()).cross(r))
   // One compliant impulse per 60 Hz tick. Limit the kick at a torn panel.

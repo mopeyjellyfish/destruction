@@ -2,6 +2,7 @@ import {pad,handoff} from './company.mjs'
 import {makeTip,tickTip,impactWorkOn,freeCrown} from './fall.mjs'
 import {Floors} from './floors.mjs'
 import {Masonry} from './masonry.mjs'
+import {Utilities,generateUtilities} from './utilities.mjs'
 import {Contacts,shape,pose,contact} from './contacts.mjs'
 import {tie,constrain} from './fasteners.mjs'
 import {dt,hz,settleTicks} from './clock.mjs'
@@ -93,6 +94,7 @@ export class Job {
   this.bearings=(level.bearings||[]).map(group=>group.map(i=>this.units[i]))
   this.masonry=new Masonry(this)
   this.floors=new Floors(this)
+  this.utilities=new Utilities(this,level.utilities||[])
   this.seats=level.rests.map(i=>this.units[i])
   for(const u of this.seats)u.bearing=true
   this.mount(vehicle)
@@ -221,13 +223,16 @@ export class Job {
  // A connection that is still carrying load gives a warning as its
  // fasteners yield. Bound feedback across a whole failing storey.
  strain(u,before){
-  if(before>=.46||u.wear<.46||u.wear>=1||this.tick<(this.nextCreak||0)||!this.site)return
-  if(!u.post&&!u.bearing&&!['timber','stud','plate','rafter','osb'].includes(u.kind))return
-  this.nextCreak=this.tick+8
+  const high=before<.78&&u.wear>=.78
+  const mid=before<.46&&u.wear>=.46
+  if((!mid&&!high)||u.wear>=1||this.tick<(this.nextCreak||0)||!this.site)return
+  if(!u.post&&!u.bearing&&!['timber','stud','plate','rafter','osb','brick'].includes(u.kind))return
+  this.nextCreak=this.tick+(high?5:8)
   const child=u.children.find(c=>!c.live&&!c.bed&&!c.fitting)
   const joint=child||u
-  this.fx.push(['strain',...joint.p.toArray(),Math.min(1,.4+joint.mass/150),u.mass>200?'stone':'wood'])
-  if(child)this.site.flex(child,u.p,v(0,-1,0),.021)
+  const mat=u.mass>200||u.kind==='brick'?'stone':'wood'
+  this.fx.push(['strain',...joint.p.toArray(),Math.min(1.3,(high?.75:.4)+joint.mass/150),mat])
+  if(child)this.site.flex(child,u.p,v(0,-1,0),high?.034:.021)
  }
  damage(u,work,velocity,pull=false){
   if(u.live)return
@@ -298,6 +303,7 @@ export class Job {
    if(this.top===u)this.top=null
   }
   this.live.push(u);this.active.add(u)
+  if(!this.restoring)this.utilities?.onNodeRelease(u)
   // Count on the physics clock. A slow display may skip several packets.
   if(!this.restoring){
    const chain=this.chain
@@ -487,6 +493,7 @@ export class Job {
    }
   }
   this.resolve()
+  this.utilities?.checkMachine(rig)
  }
  press(u){
   // A second pass under the treads lays the fragment on its broad face.
@@ -604,16 +611,17 @@ export class Job {
    for(const u of this.bearings[0])if(!u.live)posts++
   }
   const preserved=this.contract?.selective?!this.lost:this.contract?.glazing&&this.bearings.every(group=>group.every(u=>!u.live))
-  this.score={crewWork:this.site?.crewWork,kg:Math.max(0,Math.floor(this.reclaimed)),lost:this.lost,chain:this.chain,left,posts,preserved,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,held:this.lift?.u.kind,count:this.live.length}
+  this.score={crewWork:this.site?.crewWork,kg:Math.max(0,Math.floor(this.reclaimed)),lost:this.lost,chain:this.chain,left,posts,preserved,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,held:this.lift?.u.kind,count:this.live.length,utilities:this.utilities?.summary()}
  }
  step(input){
   if(this.won)return
   const m=this.m
   this.site?.advance()
   this.site?.team?.advance()
+  this.utilities?.step()
   if(this.site?.p.foot){
    this.site.step(input)
-   if(!this.live.length){this.tick++;return}
+   if(!this.live.length){this.grade();this.tick++;return}
    this.simulate()
    return
   }

@@ -4,8 +4,8 @@ import {v,clamp,floorHeight} from './machine.mjs'
 // All hot gas, ash and rolling dust share a depth-sorted batch. The atlas
 // stores integrated density, sun visibility and internal glow, premultiplied.
 export function bursts(scene,atlas,rng,motion){
- const particles=[],sparks=[],events=[]
- const capacity=108,limit=320
+ const particles=[],sparks=[],events=[],rings=[]
+ const capacity=144,limit=380
  const geo=new T.PlaneGeometry(1,1)
  const row=new T.InstancedBufferAttribute(new Float32Array(capacity*4),4)
  geo.setAttribute('data',row)
@@ -51,35 +51,52 @@ export function bursts(scene,atlas,rng,motion){
   mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(mesh)
  }
  smoke.renderOrder=4;streaks.renderOrder=5
- const lamp=new T.PointLight(0xff8426,0,12,1.6)
+ const lamp=new T.PointLight(0xff8426,0,22,1.4)
  scene.add(lamp)
+ // Expanding 3D shockwave rings & concussive flash spheres for massive gas/TNT explosions!
+ const ringGeo=new T.RingGeometry(.76,1,28)
+ const ringMat=new T.MeshBasicMaterial({color:0xffd896,transparent:true,opacity:0,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false})
+ const ringPool=Array.from({length:6},()=>{
+  const mesh=new T.Mesh(ringGeo,ringMat.clone())
+  mesh.rotation.x=-Math.PI/2;mesh.visible=false;mesh.renderOrder=6;scene.add(mesh)
+  return mesh
+ })
+ const domeGeo=new T.SphereGeometry(1,14,10)
+ const domePool=Array.from({length:4},()=>{
+  const mesh=new T.Mesh(domeGeo,new T.MeshBasicMaterial({color:0xffb862,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}))
+  mesh.visible=false;mesh.renderOrder=5;scene.add(mesh)
+  return mesh
+ })
  function erupt(x,y,z,strength,cheap,group=1){
-  const large=strength===2,k=large?1.46:1,origin=v(x,y,z)
-  events.push({pos:origin,age:0,k})
+  const tier=clamp(strength||1,1,4)
+  const k=[1,1.46,1.88,2.28][Math.round(tier)-1]||1.46,origin=v(x,y,z)
+  events.push({pos:origin,age:0,k,tier})
+  rings.push({pos:origin.clone(),age:0,life:.32+tier*.09,maxR:2.4+tier*2.45,tier})
+  if(rings.length>6)rings.shift()
   // Split the particle pool evenly so the last marker can't evict
   // the first. Leave headroom for overlapping cascades on small GPUs.
-  const count=Math.min(cheap?21:38,Math.floor((cheap?60:capacity)/group))
-  const trails=Math.min(cheap?46:108,Math.floor((cheap?144:limit)/group))
+  const count=Math.min(cheap?24:46,Math.floor((cheap?76:capacity)/group))
+  const trails=Math.min(cheap?54:128,Math.floor((cheap?170:limit)/group))
   const phase=events.length*1.73+rng()*3
   for(let i=0;i<count;i++){
    // The core opens first. Later lobes roll up through it while a low
    // skirt spreads over the ground. Give each ring its own angular spacing.
    const base=i%4===3,jet=i%4===2,core=i===0
    const a=phase+(base?Math.floor(i/4):i)*2.4
-   const speed=k*(core?0:base?3.8+rng():jet?2+2.2*rng():.44+1.35*rng())
-   const dir=v(Math.sin(a)*speed,base?.19:jet?.6+rng()*2.35:rng()*1.4,Math.cos(a)*speed)
+   const speed=k*(core?0:base?3.8+rng()*1.4:jet?2.2+2.5*rng():.5+1.55*rng())
+   const dir=v(Math.sin(a)*speed,base?.2:jet?.75+rng()*2.65:rng()*1.75,Math.cos(a)*speed)
    const start=origin.clone()
    if(base)start.y=Math.max(floorHeight(x,z)+.09,y-2)
-   const size=k*(base?2.05:jet?1.08:core?3.45:2.42)*(1+rng()*.52)
-   const delay=core?0:base?.043:jet?rng()*.045:.025+.14*rng()
-   particles.push({start,pos:v(),dir,base,jet,size,age:-delay,life:base?1.6:2.38+rng()*1.52,
-    opacity:(group===1?1:.84)*(base?.58:jet?.68:1),turn:(rng()-.5)*1.4,roll:rng()*6,
-    tile:i%8,hot:base?0:core?1.59:jet?.61:1.03+rng()*.47,depth:0})
+   const size=k*(base?2.15:jet?1.18:core?3.75:2.58)*(1+rng()*.52)
+   const delay=core?0:base?.043:jet?rng()*.045:.02+.13*rng()
+   particles.push({start,pos:v(),dir,base,jet,size,age:-delay,life:base?1.8:2.55+rng()*1.75,
+    opacity:(group===1?1:.84)*(base?.6:jet?.72:1),turn:(rng()-.5)*1.4,roll:rng()*6,
+    tile:i%8,hot:base?0:core?1.72:jet?.74:1.12+rng()*.52,depth:0})
   }
   if(particles.length>capacity)particles.splice(0,particles.length-capacity)
   for(let i=0;i<trails;i++){
-   const speed=k*(3+rng()*15),a=rng()*Math.PI*2
-   sparks.push({pos:origin.clone(),vel:v(Math.cos(a)*speed,(rng()-.24)*15,Math.sin(a)*speed),life:.44+rng()*1.13,age:-rng()*.08,size:.008+rng()*.018})
+   const speed=k*(3.2+rng()*16.5),a=rng()*Math.PI*2
+   sparks.push({pos:origin.clone(),vel:v(Math.cos(a)*speed,(rng()-.22)*16.5,Math.sin(a)*speed),life:.48+rng()*1.25,age:-rng()*.08,size:.009+rng()*.022})
   }
   if(sparks.length>limit)sparks.splice(0,sparks.length-limit)
  }
@@ -167,8 +184,39 @@ export function bursts(scene,atlas,rng,motion){
   }
   streaks.count=survey?0:n
   if(n){streaks.instanceMatrix.needsUpdate=true;streaks.instanceColor.needsUpdate=true}
+  // Animate expanding 3D shockwave rings & hot flash domes
+  for(let i=rings.length-1;i>=0;i--){
+   rings[i].age+=dt
+   if(rings[i].age>=rings[i].life)rings.splice(i,1)
+  }
+  for(let i=0;i<ringPool.length;i++){
+   const mesh=ringPool[i],r=rings[i]
+   mesh.visible=!survey&&!!r
+   if(!r)continue
+   const t=clamp(r.age/r.life,0,1)
+   const ease=1-(1-t)**3
+   const rad=.35+r.maxR*ease
+   mesh.position.set(r.pos.x,Math.max(floorHeight(r.pos.x,r.pos.z)+.14,r.pos.y-.2),r.pos.z)
+   mesh.scale.set(rad,rad,1)
+   mesh.material.opacity=(1-t)**1.8*(r.tier>=3?.78:.56)
+  }
+  for(let i=0;i<domePool.length;i++){
+   const mesh=domePool[i],r=rings[i]
+   mesh.visible=!survey&&!!r&&r.age<.24
+   if(!mesh.visible)continue
+   const t=clamp(r.age/.24,0,1)
+   const rad=.4+(1.4+r.tier*.95)*(1-(1-t)**2)
+   mesh.position.copy(r.pos)
+   mesh.scale.set(rad,rad*.85,rad)
+   mesh.material.opacity=(1-t)**2.2*(reduced.matches?.24:.58)
+  }
   return survey?0:power
  }
- function clear(){particles.length=sparks.length=events.length=0;lamp.intensity=0}
+ function clear(){
+  particles.length=sparks.length=events.length=rings.length=0
+  lamp.intensity=0
+  for(const r of ringPool)r.visible=false
+  for(const d of domePool)d.visible=false
+ }
  return {draw,erupt,land,clear}
 }

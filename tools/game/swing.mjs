@@ -127,18 +127,20 @@ export function handTools(holder,wrist,assets,external=false){
    for(const arm of arms)sleeve(arm,wrist,f)
    return
   }
+  const charge=m.charge||0
   const w=p.swing?Math.max(0,p.swing-1+alpha):0
-  const back=curve(w,0,windTicks)
-  const angle=mix(m.old,m.angle,m.age===0?1:alpha)
+  const back=charge>0?curve(charge,0,.28):curve(w,0,m.slam?4:windTicks)
+  const angle=charge>0?-strokeAngle*(1+charge*.12):mix(m.old,m.angle,m.age===0?1:alpha)
   const progress=clamp(1+angle/strokeAngle,0,1)
-  const recovery=curve(m.age-1+alpha,6,(m.recover??29)-1)
+  const recovery=charge>0?0:curve(m.age-1+alpha,6,(m.recover??29)-1)
   const stroke=back*(1-recovery),wind=stroke*(1-progress),swing=stroke*progress
   const relax=1-stroke
-  const depth=Math.max(.595,p.contact??1)
+  const depth=Math.max(.68,p.contact??1)
   const sine=Math.sin(angle)
   const forwardTravel=clamp((depth-.655)/Math.sin(strokeAngle),.04,.99)
-  // A moving grip and rotating haft trace an arc. A miss carries the head
-  // past center, while a hard surface sends it back along the same arc.
+  const quiver=charge>.2?Math.sin(t*.058)*charge*.0045:0
+  // A moving grip and rotating haft trace an arc. Keep the Power Slam wind-up
+  // cocked wide & high to the right so the sleeve never crowds the camera!
   const restX=.374+sway
   const restY=.059+bob
   const restZ=-.845+bob*.4
@@ -146,13 +148,12 @@ export function handTools(holder,wrist,assets,external=false){
   const spring=p.kick*Math.sin(age*1.29)*Math.exp(-age*.31)
   const deflect=curve(age,0,6)*stroke
   const scoop=Math.sin(recovery*Math.PI)
-  // The hands peel away on a curved return rather than retracing the blow.
-  contact.set(restX*relax-.376*sine*stroke+.084*scoop+.014*spring+m.glanceX*deflect,
-   restY*relax+(-.24*sine+.062*(1-Math.cos(angle)))*stroke-.084*scoop+m.glanceY*deflect,
-   restZ*relax-(depth+forwardTravel*sine)*stroke+.092*scoop+.025*spring-m.give*deflect)
-  const pitch=-.59*relax-.014*wind-swing*clamp(.13+.69*(depth-.36),.1,.87)-Math.max(0,angle)*.45*stroke+.09*scoop
-  const yaw=.84*relax+1.16*wind+1.57*swing+.22*scoop-.86*m.glanceX*deflect
-  const roll=.315*relax+.144*wind+.45*swing+m.lean*relax+.085*spring-.17*scoop
+  contact.set(restX*relax-.376*sine*stroke+.084*scoop+.014*spring+m.glanceX*deflect+.11*charge+quiver,
+   restY*relax+(-.24*sine+.062*(1-Math.cos(angle)))*stroke-.084*scoop+m.glanceY*deflect+.04*charge+quiver*.6,
+   restZ*relax-(depth+forwardTravel*sine)*stroke+.092*scoop+.025*spring-m.give*deflect-.06*charge)
+  const pitch=-.59*relax-(.014+.14*charge)*wind-swing*clamp(.13+.69*(depth-.36),.1,.87)-Math.max(0,angle)*.45*stroke+.09*scoop
+  const yaw=.84*relax+(1.16+.08*charge)*wind+1.57*swing+.22*scoop-.86*m.glanceX*deflect
+  const roll=.315*relax+(.144-.08*charge)*wind+.45*swing+m.lean*relax+.085*spring-.17*scoop
   q.setFromEuler(euler.set(0,yaw,pitch,'YXZ'))
   rot.setFromAxisAngle(forward,roll)
   wrist.quaternion.copy(rot.multiply(q))

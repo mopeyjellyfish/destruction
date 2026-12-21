@@ -126,8 +126,36 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 #aim.target:is(.remove,.protect):not(.blade,.strike){background:var(--role);outline-color:var(--role)}
 #aim.target.blade:is(.remove,.protect):before{background:linear-gradient(var(--role) 25%,transparent 25% 75%,var(--role) 75%)}
 #aim.target.wrong{background:#f09669}
+#aim.target.hazard{outline:2px solid #ff4e32;background:#ff942e44}
 #aim.waiting{outline:2px solid var(--amber)}
+#aim.charging{width:38px;height:38px;background:conic-gradient(var(--amber) var(--charge,0deg),#ffffff24 0);mask:radial-gradient(circle,transparent 12px,#000 13px);outline:none}
 #aim.strike{background:var(--amber);transform:translate(-50%,-50%) scale(1.42);mask:radial-gradient(circle,transparent 8px,#000 9px,transparent 11px)}
+#aim.slam{background:#fff3c4;transform:translate(-50%,-50%) scale(1.95);mask:radial-gradient(circle,transparent 7px,#000 8px,transparent 12px)}
+#utilities{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap}
+.uChip{font:700 11px Mono,monospace;letter-spacing:.04em;padding:3px 7px;border-radius:3px;border:1px solid #ffffff26;background:#0b1213cc;color:#d6e0dd;display:inline-flex;align-items:center;gap:4px}
+.uChip.live-gas{color:#ffd054;border-color:#ffbe3666;background:#3a2a0a99}
+.uChip.live-elec{color:#ff8459;border-color:#ff572266;background:#3a170d99}
+.uChip.live-water{color:#67e8ff;border-color:#29c7ff66;background:#0a2a3899}
+.uChip.safe{color:#5ef7a8;border-color:#36f29a55;background:#0c2d1f99}
+.uChip.danger{color:#fff;border-color:#ff3552;background:#b8142ce6;animation:uPulse .45s infinite alternate}
+.uChip.flare{color:#ff9e7a;border-color:#ff6e4055}
+#gasBar{height:4px;background:#ffffff22;border-radius:2px;margin-top:6px;overflow:hidden}
+#gasBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffbe36,#ff2942);transition:width .12s}
+@keyframes uPulse{from{opacity:.75;transform:scale(.98)}to{opacity:1;transform:scale(1.04)}}
+#beacons{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.uBeacon{position:absolute;transform:translate(-50%,-100%);font:700 11px Mono,monospace;letter-spacing:.05em;padding:3px 8px;border-radius:3px;background:#10191ae6;border:1px solid #ffffff55;color:#fff;white-space:nowrap;text-shadow:none;box-shadow:0 2px 10px #0007}
+.uBeacon.gas,.uBeacon.fuel{border-color:#ffbe36;color:#ffd96b}
+.uBeacon.elec{border-color:#ff6b3d;color:#ff9b78}
+.uBeacon.water{border-color:#3ce2ff;color:#8cf2ff}
+.uBeacon.danger{background:#c6162fe8;border-color:#ffd0d6;color:#fff;animation:uPulse .4s infinite alternate}
+.uBeacon.close{background:var(--amber);color:#111716;border-color:#fff;font-size:12px;padding:4px 10px}
+#callouts{position:fixed;top:clamp(136px,15vh,162px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:5}
+.toast{font:700 17px Title,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:7px 16px;border-radius:4px;background:#10191ae6;border-left:4px solid var(--amber);color:#fff9e8;box-shadow:0 4px 18px #0008;animation:toastPop .22s ease-out}
+.toast.safe{border-color:#38f59d;color:#7effbf}
+.toast.danger{border-color:#ff2c48;background:#3d0a12ee;color:#ffd6dc}
+.toast.blast{border-color:#ff9422;background:#441806f0;color:#ffe08c;font-size:22px;padding:8px 20px}
+.toast.slam{border-color:#65f4ef;color:#a8fffa}
+@keyframes toastPop{from{opacity:0;transform:translateY(10px) scale(.88)}to{opacity:1;transform:translateY(0) scale(1)}}
 #loadout{background:linear-gradient(120deg,#111b1aef,#0c1918e0);padding:18px;border:1px solid #fff3;border-radius:7px}
 #pickers{display:flex;flex-wrap:wrap;gap:6px;margin:13px 0 11px}
 #pickers button{flex-direction:column;align-items:start;color:#fff9e8;gap:7px;font-size:14px;background:#ffffff13;min-width:90px;padding:12px 10px}
@@ -172,9 +200,11 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 <button data-vehicle="loader"><span class="key">4</span><svg viewBox="0 0 88 48" aria-hidden="true"><path fill-rule="evenodd" d="M9 32h37a8 8 0 0 1 0 16H9a8 8 0 0 1 0-16M5 30V14h11l4-11h23l7 25h5l4 9h4V24l18 17h6v5H59l-8-16H5zm17-14 19 9-3-17H25Z"/></svg>Track loader</button>
 </div><div id="fleetNote"></div></div></div></div></section>
 <section id="hud" class="screen" hidden>
+<div id="beacons"></div><div id="callouts"></div>
 <div id="sequence" hidden><div><i>1</i><i>2</i><i>3</i><i>4</i></div><kbd>Q</kbd><b>Cascade</b><kbd>X</kbd><span>Undo</span><em><kbd>RMB</kbd> Trigger</em></div>
 <header><div id="mission" class="panel"><div class="between"><strong>Alder Lane</strong><span id="percent" class="number">0%</span></div><div class="meter"><div id="progress"></div></div>
 <div class="between"><span class="micro bright">+0.90 m</span><span class="small" id="left"></span></div>
+<div id="utilities" hidden></div><div id="gasBar" hidden><i></i></div>
 <div id="collapse" hidden><b class="number"></b><span>Piece chain</span><i></i></div></div>
 <div class="row"><span class="micro panel desk" id="freed"></span><span id="bonus" hidden class="micro panel desk bright"></span><span id="time" class="micro panel"></span><button class="icon help" id="pause">Esc &nbsp; Pause</button></div></header>
 <div class="panel micro" id="perf" hidden></div><div id="aim" hidden></div><div id="label" hidden></div><div id="feedback" hidden></div>

@@ -7,7 +7,8 @@ export const windTicks=9,strokeAngle=.98
 export const headMass=4
 export function motor(){
  return {gait:0,landing:0,glanceX:0,glanceY:0,give:0,slideX:0,slideY:0,yaw:0,pitch:0,turn:0,lift:0,lean:0,heave:0,speed:0,angle:-strokeAngle,old:-strokeAngle,
-  age:-1,roll:0,rollSpeed:0,autoRoll:0,holdRoll:0,bite:0,phase:0,power:0,feed:0,load:0,travel:0,stroke:0,closing:0,extension:1,through:0,entry:1,depth:0,hitSpeed:0}
+  age:-1,roll:0,rollSpeed:0,autoRoll:0,holdRoll:0,bite:0,phase:0,power:0,feed:0,load:0,travel:0,stroke:0,closing:0,extension:1,through:0,entry:1,depth:0,hitSpeed:0,
+  charge:0,slam:0}
 }
 export function carry(p,dx,dy,strafe,vertical){
  const m=p.motor
@@ -36,15 +37,26 @@ export function contactResponse(p,hit,mat,opened){
  m.glanceX=drag*(normal.x*s+normal.z*c)
  m.glanceY=drag*(normal.y*Math.cos(p.pitch)+(normal.z*s-normal.x*c)*Math.sin(p.pitch))
 }
-export function swingStep(p,hit,strike,rim){
+export function swingStep(p,hit,strike,rim,powerKey=false){
  const m=p.motor
  m.old=m.angle
  if(!p.swing){
-  if(!p.running&&!p.queued)return
+  if(powerKey){
+   m.charge=Math.min(1,(m.charge||0)+dt*1.95)
+   m.angle=m.old=-strokeAngle*(1+m.charge*.48)
+   return
+  }
+  const releaseSlam=(m.charge||0)>=.14
+  if(!releaseSlam&&!p.running&&!p.queued){
+   m.charge=0
+   return
+  }
   p.queued=false
   p.kick=0;p.connected=false
   m.glanceX=m.glanceY=m.give=0
-  m.age=-1;m.angle=m.old=-strokeAngle;m.speed=0
+  m.slam=releaseSlam?.45+m.charge*.95:0
+  m.charge=0
+  m.age=-1;m.angle=m.old=-strokeAngle*(m.slam?1.32:1);m.speed=0
  }
  p.swing++
  if(m.age<0){
@@ -52,27 +64,30 @@ export function swingStep(p,hit,strike,rim){
   // the accelerating stroke. A last-moment miss continues past the target.
   if(p.swing===1)p.contact=p.distance
   else p.contact+=(p.distance-p.contact)*(m.angle>-.25?1:.55)
-  if(p.swing<=windTicks)return
+  const wind=m.slam?4:windTicks
+  if(p.swing<=wind)return
   // Effective two-hand pivot. Integrate torque and gravity at two substeps
   // per tick. A shortened stroke has less leverage against a nearby wall.
   const r=clamp(.46+.3*p.contact,.52,.85)
   const inertia=headMass*r*r+.13
   const step=dt*.5
+  const driveTorque=m.slam?122*(1+m.slam*.88):122
   for(let i=0;i<2;i++){
-   const torque=122+headMass*9.81*r*Math.cos(m.angle+.37)-.87*m.speed
+   const torque=driveTorque+headMass*9.81*r*Math.cos(m.angle+.37)-.87*m.speed
    const a=torque/inertia
    const next=m.angle+m.speed*step+.5*a*step*step
    if(next<0){m.angle=next;m.speed+=a*step;continue}
    // Resolve the exact crossing of the contact plane, not a frame number.
    m.speed=Math.sqrt(m.speed*m.speed-2*a*m.angle)
-   m.hitSpeed=clamp(m.speed*r*clamp(.52+.48*p.contact,.61,1)+m.closing,0,10.2)
+   const speedCap=m.slam?15.2:10.2
+   m.hitSpeed=clamp(m.speed*r*clamp(.52+.48*p.contact,.61,1)+m.closing,0,speedCap)
    if(!hit&&rim){
     hit=rim()
     if(hit){p.distance=hit.distance;m.hitSpeed*=.8}
    }
    m.angle=0;m.age=0;p.connected=!!hit;p.contact=p.distance
    strike(hit)
-   m.recover=hit?28-Math.round(p.kick*5):29
+   m.recover=hit?(m.slam?32:28)-Math.round(p.kick*5):29
    // Residual speed drives follow-through. Hard contact reverses it.
    m.speed*=hit?.23+2.7*m.give-p.kick*1.13:.88
    return
@@ -83,7 +98,7 @@ export function swingStep(p,hit,strike,rim){
   const a=95*(follow-m.angle)-14.4*m.speed
   m.speed+=a*dt
   m.angle+=m.speed*dt
-  if(m.age>=(m.recover??29)){p.swing=0;m.old=m.angle=-strokeAngle;m.age=-1;m.speed=0}
+  if(m.age>=(m.recover??29)){p.swing=0;m.slam=0;m.old=m.angle=-strokeAngle;m.age=-1;m.speed=0}
  }
 }
 // Only switch planes on the side of an upright member. Sheets and
@@ -154,7 +169,7 @@ export function sawStep(p,hit,compatible,override,material){
 // Only sample continuous pose channels. Keep mouse aim, contacts, player
 // commands and the queued swing on the current simulation tick.
 const bodyFields=['x','y','z','pace','draw']
-const handFields=['slideX','slideY','lean','heave','gait','landing','yaw','pitch','roll','rollSpeed','extension','load','power','feed','bite']
+const handFields=['slideX','slideY','lean','heave','gait','landing','yaw','pitch','roll','rollSpeed','extension','load','power','feed','bite','charge']
 function cycle(a,b,t,period){
  return a+(b-a+(b<a?period:0))*t
 }

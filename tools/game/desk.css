@@ -294,3 +294,5 @@ body{--office:url(TRAILER_IMAGE)}
 .order.extra h1{margin-top:.6em}
 .order.extra .terms{margin:.75em 0 .55em;line-height:1.4}
 .order.extra .pencil{font-size:1.16em}
+#board #hazardsBtn,#board #hazardJobs{color:#ffd86b;border:1px solid #ff9d2e77;background:#3a1d06e6}
+#board #hazardsBtn:hover,#board #hazardJobs:hover{background:#5c2e08f5}
