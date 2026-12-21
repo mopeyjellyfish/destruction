@@ -1,4 +1,5 @@
 import {utilitySeed,crewSeed,estatesSeed,commercialSeed,districtSeed,districtOpen,districtNumber,refitSeed,scores,order,takeOrder,validSeed,weeklyOrder,weeklyStage,share,nextTicket} from './orders.mjs'
+import {utilityProfile} from './utilities.mjs'
 import {achievements,finishesFor,seasonalCard} from './honours.mjs'
 import {currentOffer,expenses,offer,sign} from './offers.mjs'
 import {company,invest,fittings,titles,finishes} from './company.mjs'
@@ -400,6 +401,9 @@ export function select(params,launch){
    $('hire').hidden=false
    $('hire').textContent='Hire '+store.find(s=>s.id===job.need[0]).name+' · −'+money(hireCost(job,state))+' at finish'
   }
+  const prof=utilityProfile(job.id,job.layout)
+  const services=[prof.gas&&'🔥 Gas',prof.elec&&'⚡ Electrics',prof.water&&'💧 Water'].filter(Boolean)
+  const utilLine=services.length?'Utilities: '+services.join(' · ')+(prof.gas||prof.elec?' (Isolate before demo!)':''):'Utilities: None — clear to wreck'
   $('brief').innerHTML=`
    <div class="snapshot"><div class="sitePhoto"><img alt="${job.name}" src="${image(photos[job.id])}">${sketch(job)}</div><em>${job.address}</em>
      ${practice?'':'<div class="stamps">'+checklist.map((label,i)=>'<span class="'+(earned[i]?'ink':'')+'">'+(earned[i]?'✓ ':'')+label+'</span>').join('')+'</div>'}</div>
@@ -407,7 +411,7 @@ export function select(params,launch){
     <div class="printHead">LOWLINE <small>${name} &nbsp; ${job.spec?' / '+(job.client?job.client+' · ':'')+job.environment:serial(index).padStart(3,'0')}</small></div>
     <h1>${job.name}</h1><small>${rule}</small>
     <div class="terms">${practice?'Clear everything below 0.90 m<br>Career progress stays unchanged':
-    (job.decks?'Detach '+(job.slabs??48)+' slabs':job.glazing?'Free all '+job.panes+' panes':'Clear '+job.goal+'% below 0.90 m')+'<br>Bonus +'+money(Math.round(job.pay*.2))+' within '+time(job.par)+(job.request?'<br>'+job.request+' +'+money(job.extraPay):'')}</div>
+    (job.decks?'Detach '+(job.slabs??48)+' slabs':job.glazing?'Free all '+job.panes+' panes':'Clear '+job.goal+'% below 0.90 m')+'<br>Bonus +'+money(Math.round(job.pay*.2))+' within '+time(job.par)+(job.request?'<br>'+job.request+' +'+money(job.extraPay):'')}<br>${utilLine}</div>
     <div class="pencil">${job.spec?'<b>'+job.spec+'</b><br>':''}${practice&&(job.glazing||job.decks)?'Bring down the whole structure.':job.brief}</div>
     <div class="fee">${practice?'Practice':locked?'Locked  ·  '+money(job.pay):'Fee &nbsp; '+money(job.pay)}</div>
     ${practice?'':'<span class="xp">+'+points(job)+' XP</span>'}

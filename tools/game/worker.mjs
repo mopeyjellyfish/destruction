@@ -22,7 +22,7 @@ const resetInput=()=>{input={dx:0,dy:0,wheel:0,clicks:0,keys:new Set(),toggle:fa
 const pool=[]
 let bytes=0,peak=0,trial
 function send(full=false,remount=false){
- if(!pool.length&&!full&&!job.won)return
+ if(!pool.length&&!full&&!job.won&&!job.failed)return
  const raw=pool.pop()??new ArrayBuffer(bytes)
  const out=new Float32Array(raw)
  let i=0
@@ -168,7 +168,7 @@ self.onmessage=async({data:d})=>{
    else if(playing&&d.controls)job.site.team?.receive(d.controls)
    break
   case 'crew':if(!playing&&job.handoff())send();break
-  case 'pause':job?.site?.team?.clear();playing=false;clearTimeout(timer);resetInput();if(job&&!job.won)save();break
+  case 'pause':job?.site?.team?.clear();playing=false;clearTimeout(timer);resetInput();if(job&&!job.won&&!job.failed)save();break
   case 'down':
    if(d.key==='left'&&!queue.has(d.key))input.clicks=Math.min(2,input.clicks+1)
    queue.add(d.key);touch.add(d.key);break
@@ -187,7 +187,7 @@ function loop(){
  const tick=job.tick
  // Yield between batches for input. Keep every remaining step in the bank,
  // including time spent in the solver itself, until the next worker task.
- while(!job.won&&clock.take()){
+ while(!job.won&&!job.failed&&clock.take()){
   input.keys=touch.size?new Set([...queue,...touch]):queue
   const t=performance.now()
   if(trial&&job.tick===60){
@@ -213,8 +213,8 @@ function loop(){
    count:job.live.length,solver:job.fast?'Fast':'Rapier'})
   return
  }
- if(level.contract&&!job.won&&Math.floor(job.tick/1800)>Math.floor(tick/1800))save(true)
- if(job.won){playing=false;return}
+ if(level.contract&&!job.won&&!job.failed&&Math.floor(job.tick/1800)>Math.floor(tick/1800))save(true)
+ if(job.won||job.failed){playing=false;return}
  if(trial?.start)trial.prior=performance.now()
  const wait=(1-clock.due)*stepMs-(performance.now()-clock.last)
  if(wait<=0)wake.port2.postMessage(0)

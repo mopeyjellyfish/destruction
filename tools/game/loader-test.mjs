@@ -29,6 +29,13 @@ for(const fast of [false,true])for(const forks of [false,true]){
   assert(!s.blocked(x,0,z))
  }
  assert(!s.blocked(s.p.x,0,s.p.z))
+ // Isolate live warehouse utilities before climbing into the loader!
+ for(const v of job.utilities.shutoffs()){
+  const saved={x:s.p.x,y:s.p.y,z:s.p.z}
+  Object.assign(s.p,{x:v.pos.x-.5,y:.225,z:v.pos.z})
+  job.utilities.interact(s.p)
+  Object.assign(s.p,saved)
+ }
  s.interact()
  assert(!s.p.foot)
  function run(input,n){

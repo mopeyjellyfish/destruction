@@ -68,6 +68,13 @@ for(const seed of [4000,4001,4002,4003]){
    }
   }
  }else{
+  // Isolate live site mains before climbing into the heavy machines!
+  for(const v of j.utilities.shutoffs()){
+   const saved={x:host.p.x,y:host.p.y,z:host.p.z}
+   Object.assign(host.p,{x:v.pos.x-.5,y:.225,z:v.pos.z})
+   j.utilities.interact(host.p)
+   Object.assign(host.p,saved)
+  }
   host.interact()
   assert.equal(host.p.foot,false)
   assert.equal(peer.p.near,'dozer')

@@ -68,6 +68,57 @@ function nearestHost(nodes,p,maxDist=1.9){
  return best
 }
 
+// Realistic utility profiles per building & lot seed: NOT all buildings have
+// gas + electric! Open frames (pergola, windbreaks, stack, basic shed/lockup)
+// have none; barns/parking/all-electric homes have electrics without gas, etc.
+export function utilityProfile(site,layout={}){
+ const hazard=layout?.hazard||null
+ const seed=layout?.seed
+ const s=seed===undefined?0:Math.abs(seed)
+ if(hazard==='safeprep')return {gas:true,elec:true,water:true,propane:true,fuel:false}
+ if(hazard==='volatile')return {gas:['garage','bungalow','house','office','tower','warehouse'].includes(site),elec:true,water:true,propane:true,fuel:true}
+ switch(site){
+  case 'pergola':
+  case 'screens':
+  case 'stack':
+   return {gas:false,elec:false,water:false,propane:false,fuel:false}
+  case 'shed':
+   if(seed!==undefined&&(layout.windowsBoth||s%3===1))
+    return {gas:false,elec:true,water:false,propane:s%2===0,fuel:false}
+   return {gas:false,elec:false,water:false,propane:false,fuel:false}
+  case 'twins':
+   if(seed!==undefined&&s%2===1)
+    return {gas:false,elec:true,water:false,propane:false,fuel:false}
+   return {gas:false,elec:false,water:false,propane:false,fuel:false}
+  case 'glasshouse':
+   return {gas:seed!==undefined&&s%3===0,elec:false,water:true,propane:false,fuel:false}
+  case 'lockup':
+   if(seed!==undefined&&s%2===1)
+    return {gas:false,elec:true,water:false,propane:false,fuel:false}
+   return {gas:false,elec:false,water:false,propane:false,fuel:false}
+  case 'garage':
+   if(seed!==undefined&&s%3===1)return {gas:false,elec:true,water:true,propane:true,fuel:false}
+   if(seed!==undefined&&s%3===2)return {gas:true,elec:false,water:false,propane:true,fuel:false}
+   return {gas:true,elec:true,water:true,propane:true,fuel:false}
+  case 'bungalow':
+   if(seed!==undefined&&s%4===3)return {gas:false,elec:true,water:true,propane:false,fuel:false}
+   return {gas:true,elec:true,water:true,propane:true,fuel:false}
+  case 'house':
+   return {gas:true,elec:true,water:true,propane:true,fuel:true}
+  case 'office':
+  case 'tower':
+   return {gas:true,elec:true,water:true,propane:false,fuel:false}
+  case 'parking':
+   return {gas:false,elec:true,water:true,propane:false,fuel:false}
+  case 'warehouse':
+   return {gas:s%2===0,elec:true,water:true,propane:true,fuel:true}
+  case 'barn':
+   return {gas:false,elec:true,water:true,propane:false,fuel:true}
+  default:
+   return {gas:false,elec:false,water:false,propane:false,fuel:false}
+ }
+}
+
 // Deterministically build realistic, flush-mounted utilities for every site type.
 // Called BEFORE layout.turn/offset transform or transformed directly if already shifted.
 export function generateUtilities(id,level,layout={},transformed=false){
@@ -76,6 +127,9 @@ export function generateUtilities(id,level,layout={},transformed=false){
  const items=[]
  const f=footprint(nodes)
  const hazard=layout?.hazard||null
+ const site=id||'bungalow'
+ const prof=utilityProfile(site,layout)
+ if(!prof.gas&&!prof.elec&&!prof.water&&!prof.propane&&!prof.fuel)return []
  const add=(type,x,y,z,yaw=0,opts={})=>{
   const sp=specs[type]
   const s=(opts.s||sp.s).slice()
@@ -103,162 +157,178 @@ export function generateUtilities(id,level,layout={},transformed=false){
   }
  }
 
- const site=id||'bungalow'
  const utilVariant=(layout?.seed??0)%3 // 0=Front Street Mains, 1=Side Alley Utility Wall, 2=Rear Utility Annex
  if(site==='bungalow'||site==='house'){
-  // Real suburban home with varied shutoff placement per lot seed + full interior
-  // plumbing (cold + hot copper lines), wiring (breaker + conduit + wall junction boxes)
-  // and gas lines (gas main -> kitchen range -> boiler -> furnace)!
   const frontX=f.minX-.14, backX=f.maxX+.14
   const kitchenZ=Math.min(f.minZ+1.45,f.cz-1.8)
   const breakerZ=Math.min(f.minZ+3.75,f.cz+.2)
   const bathZ=Math.max(f.maxZ-1.55,f.cz+2.2)
 
-  // GAS NETWORK (shutoff location varies per lot so players inspect with U / street flags!)
-  if(utilVariant===1){
-   add('gas_valve',f.cx-1.4,slab+.78,f.minZ-.15,Math.PI,{ground:true,label:'Gas Main Valve'})
-   pipe('gas_pipe',f.cx-1.4,slab+1.08,f.minZ+.35,f.maxX-.78,slab+1.08,f.minZ+.35,{label:'Kitchen Gas Line'})
-  }else if(utilVariant===2){
-   add('gas_valve',backX,slab+.78,kitchenZ+.3,half,{ground:true,label:'Rear Gas Main Valve'})
-   pipe('gas_pipe',f.maxX-.3,slab+1.08,kitchenZ+.3,f.cx-.8,slab+1.08,f.minZ+.42,{label:'Kitchen Gas Line'})
-  }else{
-   add('gas_valve',frontX,slab+.78,kitchenZ,-half,{ground:true,label:'Gas Main Valve'})
-   pipe('gas_pipe',frontX+.08,slab+1.18,kitchenZ,frontX+.08,slab+1.18,f.minZ+.35)
-   pipe('gas_pipe',frontX+.35,slab+1.05,f.minZ+.38,f.cx+1.6,slab+1.05,f.minZ+.38,{label:'Kitchen Gas Line'})
+  // GAS NETWORK (only if this home has mains gas!)
+  if(prof.gas){
+   if(utilVariant===1){
+    add('gas_valve',f.cx-1.4,slab+.78,f.minZ-.15,Math.PI,{ground:true,label:'Gas Main Valve'})
+    pipe('gas_pipe',f.cx-1.4,slab+1.08,f.minZ+.35,f.maxX-.78,slab+1.08,f.minZ+.35,{label:'Kitchen Gas Line'})
+   }else if(utilVariant===2){
+    add('gas_valve',backX,slab+.78,kitchenZ+.3,half,{ground:true,label:'Rear Gas Main Valve'})
+    pipe('gas_pipe',f.maxX-.3,slab+1.08,kitchenZ+.3,f.cx-.8,slab+1.08,f.minZ+.42,{label:'Kitchen Gas Line'})
+   }else{
+    add('gas_valve',frontX,slab+.78,kitchenZ,-half,{ground:true,label:'Gas Main Valve'})
+    pipe('gas_pipe',frontX+.08,slab+1.18,kitchenZ,frontX+.08,slab+1.18,f.minZ+.35)
+    pipe('gas_pipe',frontX+.35,slab+1.05,f.minZ+.38,f.cx+1.6,slab+1.05,f.minZ+.38,{label:'Kitchen Gas Line'})
+   }
+   add('boiler',f.maxX-.78,slab+.71,f.minZ+1.72,Math.PI,{ground:false,label:'Hot Water Boiler'})
+   pipe('gas_pipe',f.cx+1.4,slab+1.05,f.minZ+.42,f.maxX-.78,slab+1.05,f.minZ+1.4,{label:'Boiler Gas Feed'})
+   pipe('gas_pipe',f.cx+.2,slab+1.05,f.minZ+.42,f.cx+.2,slab+1.05,f.cz-.5,{label:'Hall Gas Branch'})
   }
-  add('boiler',f.maxX-.78,slab+.71,f.minZ+1.72,Math.PI,{ground:false,label:'Hot Water Boiler'})
-  pipe('gas_pipe',f.cx+1.4,slab+1.05,f.minZ+.42,f.maxX-.78,slab+1.05,f.minZ+1.4,{label:'Boiler Gas Feed'})
-  pipe('gas_pipe',f.cx+.2,slab+1.05,f.minZ+.42,f.cx+.2,slab+1.05,f.cz-.5,{label:'Hall Gas Branch'})
-  // Patio & side propane tanks
-  add('propane',frontX-.42,slab+.46,f.minZ+.55,0,{ground:true,label:'BBQ Propane Tank'})
-  add('propane',backX+.35,slab+.46,kitchenZ+.6,0,{ground:true,label:'Spare Propane Tank'})
+  if(prof.propane){
+   add('propane',frontX-.42,slab+.46,f.minZ+.55,0,{ground:true,label:'BBQ Propane Tank'})
+   add('propane',backX+.35,slab+.46,kitchenZ+.6,0,{ground:true,label:'Spare Propane Tank'})
+  }
 
-  // ELECTRICAL NETWORK (main breaker + conduit + interior wall junction/outlet boxes!)
-  if(utilVariant===2){
-   add('elec_panel',f.cx+1.2,slab+1.36,f.minZ-.15,Math.PI,{label:'Main Breaker Panel'})
-  }else{
-   add('elec_panel',frontX,slab+1.36,breakerZ,-half,{label:'Main Breaker Panel'})
+  // ELECTRICAL NETWORK
+  if(prof.elec){
+   if(utilVariant===2){
+    add('elec_panel',f.cx+1.2,slab+1.36,f.minZ-.15,Math.PI,{label:'Main Breaker Panel'})
+   }else{
+    add('elec_panel',frontX,slab+1.36,breakerZ,-half,{label:'Main Breaker Panel'})
+   }
+   pipe('elec_conduit',frontX+.06,slab+1.75,breakerZ,frontX+.06,slab+2.52,breakerZ,{label:'Service Mast'})
+   pipe('elec_conduit',frontX+.45,slab+2.28,breakerZ,f.maxX-.45,slab+2.28,breakerZ,{label:'Main Power Bus'})
+   pipe('elec_conduit',f.maxX-.45,slab+2.28,breakerZ,f.maxX-.45,slab+1.55,f.minZ+.65,{label:'Kitchen Power Wiring'})
+   add('elec_outlet',f.cx+.8,slab+1.12,f.minZ+.38,0,{label:'Kitchen Appliance Outlet'})
+   add('elec_outlet',f.maxX-.38,slab+1.18,f.cz-.2,-half,{label:'Living Room Outlet'})
+   add('elec_outlet',f.cx-.6,slab+1.28,breakerZ,0,{label:'Hallway Junction Box'})
   }
-  pipe('elec_conduit',frontX+.06,slab+1.75,breakerZ,frontX+.06,slab+2.52,breakerZ,{label:'Service Mast'})
-  pipe('elec_conduit',frontX+.45,slab+2.28,breakerZ,f.maxX-.45,slab+2.28,breakerZ,{label:'Main Power Bus'})
-  pipe('elec_conduit',f.maxX-.45,slab+2.28,breakerZ,f.maxX-.45,slab+1.55,f.minZ+.65,{label:'Kitchen Power Wiring'})
-  add('elec_outlet',f.cx+.8,slab+1.12,f.minZ+.38,0,{label:'Kitchen Appliance Outlet'})
-  add('elec_outlet',f.maxX-.38,slab+1.18,f.cz-.2,-half,{label:'Living Room Outlet'})
-  add('elec_outlet',f.cx-.6,slab+1.28,breakerZ,0,{label:'Hallway Junction Box'})
 
-  // PLUMBING NETWORK (cold copper water main + hot water return pipes from boiler!)
-  if(utilVariant===1){
-   add('water_valve',backX,slab+.58,bathZ-.3,half,{ground:true,label:'Rear Water Main Valve'})
-  }else{
-   add('water_valve',frontX,slab+.58,bathZ,-half,{ground:true,label:'Water Main Shutoff'})
+  // PLUMBING NETWORK
+  if(prof.water){
+   if(utilVariant===1){
+    add('water_valve',backX,slab+.58,bathZ-.3,half,{ground:true,label:'Rear Water Main Valve'})
+   }else{
+    add('water_valve',frontX,slab+.58,bathZ,-half,{ground:true,label:'Water Main Shutoff'})
+   }
+   pipe('water_pipe',frontX+.35,slab+.82,bathZ,f.maxX-.55,slab+.82,bathZ,{label:'Bathroom Cold Main'})
+   pipe('water_pipe',f.maxX-.55,slab+.82,bathZ,f.maxX-.55,slab+1.82,bathZ-.1,{label:'Shower Cold Riser'})
+   pipe('hot_pipe',f.maxX-.62,slab+1.35,f.minZ+1.72,f.maxX-.62,slab+1.35,bathZ-.8,{label:'Hot Water Copper Line'})
+   pipe('water_pipe',f.cx+1.2,slab+.68,f.minZ+.42,f.maxX-.78,slab+.68,f.minZ+1.45,{label:'Kitchen Sink Supply'})
   }
-  pipe('water_pipe',frontX+.35,slab+.82,bathZ,f.maxX-.55,slab+.82,bathZ,{label:'Bathroom Cold Main'})
-  pipe('water_pipe',f.maxX-.55,slab+.82,bathZ,f.maxX-.55,slab+1.82,bathZ-.1,{label:'Shower Cold Riser'})
-  pipe('hot_pipe',f.maxX-.62,slab+1.35,f.minZ+1.72,f.maxX-.62,slab+1.35,bathZ-.8,{label:'Hot Water Copper Line'})
-  pipe('water_pipe',f.cx+1.2,slab+.68,f.minZ+.42,f.maxX-.78,slab+.68,f.minZ+1.45,{label:'Kitchen Sink Supply'})
 
   if(site==='house'){
-   // Second floor utilities!
-   pipe('gas_pipe',f.maxX-.78,slab+1.42,f.minZ+1.72,f.maxX-.78,slab+3.45,f.minZ+1.72,{label:'2nd Floor Gas Riser'})
-   add('boiler',f.maxX-.78,slab+3.36,f.minZ+2.15,Math.PI,{label:'Upstairs Gas Furnace'})
-   pipe('elec_conduit',frontX+.42,slab+2.4,breakerZ,frontX+.42,slab+4.75,breakerZ,{label:'2nd Floor Power Riser'})
-   pipe('elec_conduit',frontX+.42,slab+4.75,breakerZ,f.maxX-.55,slab+4.75,breakerZ,{label:'Upstairs Wiring'})
-   add('elec_outlet',f.cx,slab+3.85,f.minZ+.55,0,{label:'Upstairs Junction Box'})
-   pipe('water_pipe',f.maxX-.55,slab+1.8,bathZ,f.maxX-.55,slab+4.35,bathZ,{label:'Upstairs Plumbing Stack'})
-   pipe('hot_pipe',f.maxX-.68,slab+1.8,bathZ-.3,f.maxX-.68,slab+4.35,bathZ-.3,{label:'Upstairs Hot Riser'})
-   add('fuel_drum',backX+.45,slab+.47,bathZ-1.1,0,{ground:true,label:'Heating Oil Tank'})
+   if(prof.gas){
+    pipe('gas_pipe',f.maxX-.78,slab+1.42,f.minZ+1.72,f.maxX-.78,slab+3.45,f.minZ+1.72,{label:'2nd Floor Gas Riser'})
+    add('boiler',f.maxX-.78,slab+3.36,f.minZ+2.15,Math.PI,{label:'Upstairs Gas Furnace'})
+   }
+   if(prof.elec){
+    pipe('elec_conduit',frontX+.42,slab+2.4,breakerZ,frontX+.42,slab+4.75,breakerZ,{label:'2nd Floor Power Riser'})
+    pipe('elec_conduit',frontX+.42,slab+4.75,breakerZ,f.maxX-.55,slab+4.75,breakerZ,{label:'Upstairs Wiring'})
+    add('elec_outlet',f.cx,slab+3.85,f.minZ+.55,0,{label:'Upstairs Junction Box'})
+   }
+   if(prof.water){
+    pipe('water_pipe',f.maxX-.55,slab+1.8,bathZ,f.maxX-.55,slab+4.35,bathZ,{label:'Upstairs Plumbing Stack'})
+    pipe('hot_pipe',f.maxX-.68,slab+1.8,bathZ-.3,f.maxX-.68,slab+4.35,bathZ-.3,{label:'Upstairs Hot Riser'})
+   }
+   if(prof.fuel)add('fuel_drum',backX+.45,slab+.47,bathZ-1.1,0,{ground:true,label:'Heating Oil Tank'})
   }
  }else if(site==='shed'||site==='twins'){
-  // Keep well clear of the front-left white post at (minX, minZ) so starter aim is untouched!
   const shifts=site==='twins'?[-3.1,3.1]:[0]
   const baseMinZ=site==='twins'?f.cz-1.8:f.minZ
   const baseMaxZ=site==='twins'?f.cz+1.8:f.maxZ
   for(const dz of shifts){
    const sideZ=baseMaxZ+dz+.13
    const midX=f.cx
-   add('elec_panel',midX-.65,slab+1.26,sideZ,0,{label:'Shed Breaker Box'})
-   pipe('elec_conduit',midX-.65,slab+1.65,sideZ-.22,midX+.75,slab+2.05,sideZ-.22)
-   add('water_valve',midX+.65,slab+.55,sideZ,0,{ground:true,label:'Garden Water Valve'})
-   pipe('water_pipe',midX+.65,slab+.92,sideZ-.18,midX+.65,slab+1.85,sideZ-.18)
-   // Bright red propane tank beside rear-side corner — instant kid magnet!
-   add('propane',f.maxX+.38,slab+.46,baseMaxZ+dz-.75,0,{ground:true,label:'Workshop Propane Tank'})
+   if(prof.elec){
+    add('elec_panel',midX-.65,slab+1.26,sideZ,0,{label:'Workshop Breaker Box'})
+    pipe('elec_conduit',midX-.65,slab+1.65,sideZ-.22,midX+.75,slab+2.05,sideZ-.22)
+    add('elec_outlet',midX+.45,slab+1.25,sideZ-.22,Math.PI,{label:'Bench Power Outlet'})
+   }
+   if(prof.water){
+    add('water_valve',midX+.65,slab+.55,sideZ,0,{ground:true,label:'Garden Water Valve'})
+    pipe('water_pipe',midX+.65,slab+.92,sideZ-.18,midX+.65,slab+1.85,sideZ-.18)
+   }
+   if(prof.propane){
+    add('propane',f.maxX+.38,slab+.46,baseMaxZ+dz-.75,0,{ground:true,label:'Workshop Propane Tank'})
+   }
    if(hazard==='volatile'){
     add('propane',f.maxX+.38,slab+.46,baseMinZ+dz+.75,0,{ground:true,label:'Reserve Propane Tank'})
     add('fuel_drum',midX,slab+.47,baseMinZ+dz-.48,0,{ground:true,label:'Fuel Canister Drum'})
    }
   }
  }else if(site==='garage'||site==='lockup'){
-  // Workshop utilities on the long flanks (clear of front starter post/door!)
   const sideA=f.maxZ+.14, sideB=f.minZ-.14
-  add('gas_valve',f.cx-.9,slab+.78,sideA,0,{ground:true,label:'Garage Gas Shutoff'})
-  pipe('gas_pipe',f.cx-.9,slab+1.2,sideA-.25,f.cx+1.2,slab+1.2,sideA-.25,{label:'Heater Gas Pipe'})
-  add('boiler',f.maxX-.78,slab+.71,f.maxZ-.78,Math.PI,{label:'Workshop Space Heater'})
-  add('elec_panel',f.cx+.85,slab+1.34,sideA,0,{label:'Garage Breaker Panel'})
-  pipe('elec_conduit',f.cx+.85,slab+1.85,sideA-.24,f.cx-1.3,slab+2.15,sideA-.24)
-  add('water_valve',f.cx-.7,slab+.58,sideB,Math.PI,{ground:true,label:'Garage Water Valve'})
-  pipe('water_pipe',f.cx-.7,slab+1.0,sideB+.24,f.cx+1.1,slab+1.0,sideB+.24)
-  add('propane',f.maxX+.42,slab+.46,f.cz-.55,0,{ground:true,label:'Welding Propane Tank'})
-  add('propane',f.maxX+.42,slab+.46,f.cz+.65,0,{ground:true,label:'Acetylene Cylinder'})
+  if(prof.gas){
+   add('gas_valve',f.cx-.9,slab+.78,sideA,0,{ground:true,label:'Garage Gas Shutoff'})
+   pipe('gas_pipe',f.cx-.9,slab+1.2,sideA-.25,f.cx+1.2,slab+1.2,sideA-.25,{label:'Heater Gas Pipe'})
+   add('boiler',f.maxX-.78,slab+.71,f.maxZ-.78,Math.PI,{label:'Workshop Space Heater'})
+  }
+  if(prof.elec){
+   add('elec_panel',f.cx+.85,slab+1.34,sideA,0,{label:'Garage Breaker Panel'})
+   pipe('elec_conduit',f.cx+.85,slab+1.85,sideA-.24,f.cx-1.3,slab+2.15,sideA-.24)
+   add('elec_outlet',f.cx,slab+1.28,sideA-.24,Math.PI,{label:'Workshop Outlet'})
+  }
+  if(prof.water){
+   add('water_valve',f.cx-.7,slab+.58,sideB,Math.PI,{ground:true,label:'Garage Water Valve'})
+   pipe('water_pipe',f.cx-.7,slab+1.0,sideB+.24,f.cx+1.1,slab+1.0,sideB+.24)
+  }
+  if(prof.propane){
+   add('propane',f.maxX+.42,slab+.46,f.cz-.55,0,{ground:true,label:'Welding Propane Tank'})
+   add('propane',f.maxX+.42,slab+.46,f.cz+.65,0,{ground:true,label:'Acetylene Cylinder'})
+  }
  }else if(site==='office'||site==='tower'||site==='parking'){
   const floors=Math.max(2,Math.round((f.maxY-slab)/3.08))
   const frontX=f.minX-.22
-  // Ground-level commercial utility yard right on the street-facing side
-  add('gas_valve',frontX,slab+.82,f.minZ+1.2,-half,{ground:true,label:'Building Gas Main'})
-  add('elec_panel',frontX,slab+1.38,f.minZ+2.8,-half,{ground:true,label:'Main Switchgear'})
-  add('water_valve',frontX,slab+.68,f.maxZ-1.2,-half,{ground:true,label:'Sprinkler Main Valve'})
-  add('transformer',frontX-.75,slab+.63,f.minZ+.15,-half,{ground:true,label:'HV Pad Transformer'})
-  add('boiler',f.cx+1.2,slab+.72,f.minZ+1.4,0,{label:'Main Mechanical Boiler'})
-  // Multi-floor risers (gas, power, sprinkler!)
+  if(prof.gas)add('gas_valve',frontX,slab+.82,f.minZ+1.2,-half,{ground:true,label:'Building Gas Main'})
+  if(prof.elec){
+   add('elec_panel',frontX,slab+1.38,f.minZ+2.8,-half,{ground:true,label:'Main Switchgear'})
+   add('transformer',frontX-.75,slab+.63,f.minZ+.15,-half,{ground:true,label:'HV Pad Transformer'})
+  }
+  if(prof.water)add('water_valve',frontX,slab+.68,f.maxZ-1.2,-half,{ground:true,label:'Sprinkler Main Valve'})
+  if(prof.gas)add('boiler',f.cx+1.2,slab+.72,f.minZ+1.4,0,{label:'Main Mechanical Boiler'})
   const maxRiserFloors=Math.min(floors,site==='tower'?7:4)
   for(let fl=0;fl<maxRiserFloors;fl++){
    const y0=slab+fl*3.08+.4, y1=y0+2.45
-   pipe('gas_pipe',f.cx+1.2,y0,f.minZ+1.35,f.cx+1.2,y1,f.minZ+1.35,{label:'Floor '+(fl+1)+' Gas Riser'})
-   pipe('elec_conduit',f.cx-1.15,y0,f.minZ+1.35,f.cx-1.15,y1,f.minZ+1.35,{label:'Floor '+(fl+1)+' Power Bus'})
-   pipe('water_pipe',f.cx+1.15,y0,f.maxZ-1.35,f.cx+1.15,y1,f.maxZ-1.35,{label:'Floor '+(fl+1)+' Sprinkler Riser'})
-   if(fl>=1&&fl%2===1){
+   if(prof.gas)pipe('gas_pipe',f.cx+1.2,y0,f.minZ+1.35,f.cx+1.2,y1,f.minZ+1.35,{label:'Floor '+(fl+1)+' Gas Riser'})
+   if(prof.elec)pipe('elec_conduit',f.cx-1.15,y0,f.minZ+1.35,f.cx-1.15,y1,f.minZ+1.35,{label:'Floor '+(fl+1)+' Power Bus'})
+   if(prof.water)pipe('water_pipe',f.cx+1.15,y0,f.maxZ-1.35,f.cx+1.15,y1,f.maxZ-1.35,{label:'Floor '+(fl+1)+' Sprinkler Riser'})
+   if(prof.gas&&fl>=1&&fl%2===1){
     add('propane',f.cx,slab+fl*3.08+.46,f.cz,0,{label:'Floor '+(fl+1)+' Gas Tank'})
    }
   }
-  // Rooftop HVAC gas boiler!
-  add('boiler',f.cx,f.maxY+.12,f.cz,0,{label:'Rooftop HVAC Gas Unit'})
-  if(site==='parking'){
-   add('fuel_drum',f.cx-.8,slab+.47,f.maxZ-2.1,0,{ground:true,label:'Maintenance Fuel Drum'})
-   add('propane',f.cx+.9,slab+.47,f.maxZ-2.1,0,{ground:true,label:'Maintenance Propane'})
-  }
+  if(prof.gas)add('boiler',f.cx,f.maxY+.12,f.cz,0,{label:'Rooftop HVAC Gas Unit'})
  }else if(site==='warehouse'||site==='barn'){
   const backX=f.maxX+.18
-  add('gas_valve',backX,slab+.8,f.cz-1.4,half,{ground:true,label:'Industrial Gas Main'})
-  add('elec_panel',backX,slab+1.4,f.cz,half,{ground:true,label:'Heavy Switchgear'})
-  add('water_valve',backX,slab+.65,f.cz+1.4,half,{ground:true,label:'Sprinkler Main Valve'})
-  add('transformer',backX+.58,slab+.63,f.maxZ-.6,half,{ground:true,label:'Yard Transformer'})
-  pipe('gas_pipe',f.maxX-.25,slab+1.25,f.cz-1.6,f.maxX-.25,slab+1.25,f.cz+1.6,{label:'Rear Gas Header'})
-  pipe('elec_conduit',f.maxX-.25,slab+2.55,f.cz-1.6,f.maxX-.25,slab+2.55,f.cz+1.6,{label:'3-Phase Conduit'})
-  pipe('water_pipe',f.maxX-.25,slab+3.45,f.cz-1.8,f.maxX-.25,slab+3.45,f.cz+1.8,{label:'Sprinkler Pipe'})
-  add('boiler',f.maxX-.68,slab+.72,f.cz-.35,Math.PI,{label:'Industrial Boiler'})
-  // Fuel drums & propane cluster tucked in the back-center bay for dramatic climax blasts!
-  add('fuel_drum',f.maxX-.85,slab+.47,f.cz+1.15,0,{ground:true,label:'Flammable Fuel Drum'})
-  add('fuel_drum',f.maxX-.85,slab+.47,f.cz+1.95,0,{ground:true,label:'Flammable Fuel Drum'})
-  add('propane',f.maxX-.85,slab+.46,f.cz-1.35,0,{ground:true,label:'Forklift Propane Tank'})
-  add('propane',f.maxX-.85,slab+.46,f.cz-2.05,0,{ground:true,label:'Forklift Propane Tank'})
+  if(prof.gas){
+   add('gas_valve',backX,slab+.8,f.cz-1.4,half,{ground:true,label:'Industrial Gas Main'})
+   pipe('gas_pipe',f.maxX-.25,slab+1.25,f.cz-1.6,f.maxX-.25,slab+1.25,f.cz+1.6,{label:'Rear Gas Header'})
+   add('boiler',f.maxX-.68,slab+.72,f.cz-.35,Math.PI,{label:'Industrial Boiler'})
+  }
+  if(prof.elec){
+   add('elec_panel',backX,slab+1.4,f.cz,half,{ground:true,label:'Heavy Switchgear'})
+   add('transformer',backX+.58,slab+.63,f.maxZ-.6,half,{ground:true,label:'Yard Transformer'})
+   pipe('elec_conduit',f.maxX-.25,slab+2.55,f.cz-1.6,f.maxX-.25,slab+2.55,f.cz+1.6,{label:'3-Phase Conduit'})
+  }
+  if(prof.water){
+   add('water_valve',backX,slab+.65,f.cz+1.4,half,{ground:true,label:'Sprinkler Main Valve'})
+   pipe('water_pipe',f.maxX-.25,slab+3.45,f.cz-1.8,f.maxX-.25,slab+3.45,f.cz+1.8,{label:'Sprinkler Pipe'})
+  }
+  if(prof.fuel){
+   add('fuel_drum',f.maxX-.85,slab+.47,f.cz+1.15,0,{ground:true,label:'Flammable Fuel Drum'})
+   add('fuel_drum',f.maxX-.85,slab+.47,f.cz+1.95,0,{ground:true,label:'Flammable Fuel Drum'})
+  }
+  if(prof.propane){
+   add('propane',f.maxX-.85,slab+.46,f.cz-1.35,0,{ground:true,label:'Forklift Propane Tank'})
+   add('propane',f.maxX-.85,slab+.46,f.cz-2.05,0,{ground:true,label:'Forklift Propane Tank'})
+  }
  }else if(site==='glasshouse'){
   const sideZ=f.maxZ+.16
-  add('gas_valve',f.cx-.6,slab+.75,sideZ,0,{ground:true,label:'Heater Gas Valve'})
-  add('water_valve',f.cx+.6,slab+.55,sideZ,0,{ground:true,label:'Irrigation Valve'})
-  pipe('water_pipe',f.cx+.6,slab+.95,sideZ-.25,f.cx-.8,slab+.95,sideZ-.25,{label:'Irrigation Line'})
-  add('boiler',f.maxX-.68,slab+.71,f.cz,Math.PI,{label:'Greenhouse Gas Heater'})
-  add('propane',f.maxX+.4,slab+.46,f.cz-.9,0,{ground:true,label:'Heater Propane Tank'})
- }else if(site==='stack'){
-  // Freestanding brick kiln stack — gas burner base & fuel drum on the far side!
-  add('gas_valve',f.maxX+.25,slab+.78,f.cz,half,{ground:true,label:'Kiln Gas Shutoff'})
-  add('boiler',f.cx,slab+.71,f.maxZ+.48,0,{ground:true,label:'Kiln Gas Burner'})
-  pipe('gas_pipe',f.maxX+.22,slab+1.0,f.cz,f.cx+.3,slab+1.0,f.maxZ+.42)
-  add('fuel_drum',f.maxX+.72,slab+.47,f.minZ-.45,0,{ground:true,label:'Kiln Oil Drum'})
- }else{
-  // Pergola / Windbreaks / fallback: outdoor BBQ propane + electrical box + water line
-  const sideZ=f.maxZ+.28
-  add('elec_panel',f.cx-.7,slab+1.22,sideZ,0,{ground:true,label:'Patio Power Box'})
-  add('water_valve',f.cx+.7,slab+.55,sideZ,0,{ground:true,label:'Patio Water Valve'})
-  add('propane',f.maxX+.45,slab+.46,f.cz,0,{ground:true,label:'Patio Propane Tank'})
+  if(prof.gas){
+   add('gas_valve',f.cx-.6,slab+.75,sideZ,0,{ground:true,label:'Heater Gas Valve'})
+   add('boiler',f.maxX-.68,slab+.71,f.cz,Math.PI,{label:'Greenhouse Gas Heater'})
+  }
+  if(prof.water){
+   add('water_valve',f.cx+.6,slab+.55,sideZ,0,{ground:true,label:'Irrigation Valve'})
+   pipe('water_pipe',f.cx+.6,slab+.95,sideZ-.25,f.cx-.8,slab+.95,sideZ-.25,{label:'Irrigation Line'})
+  }
  }
 
  // Volatile / Chain Blast contract modifier adds extra pressurized toys!
@@ -298,6 +368,12 @@ export class Utilities{
   this.chainUntil=0
   this.shutCount=0
   this.powerSlams=0
+  this.failed=null
+  this.pendingFail=null
+  this.emergencyTicks=0
+  this.emergencyActive=false
+  this.sparkCaused=false
+  this.enforceIsolation=!!(job.contract&&!job.contract.yard&&job.contract.hazard!=='volatile')
   this.flares=[]
   this.flareStock=job.contract?(job.contract.assets?.includes('flare_kit')||job.contract.hazard==='volatile'?99:3):99
   this.dirty=true
@@ -350,12 +426,17 @@ export class Utilities{
   }
   const allShutOff=shutoffsTotal>0&&shutoffsDone===shutoffsTotal
   const prepped=allShutOff&&this.blasts===0&&this.shutCount>0
+  const reqGas=this.items.some(it=>it.shutoff&&it.net==='gas')
+  const reqElec=this.items.some(it=>it.shutoff&&it.net==='elec')
+  const needIsolate=this.unisolatedRequired()
   return {
    hasGas,hasElec,hasWater,
    gasOn:this.net.gas&&hasGas,
    elecOn:this.net.elec&&hasElec,
    waterOn:this.net.water&&hasWater,
    gasLive,elecLive,waterLive,
+   reqGas,reqElec,needIsolate,
+   enforceIsolation:this.enforceIsolation&&!(this.job.contract?.selective||this.job.contract?.glazing||this.job.contract?.decks),
    shutoffsTotal,shutoffsDone,
    leaks,arcs,sprays,burning,
    gasMax:Math.min(1,gasMax),
@@ -364,9 +445,36 @@ export class Utilities{
    shutCount:this.shutCount,
    powerSlams:this.powerSlams,
    prepped,
+   emergencySeconds:this.emergencyActive?Math.ceil(this.emergencyTicks/6)/10:0,
+   failed:this.failed,
    flares:this.flareStock,
    hazard:this.job.contract?.hazard||null
   }
+ }
+
+ unisolatedRequired(){
+  const c=this.job.contract
+  if(!this.enforceIsolation||c?.selective||c?.glazing||c?.decks)return false
+  const reqGas=this.items.some(it=>it.shutoff&&it.net==='gas')
+  const reqElec=this.items.some(it=>it.shutoff&&it.net==='elec')
+  return (reqGas&&this.net.gas)||(reqElec&&this.net.elec)
+ }
+
+ missedList(){
+  const list=[]
+  for(const it of this.items){
+   if(!it.shutoff)continue
+   list.push({net:it.net,label:it.label,isolated:it.state==='safe',state:it.state})
+  }
+  return list
+ }
+
+ scheduleFail(code,title,reason,delay=110){
+  if(!this.enforceIsolation||this.failed)return
+  if(this.pendingFail&&!(code==='utility_explosion'&&this.pendingFail.code!=='utility_explosion'))return
+  this.pendingFail={code,title,reason,at:this.job.tick+delay}
+  this.job.fx.push(['callout','safety_fail',0,0,0,0])
+  this.dirty=true
  }
 
  // Check if player is standing near an interactive shutoff valve/breaker.
@@ -408,6 +516,10 @@ export class Utilities{
   this.job.fx.push(['uvalve',it.pos.x,it.pos.y,it.pos.z,1,code])
   this.job.fx.push(['callout',code,it.pos.x,it.pos.y,it.pos.z,0])
   const sum=this.summary()
+  if(!sum.needIsolate&&this.emergencyActive){
+   this.emergencyActive=false;this.emergencyTicks=0
+   this.job.fx.push(['callout','emergency_saved',it.pos.x,it.pos.y+.5,it.pos.z,0])
+  }
   if(sum.prepped){
    this.job.fx.push(['callout','house_prepped',it.pos.x,it.pos.y+.5,it.pos.z,sum.shutoffsTotal])
   }
@@ -509,6 +621,9 @@ export class Utilities{
     this.dirty=true
     this.job.fx.push(['ugas',x,y,z,it.type==='gas_valve'?1.5:1.0,it.type])
     this.job.fx.push(['callout',it.type==='boiler'?'boiler_rupture':'gas_leak',x,y,z,0])
+    if(it.shutoff&&this.enforceIsolation){
+     this.scheduleFail('shutoff_destroyed','GAS MAIN DESTROYED!','You ruptured the live Gas Main Valve before isolating it — gas is pouring out uncontrollably!',95)
+    }
    }else{
     it.gas=Math.min(1.5,it.gas+.45)
     if(sparking)this.detonate(it,'spark')
@@ -536,11 +651,17 @@ export class Utilities{
     this.job.fx.push(['uarc',x,y,z,1.5,it.type])
     this.job.fx.push(['callout','live_arc',x,y,z,0])
     // Immediate spark burst can ignite any gas cloud right nearby!
-    this.igniteNear(x,y,z,4.8,1.0)
+    this.igniteNear(x,y,z,4.8,1.0,'arc')
+    if(it.shutoff&&this.enforceIsolation){
+     this.scheduleFail('shutoff_destroyed','BREAKER BOX DESTROYED!','You smashed the live Main Breaker Panel before isolating the electrics!',95)
+    }
     shock=true
    }else{
     this.job.fx.push(['uarc',x,y,z,1.3,it.type])
-    this.igniteNear(x,y,z,4.8,1.0)
+    this.igniteNear(x,y,z,4.8,1.0,'arc')
+    if(it.shutoff&&this.enforceIsolation){
+     this.scheduleFail('shutoff_destroyed','BREAKER BOX DESTROYED!','You smashed the live Main Breaker Panel before isolating the electrics!',95)
+    }
     shock=true
    }
    return {hit:true,ruptured:true,shock}
@@ -577,6 +698,7 @@ export class Utilities{
     if(chance>=1||((this.job.tick+it.id*17)%100)/100<chance){
      // Stagger ignition slightly so player sees the spark -> flash -> BOOM!
      if(!it.fuse&&source==='arc'){
+      this.sparkCaused=true
       this.job.fx.push(['callout','spark_ignite',it.pos.x,it.pos.y+.4,it.pos.z,0])
      }
      it.fuse=it.fuse?Math.min(it.fuse,8):8
@@ -676,6 +798,17 @@ export class Utilities{
     p.vz=(p.vz||0)+(dz/norm)*push
     p.vy=Math.max(p.vy||0,push*.32)
    }
+  }
+
+  // If this contract requires isolating Gas/Electrics and a live main utility blew -> FAIL!
+  if(this.enforceIsolation&&((it.net==='gas'&&wasLiveGas)||(it.net==='elec'&&this.net.elec))){
+   const title=it.type==='transformer'?'TRANSFORMER EXPLODED!':'HOUSE EXPLODED!'
+   const reason=it.type==='transformer'
+    ?'High-voltage transformer detonated because Main Power was not isolated before demolition!'
+    :this.sparkCaused
+     ?'Live Gas Main was not isolated and live Electrics sparked the gas leak, blowing up the site!'
+     :'Live Gas Main was not isolated — ruptured gas ignited and blew up the site!'
+   this.scheduleFail('utility_explosion',title,reason,110)
   }
 
   // Trigger chain reactions in neighboring volatile tanks/pipes!
@@ -794,6 +927,47 @@ export class Utilities{
     if(it.burnTimer<=0){it.state='blown';this.dirty=true}
    }
   }
+  // Enforce mandatory utility isolation on serviced contracts!
+  if(this.enforceIsolation&&!this.failed){
+   if(this.pendingFail){
+    if(tick>=this.pendingFail.at){
+     this.failed={...this.pendingFail,missed:this.missedList()}
+     this.pendingFail=null
+     this.dirty=true
+    }
+   }else if(this.unisolatedRequired()){
+    const c=job.contract
+    const selective=!!(c?.selective||c?.glazing||c?.decks)
+    const activeIncident=this.items.some(it=>(it.net==='gas'||it.net==='elec')&&(it.state==='leaking'||it.state==='arcing'||it.state==='burning'))
+    const clearedPct=job.total>0?Math.floor(100*(1-job.above/job.total)):0
+    const heavyDemo=!selective&&clearedPct>=22
+    if(activeIncident||heavyDemo){
+     if(!this.emergencyActive){
+      this.emergencyActive=true
+      this.emergencyTicks=300
+      this.job.fx.push(['callout','isolate_now',0,0,0,0])
+      this.dirty=true
+     }else{
+      this.emergencyTicks--
+      if(this.emergencyTicks<=0){
+       const reqGas=this.items.some(it=>it.shutoff&&it.net==='gas')&&this.net.gas
+       const reqElec=this.items.some(it=>it.shutoff&&it.net==='elec')&&this.net.elec
+       const missing=[reqGas&&'Gas Main',reqElec&&'Main Electrics'].filter(Boolean).join(' & ')
+       this.failed={
+        code:'unisolated_demo',
+        title:'CONTRACT FAILED!',
+        reason:'Demolition proceeded without isolating '+missing+'. Always shut off live utilities with E before wrecking!',
+        missed:this.missedList()
+       }
+       this.emergencyActive=false
+       this.dirty=true
+      }
+     }
+    }
+   }else if(this.emergencyActive){
+    this.emergencyActive=false;this.emergencyTicks=0;this.dirty=true
+   }
+  }
  }
 
  frame(full){
@@ -818,6 +992,10 @@ export class Utilities{
    blastPieces:this.blastPieces,
    shutCount:this.shutCount,
    powerSlams:this.powerSlams,
+   failed:this.failed,
+   pendingFail:this.pendingFail,
+   emergencyTicks:this.emergencyTicks,
+   emergencyActive:this.emergencyActive,
    flareStock:this.flareStock,
    items:this.items.map(it=>[it.state,it.hp,it.gas,it.fuse,it.burnTimer,it.sprayTimer,it.valve,it.hostLive?1:0,it.exploded?1:0])
   }
@@ -829,6 +1007,10 @@ export class Utilities{
   this.blastPieces=s.blastPieces||0
   this.shutCount=s.shutCount||0
   this.powerSlams=s.powerSlams||0
+  this.failed=s.failed||null
+  this.pendingFail=s.pendingFail||null
+  this.emergencyTicks=s.emergencyTicks||0
+  this.emergencyActive=!!s.emergencyActive
   if(Number.isFinite(s.flareStock))this.flareStock=s.flareStock
   if(Array.isArray(s.items)){
    s.items.forEach((row,i)=>{

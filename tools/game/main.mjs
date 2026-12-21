@@ -155,7 +155,7 @@ if(task){
  document.querySelector('#complete .tag').textContent=job?'Contract '+serial(index)+'   /   Complete':'Free play   /   Complete'
  if(job)document.querySelector('#mission .bright').textContent=job.selective?(job.goal<100?job.goal+'% goal':'Remove'):job.decks?'Decks':job.glazing?'Glazing':job.goal+'% goal'
 }
-for(const id of ['backDesk','pauseDesk'])$(id).onclick=desk
+for(const id of ['backDesk','pauseDesk','failDesk'])$(id).onclick=desk
 
 if(!job&&!yard){
  const rollBtn=document.createElement('button')
@@ -252,7 +252,7 @@ function change(next){
   info=describe(vehicle,next==='menu'&&!fromHome)
  }
  mode=next;statTime=0;scene?.auto.reset()
- for(const k of ['start','loading','menu','hud','complete'])$(k).hidden=k!==next
+ for(const k of ['start','loading','menu','hud','complete','failed'])$(k).hidden=k!==next
  view.menu=next==='start'||next==='menu'&&fromHome
  document.body.dataset.mode=mode
 }
@@ -286,6 +286,7 @@ function pause(){
  fromHome=mode==='start'
  if(mode!=='hud'&&!fromHome)return
  if(!fromHome&&frame.score.won){change('complete');return}
+ if(!fromHome&&frame.score.failed){change('failed');return}
  change('menu');pressed.clear()
  $('saved').textContent=fromHome?'Operator guide':'Paused · Saving checkpoint…'
  $('pauseTitle').textContent=fromHome?'Controls':title
@@ -342,6 +343,8 @@ $('home').onclick=()=>{
  change('start')
 }
 $('again').onclick=()=>play(true)
+$('failRetry').onclick=()=>play(true)
+$('failReel').onclick=()=>$('reel').click()
 $('retry').onclick=()=>{
  const current=load()
  if(current.runs[slot]||daily&&shiftDay()!==daily.day)return desk(slot)
@@ -355,7 +358,7 @@ const viewer=cinema(canvas,view,change,()=>scene,fmt,audio,()=>frame)
 $('photo').onclick=()=>{change('hud');view.survey=false;scene.scan(false);view.mode=2;view.cut=true;message('Drag to orbit · Esc for results')}
 document.addEventListener('pointerlockchange',()=>{
  const locked=document.pointerLockElement===canvas
- if(!locked&&hasLock&&mode==='hud'&&!frame.score.won)pause()
+ if(!locked&&hasLock&&mode==='hud'&&!frame.score.won&&!frame.score.failed)pause()
  hasLock=locked
 })
 document.addEventListener('pointerlockerror',()=>free=true)
@@ -488,6 +491,9 @@ const calloutCopy={
  fuel_leak:['🔥 FUEL DRUM RUPTURED!','danger'],
  live_arc:['⚡ LIVE WIRE ARCING! Cut power!','danger'],
  spark_ignite:['⚡🔥 SPARK IGNITED LEAKING GAS!!','blast'],
+ safety_fail:['🚨 CRITICAL SAFETY VIOLATION!','danger'],
+ isolate_now:['⚠️ ISOLATE LIVE GAS / POWER NOW!','danger'],
+ emergency_saved:['✅ ISOLATED IN TIME — SAFE!','safe'],
  water_burst:['💧 WATER MAIN BURST!','slam'],
  gas_blast:['💥 GAS EXPLOSION!','blast'],
  tank_blast:['💥 TANK EXPLOSION!','blast'],
@@ -550,16 +556,18 @@ function status(){
  const {m,score:s,tick}=frame
  collapse(s.chain,tick)
  const u=s.utilities
- const uRow=$('utilities'),gBar=$('gasBar')
+ const uRow=$('utilities'),gBar=$('gasBar'),eBar=$('emergencyBar')
  if(u&&(u.hasGas||u.hasElec||u.hasWater)){
   const chips=[]
   if(u.hasGas){
    const cls=u.leaks||u.burning?'danger':u.gasOn?'live-gas':'safe'
-   chips.push('<span class="uChip '+cls+'">🔥 GAS '+(u.leaks?'LEAK!':u.burning?'FIRE!':u.gasOn?'LIVE':'SAFE ✓')+'</span>')
+   const lbl=u.leaks?'LEAK!':u.burning?'FIRE!':u.gasOn?(u.enforceIsolation?'ISOLATE!':'LIVE'):'SAFE ✓'
+   chips.push('<span class="uChip '+cls+'">🔥 GAS '+lbl+'</span>')
   }
   if(u.hasElec){
    const cls=u.arcs?'danger':u.elecOn?'live-elec':'safe'
-   chips.push('<span class="uChip '+cls+'">⚡ PWR '+(u.arcs?'ARC!':u.elecOn?'LIVE':'SAFE ✓')+'</span>')
+   const lbl=u.arcs?'ARC!':u.elecOn?(u.enforceIsolation?'ISOLATE!':'LIVE'):'SAFE ✓'
+   chips.push('<span class="uChip '+cls+'">⚡ PWR '+lbl+'</span>')
   }
   if(u.hasWater){
    const cls=u.sprays?'danger':u.waterOn?'live-water':'safe'
@@ -572,7 +580,10 @@ function status(){
   const showGas=u.leaks>0&&u.gasMax>.05
   if(gBar.hidden!==!showGas)gBar.hidden=!showGas
   if(showGas)gBar.firstChild.style.width=Math.round(Math.min(1,u.gasMax)*100)+'%'
- }else if(!uRow.hidden){uRow.hidden=true;gBar.hidden=true}
+  const showEmerg=u.emergencySeconds>0&&!s.failed&&!s.won
+  if(eBar.hidden!==!showEmerg)eBar.hidden=!showEmerg
+  if(showEmerg)eBar.textContent='⚠️ ISOLATE LIVE UTILITIES WITH E — '+u.emergencySeconds.toFixed(1)+'s  (PRESS U FOR X-RAY)'
+ }else if(!uRow.hidden||!eBar.hidden){uRow.hidden=true;gBar.hidden=true;eBar.hidden=true}
  const gap=Math.max(0,.65+m.c-m.d)
  text('speed',(Math.abs(m.left+m.right)*1.8).toFixed(1)+' KM/H')
  text('jaw',m.vehicle==='crane'?(m.drop?'Free fall':m.a.toFixed(1)+' m line')+' · '+Math.round(1.09*(m.vx**2+m.vy**2+m.vz**2))+' kJ':
@@ -630,7 +641,10 @@ function status(){
  }
  if(contract?.recycle&&!view.survey&&!p?.foot&&!s.held&&tick<1650)hint='Move loose material onto the green pad for a recycling bonus'
  if(contract?.crewEligible&&s.progress>=handoff(job.goal,firm.assets).min&&s.progress<job.goal&&!view.survey)hint='P · Hire cleanup to finish now for a reduced fee'
- const settling=s.stable>0&&!s.won
+ if(s.utilities?.needIsolate&&s.progress>= (job?.goal||80)&&!s.failed){
+  hint='⚠️ ISOLATE LIVE GAS / ELECTRICS (E) TO COMPLETE JOB! Press U to locate valves'
+ }
+ const settling=s.stable>0&&!s.won&&!s.failed
  $('feedback').classList.toggle('settling',settling)
  if(settling){
   const seconds=Math.ceil((settleTicks-s.stable)*10/hz)/10
@@ -669,7 +683,7 @@ function render(t){
  lastDraw=t
  const now=performance.now()
  crewTick(now,mode,frame)
- const running=mode==='hud'&&!frame.score.won
+ const running=mode==='hud'&&!frame.score.won&&!frame.score.failed
  if(running&&now-lastPacket>stepMs*1.6&&now-lastPulse>stepMs){
   lastPulse=now;send('pulse')
  }
@@ -804,6 +818,20 @@ worker.onmessage=({data})=>{
    if(e[0]==='callout')pushCallout(e[1],e[5])
    else if(e[0]==='slam'&&performance.now()-lastSlamToast>1400){lastSlamToast=performance.now();pushCallout('power_slam',0)}
   }
+ }
+ if(frame.score.failed&&mode!=='failed'){
+  change('failed')
+  drawBeacons([])
+  $('emergencyBar').hidden=true
+  $('failTitle').textContent=frame.score.failed.title||'Contract failed'
+  $('failReason').textContent=frame.score.failed.reason||'Live utilities were not isolated before demolition.'
+  const checks=(frame.score.failed.missed||[]).map(it=>'<span class="'+(it.isolated?'ok':'miss')+'">'+(it.isolated?'✓ ':'✗ ')+it.label+' — '+(it.isolated?'Isolated':'NOT ISOLATED')+'</span>').join('')
+  $('failChecklist').innerHTML=checks
+  $('failReel').hidden=!scene.replay.ready
+  audio.failAlarm?.()
+  stopSound=setTimeout(()=>{if(mode!=='cinema')audio.stop()},1100)
+  if(document.pointerLockElement)document.exitPointerLock()
+  return
  }
  if(frame.score.won){
   change('complete')

@@ -183,6 +183,17 @@ export class Sound {
    o.connect(g);g.connect(this.bus);o.start(t+d);o.stop(t+d+.36)
   }
  }
+ // Descending safety horn when a contract fails due to unisolated utilities!
+ failAlarm(){
+  if(!this.enabled||!this.ctx)return
+  const c=this.ctx,t=c.currentTime
+  for(const [d,hz] of [[0,240],[.19,175]]){
+   const o=c.createOscillator(),g=c.createGain()
+   o.type='sawtooth';o.frequency.setValueAtTime(hz,t+d);o.frequency.exponentialRampToValueAtTime(hz*.78,t+d+.22)
+   g.gain.setValueAtTime(.001,t+d);g.gain.linearRampToValueAtTime(.22,t+d+.015);g.gain.exponentialRampToValueAtTime(.001,t+d+.28)
+   o.connect(g);g.connect(this.bus);o.start(t+d);o.stop(t+d+.3)
+  }
+ }
  // Short ratchet clicks mark larger collapses. A rising pair of notes
  // and a low clunk close the job when the last piece settles.
  cue(level,finish=false){

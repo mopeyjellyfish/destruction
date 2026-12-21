@@ -44,7 +44,7 @@ export class Job {
   this.changed=new Set()
   this.awake=body=>{if(body.userData)this.active.add(body.userData)}
   this.above=0;this.left=0;this.top=null
-  this.total=0;this.won=false;this.lastBreak=-100;this.lift=null
+  this.total=0;this.won=false;this.failed=null;this.lastBreak=-100;this.lift=null
   const wall=(x,y,z,w,h,d,mask=0x00010006)=>world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,y,z).setCollisionGroups(mask).setFriction(.77))
   wall(0,-.25,0,100,.5,100);wall(11.95,.101,1.8,8.55,.206,14.55)
   for(const z of [-11.38,13.22]){
@@ -602,7 +602,9 @@ export class Job {
    }
   }
   const cleared=left?clamp(Math.floor(100*(1-above/this.total)),0,99):100
-  const pending=this.floors.pending.size||this.floors.joints.size||(this.contract?cleared<this.contract.goal||this.contract.treeJob&&(this.tips.size||this.crowns.size):left||moving)
+  const unisolated=!!this.utilities?.unisolatedRequired()
+  if(this.utilities?.failed)this.failed=this.utilities.failed
+  const pending=!!this.failed||unisolated||this.floors.pending.size||this.floors.joints.size||(this.contract?cleared<this.contract.goal||this.contract.treeJob&&(this.tips.size||this.crowns.size):left||moving)
   this.stable=pending||this.lift||this.site?.team?.lift||this.lastBreak===this.tick?0:this.stable+1
   if(this.stable>=settleTicks)this.won=true
   let posts
@@ -611,10 +613,10 @@ export class Job {
    for(const u of this.bearings[0])if(!u.live)posts++
   }
   const preserved=this.contract?.selective?!this.lost:this.contract?.glazing&&this.bearings.every(group=>group.every(u=>!u.live))
-  this.score={crewWork:this.site?.crewWork,kg:Math.max(0,Math.floor(this.reclaimed)),lost:this.lost,chain:this.chain,left,posts,preserved,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,held:this.lift?.u.kind,count:this.live.length,utilities:this.utilities?.summary()}
+  this.score={crewWork:this.site?.crewWork,kg:Math.max(0,Math.floor(this.reclaimed)),lost:this.lost,chain:this.chain,left,posts,preserved,kind:top?.kind,top:top?.i,height:top?.height??line,progress:this.contract?cleared:this.won?100:Math.min(99,cleared),stable:this.stable,won:this.won,failed:this.failed,held:this.lift?.u.kind,count:this.live.length,utilities:this.utilities?.summary()}
  }
  step(input){
-  if(this.won)return
+  if(this.won||this.failed)return
   const m=this.m
   this.site?.advance()
   this.site?.team?.advance()

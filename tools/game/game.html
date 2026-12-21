@@ -141,6 +141,15 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 .uChip.flare{color:#ff9e7a;border-color:#ff6e4055}
 #gasBar{height:4px;background:#ffffff22;border-radius:2px;margin-top:6px;overflow:hidden}
 #gasBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffbe36,#ff2942);transition:width .12s}
+#emergencyBar{position:fixed;top:clamp(62px,7.5vh,92px);left:50%;transform:translateX(-50%);background:#b8122af2;border:2px solid #ffd2d8;color:#fff;font:700 16px Title,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:9px 20px;border-radius:5px;box-shadow:0 6px 24px #000a;z-index:6;animation:uPulse .4s infinite alternate}
+#failed{pointer-events:auto;justify-content:center;align-items:center;background:#1f070ac8;overflow:auto;padding:20px}
+#failed .sheet{border:2px solid #ff3e5588;background:#1a0f11f5}
+#failed .tag{color:#ff556a}
+#failed h2{color:#ff7282}
+#failChecklist{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+#failChecklist span{font:700 13px Mono,monospace;padding:6px 11px;border-radius:4px;border:1px solid #ffffff28}
+#failChecklist .miss{background:#471019;border-color:#ff4c63;color:#ffccd3}
+#failChecklist .ok{background:#0e3322;border-color:#38f59d;color:#8affc7}
 @keyframes uPulse{from{opacity:.75;transform:scale(.98)}to{opacity:1;transform:scale(1.04)}}
 #beacons{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .uBeacon{position:absolute;transform:translate(-50%,-100%);font:700 11px Mono,monospace;letter-spacing:.05em;padding:3px 8px;border-radius:3px;background:#10191ae6;border:1px solid #ffffff55;color:#fff;white-space:nowrap;text-shadow:none;box-shadow:0 2px 10px #0007}
@@ -200,7 +209,7 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 <button data-vehicle="loader"><span class="key">4</span><svg viewBox="0 0 88 48" aria-hidden="true"><path fill-rule="evenodd" d="M9 32h37a8 8 0 0 1 0 16H9a8 8 0 0 1 0-16M5 30V14h11l4-11h23l7 25h5l4 9h4V24l18 17h6v5H59l-8-16H5zm17-14 19 9-3-17H25Z"/></svg>Track loader</button>
 </div><div id="fleetNote"></div></div></div></div></section>
 <section id="hud" class="screen" hidden>
-<div id="beacons"></div><div id="callouts"></div>
+<div id="beacons"></div><div id="emergencyBar" hidden></div><div id="callouts"></div>
 <div id="sequence" hidden><div><i>1</i><i>2</i><i>3</i><i>4</i></div><kbd>Q</kbd><b>Cascade</b><kbd>X</kbd><span>Undo</span><em><kbd>RMB</kbd> Trigger</em></div>
 <header><div id="mission" class="panel"><div class="between"><strong>Alder Lane</strong><span id="percent" class="number">0%</span></div><div class="meter"><div id="progress"></div></div>
 <div class="between"><span class="micro bright">+0.90 m</span><span class="small" id="left"></span></div>
@@ -220,6 +229,7 @@ input{accent-color:var(--amber);width:92px;vertical-align:middle}input[type=chec
 <div class="btns"><button class="primary" id="resume">Back</button><button id="restart">Restart job</button><button class="crewHost">Co-op</button><button id="handoff" hidden>Hire cleanup</button><button id="pauseDesk">Job board</button></div>
 </div></section>
 <section id="complete" class="screen" hidden><div class="sheet"><div class="tag">Contract 01 &nbsp; / &nbsp; Complete</div><h2>Site cleared</h2><p id="result"></p><div id="highlights"></div><div id="earned" hidden></div><div id="receipt" hidden></div><p id="after"></p><div class="btns"><button class="primary" id="again">Play again</button><button id="retry" hidden>Replay</button><button id="copyScore" hidden>Copy challenge</button><button id="reel" hidden>Watch collapse</button><button id="photo">Inspect site</button><button id="home">Change machine</button></div></div></section>
+<section id="failed" class="screen" hidden><div class="sheet"><div class="tag">Safety Incident &nbsp; / &nbsp; Contract Failed</div><h2 id="failTitle">Site failed</h2><p id="failReason"></p><div id="failChecklist"></div><div class="btns"><button class="primary" id="failRetry">↺ Retry &amp; Isolate First</button><button id="failReel" hidden>🎬 Watch incident</button><button id="failDesk">Job board</button></div></div></section>
 <div id="cinema" hidden>
  <div id="filmNote" role="status"></div>
  <div class="row"><span class="small" id="timeFilm"></span><input id="scrub" type="range" aria-label="Playback position" min="0" max="10000" value="0"></div>

@@ -64,6 +64,13 @@ for(const fast of [true,false])for(const tool of [0,1,2]){
  const step=(held=false,dx=0)=>{j.step({keys:new Set(held?['left']:[]),dx});j.fx.length=0;j.changed.clear()}
  step()
  assert.equal(site.aim()?.u.kind,'stud')
+ // Isolate any live gas/electric mains before taking down a serviced garage!
+ for(const v of j.utilities.shutoffs()){
+  const saved={x:p.x,y:p.y,z:p.z,yaw:p.yaw}
+  Object.assign(p,{x:v.pos.x,y:.225,z:v.pos.z-.6,yaw:0})
+  j.utilities.interact(p)
+  Object.assign(p,saved)
+ }
  const pins=j.bearings[0]
  for(const post of pins){
   if(post.live||j.won)continue
@@ -115,6 +122,13 @@ for(let i=6;i<jobs.length;i++){
  }
  if(task.id!=='parking')assert(j.live.length>0)
  if(task.glazing)assert(j.left<task.panes)
+ // Isolate live electrics if present on serviced side jobs (e.g. parking) before full drop
+ for(const v of j.utilities.shutoffs()){
+  const saved={x:j.site.p.x,y:j.site.p.y,z:j.site.p.z}
+  Object.assign(j.site.p,{x:v.pos.x-.5,y:.225,z:v.pos.z})
+  j.utilities.interact(j.site.p)
+  Object.assign(j.site.p,saved)
+ }
  // Remove the remaining supports to check propagation and the win test.
  for(const u of j.units){
   if(task.glazing?u.kind==='glass':['stack','lockup'].includes(task.id)?u.bed&&u.p.y<.9:u.post)j.release(u)
